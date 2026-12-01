@@ -8,12 +8,15 @@ description: Operational protocol, 3-team lane isolation, frozen contract govern
 Three developers are running separate AI coding agents in parallel across separate branches. Follow these rules strictly so no model overwrites, breaks, or contradicts another teammate's code.
 
 ## 1. Mandatory Session Start Ritual (Every Single Prompt)
+
 Before creating, editing, or deleting ANY file, output this 3-line check first:
+
 1. **Active Role & Branch:** `Role: P1 | P2 | P3` and expected branch (`team-1/work`, `team-2/work`, or `team-3/work`).
 2. **Planned Files:** Exact list of files you intend to touch (confirm every path is inside your role's exclusive allowlist).
 3. **Contract Check:** Confirm you read `.agents/rules/constraints.md` and `TEAMS/CONTRACTS.md` (and `backend/gstfirm/contracts.py` if present).
 
 ## 2. Exclusive File Ownership & Anti-Pollution Laws
+
 - **P1 / TEAM-1 (`team-1/work`)** may ONLY write inside:
   - `backend/gstfirm/contracts.py`, `backend/gstfirm/pipeline.py`, `backend/gstfirm/__init__.py`
   - `backend/gstfirm/rules/**`, `backend/gstfirm/db/**`, `backend/gstfirm/api/**`
@@ -35,7 +38,9 @@ Before creating, editing, or deleting ANY file, output this 3-line check first:
   - P3 MUST NOT calculate GSTR-3B totals or override statuses client-side (read `summary` and `invoices` from FastAPI responses).
 
 ## 3. Frozen Contract Governance
+
 These files are **FROZEN** once pushed to `main` (only TEAM-1 with `--allow-frozen` may amend contracts via a coordinated announcement):
+
 - `backend/gstfirm/contracts.py`
 - `TEAMS/CONTRACTS.md`
 - `requirements.txt`
@@ -46,9 +51,12 @@ These files are **FROZEN** once pushed to `main` (only TEAM-1 with `--allow-froz
 - `scripts/check_repo.py`
 
 ### Cross-Lane Request Protocol (When You Need a Change Outside Your Lane)
+
 If implementing your task appears to require modifying a frozen file or another teammate's file:
+
 1. **STOP immediately.** Do NOT edit that file.
 2. Print this exact block in your response:
+
 ```text
 [CROSS-LANE REQUEST]
 - From Role: P<1|2|3>
@@ -57,11 +65,13 @@ If implementing your task appears to require modifying a frozen file or another 
 - Requested Change: <exact field/route/behavior>
 - Reason: <1 sentence why current contract cannot satisfy this>
 ```
+
 Continue only on work strictly within your lane until the human approves.
 
 ## 4. Role-Specific Coding Rules
 
 ### Lane P1 / TEAM-1 Rules (FastAPI + SQLite + Rules + Integration)
+
 - Expose exact HTTP routes on `http://localhost:8000` (prefix `/api`):
   - `GET /api/health`
   - `POST /api/closes/sample`
@@ -75,12 +85,14 @@ Continue only on work strictly within your lane until the human approves.
 - Use the exact same Mod-36 checksum helper (`compute_gstin_check_digit`) in `backend/scripts/generate_dataset.py` and `backend/gstfirm/rules/gstin.py` so valid synthetic GSTINs pass 100% and `INV-15` fails cleanly.
 
 ### Lane P2 / TEAM-2 Rules (2-Agent Pipeline + Evals)
+
 - Expose exactly ONE public entry function: `run_agent_pipeline(policy, invoices, gstr2b_entries, rule_results)` in `backend/gstfirm/agents/pipeline.py`, returning `tuple[list[InvoiceCloseRecord], UsageMetrics]`.
 - Never mutate SQLite directly from `backend/gstfirm/agents/`; return `(records, usage)` to TEAM-1's orchestrator.
 - Track `llm_tokens_used`, `llm_cost_paise`, `processing_time_ms`, and `mock_llm` accurately on every run.
 - `backend/scripts/run_eval.py` MUST write structured `EvalReport` JSON to `backend/data/evals/latest_report.json` AND print a clean Markdown table to stdout for Slide 7 and `README.md`.
 
 ### Lane P3 / TEAM-3 Rules (React + Vite + TypeScript + Tailwind v4 + Pitch)
+
 - Keep component tree flat and readable inside `frontend/src/`:
   - `src/types/api.ts` (exact TS interfaces matching `TEAMS/CONTRACTS.md` / `backend/gstfirm/contracts.py`)
   - `src/api/client.ts` (all fetch calls to `API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:8000"`)
@@ -93,7 +105,9 @@ Continue only on work strictly within your lane until the human approves.
 - Every mutation (Run Close, Approve, Reject, Override, Revert) MUST disable buttons while loading, show clear error banners on non-200 responses, and reflect authoritative SQLite state returned by FastAPI.
 
 ## 5. Mandatory Verification Before Claiming "Done"
+
 An agent MUST NEVER say a task is complete without running AND reporting exact command outputs for:
+
 - **P1:** `MOCK_LLM=true pytest backend/tests -q && python scripts/check_repo.py --role p1` (or unit-specific tests before `U8`)
 - **P2:** `MOCK_LLM=true pytest backend/tests/test_agents.py backend/tests/test_eval.py -q && python scripts/check_repo.py --role p2`
 - **P3:** `cd frontend && npm run build && cd .. && python scripts/check_repo.py --role p3`

@@ -63,3 +63,4 @@ python scripts/check_repo.py --role p3
 1. Run verify above.
 2. `git add -A`, `git commit -m "team-3: U12 8-slide PPT copy and 2.5-min demo script"`, `git push -u origin team-3/work`.
 3. Print a 3-line summary of the deliverables ready for Canva + screen recording.
+

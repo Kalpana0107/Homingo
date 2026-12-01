@@ -12,7 +12,7 @@ Integration with TEAM-X failed with: `<paste the error, failing test name and co
 
 - `AGENTS.md`, `.agents/rules/constraints.md`
 - `TEAMS/CONTRACTS.md` section `<section, e.g. §1.2 or §2.2>`
-- `TEAMS/TEAM-1-claude-core-integrator/START-HERE.md`
+- `TEAMS/TEAM-1-antigravity-core-integrator/START-HERE.md`
 - The failing test and file named in the error
 
 ## Process
@@ -43,3 +43,4 @@ python scripts/check_repo.py --role p1
 1. Run verify above (up to 3 tries).
 2. `git add -A`, `git commit -m "team-1: fix <short summary>"`, `git push -u origin team-1/work`.
 3. Print a 3-line summary: root cause, test result, and any known gap.
+

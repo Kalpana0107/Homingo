@@ -6,7 +6,7 @@ Open your folder -> `START-HERE.md` -> follow it top to bottom.
 
 | Folder | Who | Tool | What you build | First prompt |
 |---|---|---|---|---|
-| [TEAM-1-claude-core-integrator](TEAM-1-claude-core-integrator/START-HERE.md) | Wahab (integrator) | Claude Code | Contracts, 20-invoice dataset, deterministic GST rules, SQLite + rollback, FastAPI, pipeline wiring; owns contracts & merges everything | [PROMPT-2-U2-gst-rules-dataset](TEAM-1-claude-core-integrator/PROMPT-2-U2-gst-rules-dataset.md) (`U1` first if not on `main`) |
+| [TEAM-1-antigravity-core-integrator](TEAM-1-antigravity-core-integrator/START-HERE.md) | Wahab (integrator) | Google Antigravity | Contracts, 20-invoice dataset, deterministic GST rules, SQLite + rollback, FastAPI, pipeline wiring; owns contracts & merges everything | [PROMPT-2-U2-gst-rules-dataset](TEAM-1-antigravity-core-integrator/PROMPT-2-U2-gst-rules-dataset.md) (`U1` first if not on `main`) |
 | [TEAM-2-antigravity-agents-evals](TEAM-2-antigravity-agents-evals/START-HERE.md) | Teammate 2 | Google Antigravity | Structured LLM client (`MOCK_LLM` + retries), Agent 1 (Diagnoser), Agent 2 (Auditor), deterministic tie-breaker, 20-invoice eval benchmark | [PROMPT-1-U4-llm-client-diagnoser](TEAM-2-antigravity-agents-evals/PROMPT-1-U4-llm-client-diagnoser.md) |
 | [TEAM-3-antigravity-frontend-pitch](TEAM-3-antigravity-frontend-pitch/START-HERE.md) | Teammate 3 | Google Antigravity | React + Vite + TypeScript + Tailwind v4 3-tab app (Intake, CA Queue, GSTR-3B Dossier & Audit Log), live API wiring, 8-slide PPT & demo prep | [PROMPT-1-U6-react-shell-intake](TEAM-3-antigravity-frontend-pitch/PROMPT-1-U6-react-shell-intake.md) |
 
@@ -20,3 +20,4 @@ Open your folder -> `START-HERE.md` -> follow it top to bottom.
 | Freeze + Demo + PPT | Dec 2 · 2:00–11:00 PM *(freeze 4:00 PM)* | `U11` offline/live hardening + `README.md` | freeze `latest_report.json` + support fixes | `U12` 8-slide PPT + screenshots + 2–3 min demo video |
 
 Shared files: [CONTRACTS.md](CONTRACTS.md) (frozen interfaces, only TEAM-1 changes it), [AGENTS.md](../AGENTS.md) (rules the agents read), [.agents/rules/constraints.md](../.agents/rules/constraints.md), [.agents/rules/agent-rules.md](../.agents/rules/agent-rules.md). Anything unclear: ask Wahab.
+

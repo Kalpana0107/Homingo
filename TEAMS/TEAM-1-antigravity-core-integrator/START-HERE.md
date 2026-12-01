@@ -1,6 +1,6 @@
 # TEAM-1 — Core Engine, Database, API & Integrator
 
-Tool: Claude Code (`claude --permission-mode plan`). Coding subagents on Sonnet, research subagents on Haiku.
+Tool: Google Antigravity. Open a fresh Antigravity session for each unit prompt below so context stays sharp.
 
 ## Integrator checklist (you are the merger; TEAM-2/3 only copy and paste)
 TEAM-2 and TEAM-3 never open PRs and never resolve conflicts. Their agents commit and push `team-N/work`; you do the rest.
@@ -50,7 +50,7 @@ pip install -r requirements.txt
 ```
 
 ## Prompts (run in order)
-Type `@TEAMS/TEAM-1-claude-core-integrator/PROMPT-1-U1-scaffold-contracts.md` (or paste).
+Type `@TEAMS/TEAM-1-antigravity-core-integrator/PROMPT-1-U1-scaffold-contracts.md` (or paste).
 
 | Prompt file | Unit | When to run |
 |---|---|---|
@@ -74,3 +74,4 @@ python scripts/check_repo.py --role p1
 - **GSTIN checksum mismatch:** Use the exact same `compute_gstin_check_digit` helper inside `generate_dataset.py` and `gstin.py` so `INV-01..14,16..20` pass and only `INV-15` fails.
 - **SQLite lock errors:** Enable WAL mode + `busy_timeout = 5000` + `DB_LOCK = threading.Lock()` around every write. Process invoices sequentially.
 - **CORS:** Explicitly allow `http://localhost:5173` and `http://127.0.0.1:5173` in FastAPI `CORSMiddleware`.
+

@@ -16,7 +16,7 @@ Establish the repository's documentation (`docs/`), AI agent governance (`AGENTS
 - **In Scope (this PR):**
   - `docs/USP.md` — Track A2 positioning and 4 concrete differentiators.
   - `docs/STEP_BY_STEP_GUIDE.md` & `docs/TEAM_PROMPTS.md` — Phases A–D execution runbook (Dec 1–2, 2026) and index to `TEAMS/`.
-  - `TEAMS/` — Full 3-division prompt pack (`README.md`, `CONTRACTS.md`, `TEAM-1-claude-core-integrator/`, `TEAM-2-antigravity-agents-evals/`, `TEAM-3-antigravity-frontend-pitch/`).
+  - `TEAMS/` — Full 3-division prompt pack (`README.md`, `CONTRACTS.md`, `TEAM-1-antigravity-core-integrator/`, `TEAM-2-antigravity-agents-evals/`, `TEAM-3-antigravity-frontend-pitch/`).
   - `AGENTS.md` — Root entry point for AI coding tools with locked stack, 3-team lane map, and verification commands.
   - `.agents/rules/constraints.md` — Non-negotiable scope, PII/secret safety, integer-paise math, 2-agent pipeline, SQLite WAL, and React/Tailwind v4 constraints.
   - `.agents/rules/agent-rules.md` — 3-team lane boundaries, frozen contract governance, cross-lane request protocol, and verification gates.

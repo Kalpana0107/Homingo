@@ -58,3 +58,4 @@ Open `http://localhost:5173` in browser.
 - **Zero tax math in React:** Never compute GST totals or caps in TypeScript. Format integer `*_paise` fields to `₹X,XXX.XX` via `src/utils/formatters.ts` only.
 - **No heavy libraries:** Use native React state (`useState`/`useEffect`), native `fetch()`, and `lucide-react` icons only.
 - **Snake_case parity:** Keep exact `snake_case` field names from `CONTRACTS.md` in `src/types/api.ts` so live API wiring is zero-friction.
+

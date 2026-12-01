@@ -8,7 +8,7 @@ Integrate phase (Dec 2 · 9:00–11:30 AM IST). Start ONLY after U2, U3, U4, and
 
 - `AGENTS.md`, `.agents/rules/constraints.md`
 - `TEAMS/CONTRACTS.md`: §1.1–§1.4, §2.2, §3
-- `TEAMS/TEAM-1-claude-core-integrator/START-HERE.md`
+- `TEAMS/TEAM-1-antigravity-core-integrator/START-HERE.md`
 
 ## Process
 
@@ -70,3 +70,4 @@ python scripts/check_repo.py --role p1
 3. When it passes: `git add -A`, then `git commit -m "team-1: U8 wire real rules agents and DB pipeline"`.
 4. Then `git push -u origin team-1/work`. Never force-push. Never push to `main`.
 5. Print a 3-line summary: what was built, test result, and any known gap.
+

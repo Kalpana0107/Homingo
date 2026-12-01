@@ -85,3 +85,4 @@ python scripts/check_repo.py --role p2
 4. Then `git push -u origin team-2/work`. Never force-push. Never push to `main`.
 5. Print a 3-line summary: what was built, test result, and any known gap.
 6. If git reports a conflict or asks for a login, stop and say so. Do not resolve it; Wahab does.
+

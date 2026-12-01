@@ -2,7 +2,7 @@
 
 The full, unit-by-unit prompt pack (with `START-HERE.md`, frozen contracts, test scenarios, and verification gates) lives in [TEAMS/README.md](../TEAMS/README.md) and [TEAMS/CONTRACTS.md](../TEAMS/CONTRACTS.md):
 
-- **TEAM-1 (Core & Integrator · `team-1/work`):** [TEAMS/TEAM-1-claude-core-integrator/START-HERE.md](../TEAMS/TEAM-1-claude-core-integrator/START-HERE.md)
+- **TEAM-1 (Core & Integrator · `team-1/work`):** [TEAMS/TEAM-1-antigravity-core-integrator/START-HERE.md](../TEAMS/TEAM-1-antigravity-core-integrator/START-HERE.md)
   - `U1` Prework scaffold & frozen contracts (`backend/gstfirm/contracts.py`, `contracts/api-examples/`, Vite + Tailwind v4 base)
   - `U2` Deterministic GST rules & 20-invoice dataset
   - `U3` SQLite WAL + append-only rollback + FastAPI `/api/*`

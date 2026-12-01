@@ -400,3 +400,4 @@ Base path is `/api`. CORS MUST allow `http://localhost:5173` and `http://127.0.0
 | `INV-16..INV-17` | 2 | Sec 17(5) traps (Diwali catering; personal car repair) — EXACT MATCH in 2B | `EXACT_MATCH` (`+ BLOCKED_ITC_SEC_17_5`) | `true` | HG2: 2B match != claimable ITC |
 | `INV-18..INV-19` | 2 | Missing in 2B from same vendor (`Apex Fasteners Pvt Ltd`) | `MISSING_IN_2B` | `true` | 1 consolidated chase email |
 | `INV-20` | 1 | Clean match worth ₹88,500 (`8_850_000` paise > ₹50,000 cap) | `EXACT_MATCH` (`+ OVER_SINGLE_INVOICE_CAP`) | `true` | HG1: 0 cap violations |
+

@@ -71,3 +71,4 @@ git grep -nE "langchain|crewai|autogen|langgraph|streamlit|@tailwind base|_paise
 2. Fix any TEAM-1 failure (up to 3 tries) or route to TEAM-2/3.
 3. `git add -A`, `git commit -m "team-1: U11 integration hardening smoke check and README"`, `git push -u origin team-1/work`.
 4. Merge to `main` and print a 3-line summary.
+

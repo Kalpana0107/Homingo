@@ -8,7 +8,7 @@ Build phase (Dec 1 · 7:00–9:30 PM IST). Depends on U1.
 
 - `AGENTS.md`, `.agents/rules/constraints.md`, `.agents/rules/agent-rules.md`
 - `TEAMS/CONTRACTS.md`: §1.1, §1.2, §3 (20-invoice spec)
-- `TEAMS/TEAM-1-claude-core-integrator/START-HERE.md`
+- `TEAMS/TEAM-1-antigravity-core-integrator/START-HERE.md`
 
 ## Process
 
@@ -81,3 +81,4 @@ python scripts/check_repo.py --role p1
 4. Then `git push -u origin team-1/work`. Never force-push. Never push to `main`.
 5. Print a 3-line summary: what was built, test result, and any known gap.
 6. If git reports a conflict or asks for a login, stop and say so.
+

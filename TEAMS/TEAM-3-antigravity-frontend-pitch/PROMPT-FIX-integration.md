@@ -37,3 +37,4 @@ python scripts/check_repo.py --role p3
 1. Run verify above (up to 3 tries).
 2. `git add -A`, `git commit -m "team-3: fix <short summary>"`, `git push -u origin team-3/work`.
 3. Print a 3-line summary: root cause, build result, and any known gap.
+

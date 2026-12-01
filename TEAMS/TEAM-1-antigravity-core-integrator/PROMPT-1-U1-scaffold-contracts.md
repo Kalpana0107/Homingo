@@ -8,7 +8,7 @@ Prework phase (Dec 1 · 5:30–7:00 PM IST). Run directly on `main` before TEAM-
 
 - `AGENTS.md`, `.agents/rules/constraints.md`, `.agents/rules/agent-rules.md`
 - `TEAMS/CONTRACTS.md`: §1.1, §1.4, §2 (`CloseCreateRequest`, `CloseDetailResponse`, `CAReviewRequest`, `EvalReport`)
-- `TEAMS/TEAM-1-claude-core-integrator/START-HERE.md`
+- `TEAMS/TEAM-1-antigravity-core-integrator/START-HERE.md`
 
 ## Process
 
@@ -80,3 +80,4 @@ cd frontend; npm run build; cd ..
 3. When it passes (Prework ONLY): `git add -A`, `git commit -m "team-1: U1 scaffold contracts examples and react v4 base"`, `git push -u origin main`.
 4. Immediately switch to your working branch: `git checkout -b team-1/work`.
 5. Print a 3-line summary: what was built, verify result, and confirm `main` is ready for TEAM-2 and TEAM-3 to clone.
+

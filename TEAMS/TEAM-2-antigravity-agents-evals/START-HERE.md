@@ -62,3 +62,4 @@ $env:MOCK_LLM="true"; pytest backend/tests/test_contracts.py -q
 - **No frameworks:** Never import `langchain`, `crewai`, `autogen`, or `langgraph`. Plain Python + official SDK + Pydantic v2 only.
 - **No silent auto-approval:** Even if Agent 1 and Agent 2 both agree `ACCEPT`, Python tie-breaker MUST still pause `PROBABLE_FUZZY_MATCH`, `BLOCKED_ITC_SEC_17_5`, `hard_escalation_required=True`, and `quote_verified=False`.
 - **Anti-drift handoff:** Always pass raw `PurchaseInvoiceInput` JSON + `DeterministicRuleResult` JSON to Agent 2—never only Agent 1's prose summary.
+
