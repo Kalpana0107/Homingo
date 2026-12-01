@@ -21,3 +21,4 @@ def test_eval_benchmark_mock_passes_all_gates() -> None:
     assert out_path.exists()
     parsed = EvalReport.model_validate(json.loads(out_path.read_text(encoding="utf-8")))
     assert parsed.hard_cap_violations == 0
+
