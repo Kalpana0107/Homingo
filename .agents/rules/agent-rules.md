@@ -97,3 +97,4 @@ An agent MUST NEVER say a task is complete without running AND reporting exact c
 - **P3:** `cd frontend && npm run build && cd .. && python scripts/check_repo.py --role p3`
 
 **Commit Prefix Convention:** Every commit message MUST start with `[P1]`, `[P2]`, or `[P3]` (e.g., `[P3] feat: build CA Partner Review Queue cards with override controls`).
+

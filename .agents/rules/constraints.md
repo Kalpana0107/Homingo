@@ -64,3 +64,4 @@ Any code violating a constraint below is considered a **build-breaking defect** 
 - **KEEP DEPENDENCIES MINIMAL:** Allowed extra frontend packages ONLY: `lucide-react` (icons). Do NOT install Material UI, Ant Design, Chakra UI, Redux, Zustand, TanStack Query, or Axios—use native React state (`useState`, `useEffect`) and native `fetch()`.
 - **ZERO BUSINESS MATH IN REACT:** Frontend MUST NOT calculate GST, caps, or ITC totals. Render values directly from FastAPI JSON; format `*_paise` integers to `₹X,XXX.XX` strictly via `frontend/src/utils/formatters.ts`.
 - **TYPE PARITY:** `frontend/src/types/api.ts` MUST mirror `backend/schemas.py` field-for-field and enum-for-enum (snake_case preserved exactly as returned by FastAPI—no camelCase key renaming layer).
+

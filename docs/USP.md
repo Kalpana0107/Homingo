@@ -24,3 +24,4 @@ Most hackathon teams building in finance make a chatbot wrapper ("upload a PDF, 
 4. **Disagreement-Triggered CA Queue + Reversible Ledger**
    - An independent Auditor Agent verifies every citation against raw invoice data.
    - Any mismatch or cap breach freezes the invoice in the React CA Partner Console, where every decision is logged immutably and reversible in one click.
+

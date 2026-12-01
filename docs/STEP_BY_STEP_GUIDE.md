@@ -135,3 +135,4 @@ Everyone works simultaneously in separate folders—zero merge conflicts:
 
 - **8:00 PM – 10:30 PM (Team Audit & Walkthrough):**
   - Run a final `python scripts/check_repo.py` check, verify `.env` is NOT committed, and check `README.md` has exact 2-terminal startup steps (`uvicorn` + `npm run dev`).
+

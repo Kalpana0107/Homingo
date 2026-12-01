@@ -34,3 +34,4 @@ Establish the repository's documentation (`docs/`), AI agent governance (`AGENTS
    - Run `python scripts/check_repo.py --help` and `python -m py_compile scripts/check_repo.py` to confirm script validity.
    - Verify `git status` shows no secrets or unintended files.
 5. **Delivery:** Commit on branch `docs/setup-governance-and-docs`, push to `origin`, and open a Pull Request against `main`.
+

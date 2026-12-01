@@ -31,3 +31,4 @@ Every AI session MUST state its active role (`P1`, `P2`, or `P3`) and exact targ
 - **Full 20-Invoice Eval Benchmark (P2):** `python evals/run_eval.py`
 - **React Typecheck & Build (P3):** `cd frontend && npm run build`
 - **Mandatory Gate Before EVERY Commit (ALL):** `python scripts/check_repo.py --role <p1|p2|p3>`
+
