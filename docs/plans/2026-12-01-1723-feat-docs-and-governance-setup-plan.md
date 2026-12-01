@@ -15,16 +15,17 @@ Establish the repository's documentation (`docs/`), AI agent governance (`AGENTS
 ## Product Contract & Scope
 - **In Scope (this PR):**
   - `docs/USP.md` — Track A2 positioning and 4 concrete differentiators.
-  - `docs/STEP_BY_STEP_GUIDE.md` — Phases A–D execution runbook (Dec 1–2, 2026).
-  - `AGENTS.md` — Root entry point for AI coding tools with locked stack, 3-person lane map, and verification commands.
+  - `docs/STEP_BY_STEP_GUIDE.md` & `docs/TEAM_PROMPTS.md` — Phases A–D execution runbook (Dec 1–2, 2026) and index to `TEAMS/`.
+  - `TEAMS/` — Full 3-division prompt pack (`README.md`, `CONTRACTS.md`, `TEAM-1-claude-core-integrator/`, `TEAM-2-antigravity-agents-evals/`, `TEAM-3-antigravity-frontend-pitch/`).
+  - `AGENTS.md` — Root entry point for AI coding tools with locked stack, 3-team lane map, and verification commands.
   - `.agents/rules/constraints.md` — Non-negotiable scope, PII/secret safety, integer-paise math, 2-agent pipeline, SQLite WAL, and React/Tailwind v4 constraints.
-  - `.agents/rules/agent-rules.md` — 3-person lane boundaries, frozen contract governance, cross-lane request protocol, and verification gates.
-  - `.agents/references/MASTER_SPEC.md` — Structured placeholder preserving known contracts until the full spec is pasted.
-  - `scripts/check_repo.py` — Executable pre-commit gate enforcing lane allowlists, frozen files, banned imports, secret patterns, and Tailwind v4 rules.
+  - `.agents/rules/agent-rules.md` — 3-team lane boundaries, frozen contract governance, cross-lane request protocol, and verification gates.
+  - `.agents/references/MASTER_SPEC.md` — Canonical specification synced to `TEAMS/CONTRACTS.md` and `backend/gstfirm/`.
+  - `scripts/check_repo.py` — Executable pre-commit gate enforcing `backend/gstfirm/` lane allowlists, frozen files, banned imports, secret patterns, and Tailwind v4 rules.
   - `.gitignore` & `.env.example` — Safe defaults for Python, SQLite, Vite/React, and LLM env vars.
-- **Out of Scope (deferred to Phase A.3–A.4 / Phase B):**
+- **Out of Scope (deferred to `U1` / Phase B):**
   - `frontend/` Vite + React + Tailwind v4 scaffolding.
-  - `backend/schemas.py`, `requirements.txt`, and `P1`/`P2`/`P3` feature code.
+  - `backend/gstfirm/contracts.py`, `contracts/api-examples/`, `requirements.txt`, and `TEAM-1`/`TEAM-2`/`TEAM-3` feature code.
 
 ## Technical Implementation Plan
 1. **Documentation (`docs/`):** Write `docs/USP.md`, `docs/STEP_BY_STEP_GUIDE.md`, and this plan file.
