@@ -10,13 +10,40 @@ import sys
 from pathlib import Path
 
 LANE_ALLOWLIST = {
-    "p1": ("backend/main.py", "backend/db/", "backend/rules/", "data/", "tests/test_rules.py"),
-    "p2": ("backend/agents/", "evals/", "tests/test_agents.py"),
-    "p3": ("frontend/", "README.md", "docs/pitch/"),
+    "p1": (
+        "backend/gstfirm/__init__.py",
+        "backend/gstfirm/contracts.py",
+        "backend/gstfirm/pipeline.py",
+        "backend/gstfirm/rules/",
+        "backend/gstfirm/db/",
+        "backend/gstfirm/api/",
+        "backend/scripts/generate_dataset.py",
+        "backend/scripts/smoke.py",
+        "backend/data/sample_",
+        "backend/data/ground_truth.json",
+        "backend/tests/test_contracts.py",
+        "backend/tests/test_rules.py",
+        "backend/tests/test_db_api.py",
+        "backend/tests/test_pipeline.py",
+        "contracts/",
+        "README.md",
+    ),
+    "p2": (
+        "backend/gstfirm/agents/",
+        "backend/scripts/run_eval.py",
+        "backend/data/evals/",
+        "backend/tests/test_agents.py",
+        "backend/tests/test_eval.py",
+    ),
+    "p3": (
+        "frontend/",
+        "docs/pitch/",
+    ),
 }
 
 FROZEN_FILES = {
-    "backend/schemas.py",
+    "backend/gstfirm/contracts.py",
+    "TEAMS/CONTRACTS.md",
     "AGENTS.md",
     "CLAUDE.md",
     "GEMINI.md",
@@ -90,7 +117,7 @@ def main() -> int:
             for banned in BANNED_PY_IMPORTS:
                 if re.search(rf"\b(import|from)\s+{banned}\b", text):
                     errors.append(f"[BANNED LIB] '{banned}' imported in '{f}'.")
-            if f.startswith(("backend/rules/", "backend/db/")):
+            if f.startswith(("backend/gstfirm/rules/", "backend/gstfirm/db/")):
                 for llm_pkg in ("google.genai", "openai", "anthropic"):
                     if llm_pkg in text:
                         errors.append(f"[DETERMINISM VIOLATION] LLM SDK '{llm_pkg}' forbidden inside '{f}'.")
@@ -118,4 +145,3 @@ def main() -> int:
 
 if __name__ == "__main__":
     sys.exit(main())
-
