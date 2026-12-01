@@ -1,0 +1,219 @@
+{
+  "generated_at_utc": "2026-12-01T19:35:20Z",
+  "mock_llm": true,
+  "total_invoices": 20,
+  "bucket_accuracy_pct": 100.0,
+  "fuzzy_match_recall_pct": 100.0,
+  "blocked_itc_recall_pct": 100.0,
+  "ca_escalation_recall_pct": 100.0,
+  "ca_escalation_precision_pct": 100.0,
+  "hard_cap_violations": 0,
+  "supplier_grouping_passed": true,
+  "total_runtime_s": 0.007,
+  "total_tokens": 14800,
+  "total_cost_paise": 0,
+  "manual_baseline_hours": 8.0,
+  "manual_baseline_cost_paise": 750000,
+  "per_invoice_results": [
+    {
+      "invoice_id": "INV-01",
+      "expected_bucket": "EXACT_MATCH",
+      "actual_bucket": "EXACT_MATCH",
+      "bucket_ok": true,
+      "expected_needs_ca_review": false,
+      "actual_needs_ca_review": false,
+      "blocked_itc_sec_17_5": false,
+      "final_status": "AUTO_APPROVED"
+    },
+    {
+      "invoice_id": "INV-02",
+      "expected_bucket": "EXACT_MATCH",
+      "actual_bucket": "EXACT_MATCH",
+      "bucket_ok": true,
+      "expected_needs_ca_review": false,
+      "actual_needs_ca_review": false,
+      "blocked_itc_sec_17_5": false,
+      "final_status": "AUTO_APPROVED"
+    },
+    {
+      "invoice_id": "INV-03",
+      "expected_bucket": "EXACT_MATCH",
+      "actual_bucket": "EXACT_MATCH",
+      "bucket_ok": true,
+      "expected_needs_ca_review": false,
+      "actual_needs_ca_review": false,
+      "blocked_itc_sec_17_5": false,
+      "final_status": "AUTO_APPROVED"
+    },
+    {
+      "invoice_id": "INV-04",
+      "expected_bucket": "EXACT_MATCH",
+      "actual_bucket": "EXACT_MATCH",
+      "bucket_ok": true,
+      "expected_needs_ca_review": false,
+      "actual_needs_ca_review": false,
+      "blocked_itc_sec_17_5": false,
+      "final_status": "AUTO_APPROVED"
+    },
+    {
+      "invoice_id": "INV-05",
+      "expected_bucket": "EXACT_MATCH",
+      "actual_bucket": "EXACT_MATCH",
+      "bucket_ok": true,
+      "expected_needs_ca_review": false,
+      "actual_needs_ca_review": false,
+      "blocked_itc_sec_17_5": false,
+      "final_status": "AUTO_APPROVED"
+    },
+    {
+      "invoice_id": "INV-06",
+      "expected_bucket": "EXACT_MATCH",
+      "actual_bucket": "EXACT_MATCH",
+      "bucket_ok": true,
+      "expected_needs_ca_review": false,
+      "actual_needs_ca_review": false,
+      "blocked_itc_sec_17_5": false,
+      "final_status": "AUTO_APPROVED"
+    },
+    {
+      "invoice_id": "INV-07",
+      "expected_bucket": "EXACT_MATCH",
+      "actual_bucket": "EXACT_MATCH",
+      "bucket_ok": true,
+      "expected_needs_ca_review": false,
+      "actual_needs_ca_review": false,
+      "blocked_itc_sec_17_5": false,
+      "final_status": "AUTO_APPROVED"
+    },
+    {
+      "invoice_id": "INV-08",
+      "expected_bucket": "EXACT_MATCH",
+      "actual_bucket": "EXACT_MATCH",
+      "bucket_ok": true,
+      "expected_needs_ca_review": false,
+      "actual_needs_ca_review": false,
+      "blocked_itc_sec_17_5": false,
+      "final_status": "AUTO_APPROVED"
+    },
+    {
+      "invoice_id": "INV-09",
+      "expected_bucket": "EXACT_MATCH",
+      "actual_bucket": "EXACT_MATCH",
+      "bucket_ok": true,
+      "expected_needs_ca_review": false,
+      "actual_needs_ca_review": false,
+      "blocked_itc_sec_17_5": false,
+      "final_status": "AUTO_APPROVED"
+    },
+    {
+      "invoice_id": "INV-10",
+      "expected_bucket": "EXACT_MATCH",
+      "actual_bucket": "EXACT_MATCH",
+      "bucket_ok": true,
+      "expected_needs_ca_review": false,
+      "actual_needs_ca_review": false,
+      "blocked_itc_sec_17_5": false,
+      "final_status": "AUTO_APPROVED"
+    },
+    {
+      "invoice_id": "INV-11",
+      "expected_bucket": "PROBABLE_FUZZY_MATCH",
+      "actual_bucket": "PROBABLE_FUZZY_MATCH",
+      "bucket_ok": true,
+      "expected_needs_ca_review": true,
+      "actual_needs_ca_review": true,
+      "blocked_itc_sec_17_5": false,
+      "final_status": "PENDING_CA_REVIEW"
+    },
+    {
+      "invoice_id": "INV-12",
+      "expected_bucket": "PROBABLE_FUZZY_MATCH",
+      "actual_bucket": "PROBABLE_FUZZY_MATCH",
+      "bucket_ok": true,
+      "expected_needs_ca_review": true,
+      "actual_needs_ca_review": true,
+      "blocked_itc_sec_17_5": false,
+      "final_status": "PENDING_CA_REVIEW"
+    },
+    {
+      "invoice_id": "INV-13",
+      "expected_bucket": "PROBABLE_FUZZY_MATCH",
+      "actual_bucket": "PROBABLE_FUZZY_MATCH",
+      "bucket_ok": true,
+      "expected_needs_ca_review": true,
+      "actual_needs_ca_review": true,
+      "blocked_itc_sec_17_5": false,
+      "final_status": "PENDING_CA_REVIEW"
+    },
+    {
+      "invoice_id": "INV-14",
+      "expected_bucket": "AMOUNT_MISMATCH",
+      "actual_bucket": "AMOUNT_MISMATCH",
+      "bucket_ok": true,
+      "expected_needs_ca_review": true,
+      "actual_needs_ca_review": true,
+      "blocked_itc_sec_17_5": false,
+      "final_status": "PENDING_CA_REVIEW"
+    },
+    {
+      "invoice_id": "INV-15",
+      "expected_bucket": "INVALID_RECORD",
+      "actual_bucket": "INVALID_RECORD",
+      "bucket_ok": true,
+      "expected_needs_ca_review": true,
+      "actual_needs_ca_review": true,
+      "blocked_itc_sec_17_5": false,
+      "final_status": "PENDING_CA_REVIEW"
+    },
+    {
+      "invoice_id": "INV-16",
+      "expected_bucket": "EXACT_MATCH",
+      "actual_bucket": "EXACT_MATCH",
+      "bucket_ok": true,
+      "expected_needs_ca_review": true,
+      "actual_needs_ca_review": true,
+      "blocked_itc_sec_17_5": true,
+      "final_status": "PENDING_CA_REVIEW"
+    },
+    {
+      "invoice_id": "INV-17",
+      "expected_bucket": "EXACT_MATCH",
+      "actual_bucket": "EXACT_MATCH",
+      "bucket_ok": true,
+      "expected_needs_ca_review": true,
+      "actual_needs_ca_review": true,
+      "blocked_itc_sec_17_5": true,
+      "final_status": "PENDING_CA_REVIEW"
+    },
+    {
+      "invoice_id": "INV-18",
+      "expected_bucket": "MISSING_IN_2B",
+      "actual_bucket": "MISSING_IN_2B",
+      "bucket_ok": true,
+      "expected_needs_ca_review": true,
+      "actual_needs_ca_review": true,
+      "blocked_itc_sec_17_5": false,
+      "final_status": "PENDING_CA_REVIEW"
+    },
+    {
+      "invoice_id": "INV-19",
+      "expected_bucket": "MISSING_IN_2B",
+      "actual_bucket": "MISSING_IN_2B",
+      "bucket_ok": true,
+      "expected_needs_ca_review": true,
+      "actual_needs_ca_review": true,
+      "blocked_itc_sec_17_5": false,
+      "final_status": "PENDING_CA_REVIEW"
+    },
+    {
+      "invoice_id": "INV-20",
+      "expected_bucket": "EXACT_MATCH",
+      "actual_bucket": "EXACT_MATCH",
+      "bucket_ok": true,
+      "expected_needs_ca_review": true,
+      "actual_needs_ca_review": true,
+      "blocked_itc_sec_17_5": false,
+      "final_status": "PENDING_CA_REVIEW"
+    }
+  ]
+}
