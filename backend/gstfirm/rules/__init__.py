@@ -1,2 +1,0 @@
-"""Deterministic GST rules package."""
-
