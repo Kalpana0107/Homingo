@@ -1,0 +1,9 @@
+.env
+__pycache__/
+.venv/
+*.db
+*.db-wal
+*.db-shm
+frontend/node_modules/
+frontend/dist/
+
