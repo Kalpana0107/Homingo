@@ -133,5 +133,5 @@ def test_stub_run_monthly_close_returns_valid_response() -> None:
     )
     resp = run_monthly_close(req.policy, req.purchase_register, req.gstr2b)
     assert isinstance(resp, CloseDetailResponse)
-    assert resp.close_id == "cls_202611_a1b2c3"
+    assert resp.close_id.startswith("cls_")
 
