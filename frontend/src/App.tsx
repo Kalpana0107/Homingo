@@ -11,19 +11,35 @@ import {
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import {
+  ApiError,
   createClose,
   fetchHealth,
   getClose,
+  getLatestEval,
   listCloses,
+  revertAuditLog,
   runSampleClose,
+  submitCAReview,
 } from './api/client'
+import { CAReviewTab } from './components/CAReviewTab'
+import { DossierTab } from './components/DossierTab'
 import { IntakeTab } from './components/IntakeTab'
-import { DEFAULT_POLICY, MOCK_CLOSE_DETAIL, MOCK_CLOSE_LIST } from './mocks/mockData'
+import {
+  DEFAULT_POLICY,
+  MOCK_CLOSE_DETAIL,
+  MOCK_CLOSE_LIST,
+  MOCK_EVAL_REPORT,
+} from './mocks/mockData'
 import type {
+  AuditLogEntry,
+  CAReviewRequest,
   CloseDetailResponse,
   CloseListItem,
+  EvalReport,
+  FinalInvoiceStatus,
   GSTR2BEntryInput,
   HealthResponse,
+  IMSAction,
   PurchaseInvoiceInput,
 } from './types/api'
 import {
@@ -34,6 +50,38 @@ import {
 
 type ActiveTab = 'intake' | 'ca_queue' | 'dossier'
 
+interface InvoiceSnapshot {
+  final_status: FinalInvoiceStatus
+  final_ims_action: IMSAction
+  needs_ca_review: boolean
+  ca_note: string | null
+}
+
+function summarizeMockCounts(
+  detail: CloseDetailResponse,
+): CloseDetailResponse {
+  const pendingCount = detail.invoices.filter(
+    (inv) => inv.final_status === 'PENDING_CA_REVIEW',
+  ).length
+  const resolvedCount = detail.invoices.filter(
+    (inv) =>
+      inv.final_status === 'CA_APPROVED' ||
+      inv.final_status === 'CA_REJECTED' ||
+      inv.final_status === 'CA_OVERRIDDEN',
+  ).length
+
+  return {
+    ...detail,
+    status: pendingCount === 0 ? 'CLOSED' : 'AWAITING_CA_REVIEW',
+    updated_at_utc: new Date().toISOString(),
+    summary: {
+      ...detail.summary,
+      pending_ca_review_count: pendingCount,
+      ca_resolved_count: resolvedCount,
+    },
+  }
+}
+
 export function App() {
   const [useMock, setUseMock] = useState(true)
   const [activeTab, setActiveTab] = useState<ActiveTab>('intake')
@@ -41,6 +89,9 @@ export function App() {
   const [closeList, setCloseList] = useState<CloseListItem[]>(MOCK_CLOSE_LIST)
   const [closeDetail, setCloseDetail] =
     useState<CloseDetailResponse | null>(MOCK_CLOSE_DETAIL)
+  const [evalReport, setEvalReport] = useState<EvalReport | null>(
+    MOCK_EVAL_REPORT,
+  )
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -51,14 +102,23 @@ export function App() {
       setIsLoading(true)
       setError(null)
       try {
-        const [healthRes, closesRes] = await Promise.all([
+        const evalPromise = getLatestEval(useMock).catch((err) => {
+          if (err instanceof ApiError && err.status === 404) {
+            return null
+          }
+          return null
+        })
+
+        const [healthRes, closesRes, evalRes] = await Promise.all([
           fetchHealth(useMock),
           listCloses(useMock),
+          evalPromise,
         ])
         if (cancelled) return
 
         setHealth(healthRes)
         setCloseList(closesRes)
+        setEvalReport(evalRes)
 
         if (closesRes.length > 0) {
           const detail = await getClose(useMock, closesRes[0].close_id)
@@ -89,14 +149,41 @@ export function App() {
     }
   }, [useMock])
 
+  function syncCloseListFromDetail(detail: CloseDetailResponse) {
+    setCloseList((prev) => {
+      const exists = prev.some((item) => item.close_id === detail.close_id)
+      const updatedItem: CloseListItem = {
+        close_id: detail.close_id,
+        status: detail.status,
+        filing_period: detail.policy.filing_period,
+        client_name: detail.policy.client_name,
+        total_invoices: detail.summary.total_invoices,
+        pending_ca_review_count: detail.summary.pending_ca_review_count,
+        created_at_utc: detail.created_at_utc,
+        updated_at_utc: detail.updated_at_utc,
+      }
+      if (!exists) return [updatedItem, ...prev]
+      return prev.map((item) =>
+        item.close_id === detail.close_id ? updatedItem : item,
+      )
+    })
+  }
+
   async function handleRunSampleClose() {
     setIsLoading(true)
     setError(null)
     try {
-      const detail = await runSampleClose(useMock, closeDetail?.policy ?? DEFAULT_POLICY)
+      const detail = await runSampleClose(
+        useMock,
+        closeDetail?.policy ?? DEFAULT_POLICY,
+      )
       setCloseDetail(detail)
-      const updatedList = await listCloses(useMock)
-      setCloseList(updatedList)
+      if (useMock) {
+        syncCloseListFromDetail(detail)
+      } else {
+        const updatedList = await listCloses(useMock)
+        setCloseList(updatedList)
+      }
     } catch (err) {
       const msg =
         err instanceof Error ? err.message : 'Failed to run sample close.'
@@ -119,8 +206,12 @@ export function App() {
         gstr2b,
       })
       setCloseDetail(detail)
-      const updatedList = await listCloses(useMock)
-      setCloseList(updatedList)
+      if (useMock) {
+        syncCloseListFromDetail(detail)
+      } else {
+        const updatedList = await listCloses(useMock)
+        setCloseList(updatedList)
+      }
     } catch (err) {
       const msg =
         err instanceof Error ? err.message : 'Failed to run custom close.'
@@ -140,6 +231,170 @@ export function App() {
       const msg =
         err instanceof Error ? err.message : `Failed to load close ${closeId}.`
       setError(msg)
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  async function handleReviewInvoice(
+    invoiceId: string,
+    payload: CAReviewRequest,
+  ) {
+    if (!closeDetail) return
+    setIsLoading(true)
+    setError(null)
+    try {
+      if (!useMock) {
+        const updated = await submitCAReview(
+          false,
+          closeDetail.close_id,
+          invoiceId,
+          payload,
+        )
+        setCloseDetail(updated)
+        const updatedList = await listCloses(false)
+        setCloseList(updatedList)
+        return
+      }
+
+      await submitCAReview(true, closeDetail.close_id, invoiceId, payload)
+      const target = closeDetail.invoices.find(
+        (inv) => inv.input.invoice_id === invoiceId,
+      )
+      if (!target) {
+        throw new Error(`Invoice ${invoiceId} not found in current close.`)
+      }
+
+      const previousSnapshot: InvoiceSnapshot = {
+        final_status: target.final_status,
+        final_ims_action: target.final_ims_action,
+        needs_ca_review: target.needs_ca_review,
+        ca_note: target.ca_note,
+      }
+
+      const nextAction: IMSAction =
+        payload.decision === 'CA_OVERRIDDEN' && payload.override_ims_action
+          ? payload.override_ims_action
+          : payload.decision === 'CA_APPROVED'
+            ? 'ACCEPT'
+            : payload.decision === 'CA_REJECTED'
+              ? 'REJECT'
+              : target.final_ims_action
+
+      const nextInvoices = closeDetail.invoices.map((inv) =>
+        inv.input.invoice_id === invoiceId
+          ? {
+              ...inv,
+              final_status: payload.decision,
+              final_ims_action: nextAction,
+              needs_ca_review: false,
+              ca_note: payload.ca_note,
+            }
+          : inv,
+      )
+
+      const nextLogId = `log_${String(closeDetail.audit_logs.length + 1).padStart(3, '0')}`
+      const newLog: AuditLogEntry = {
+        log_id: nextLogId,
+        close_id: closeDetail.close_id,
+        invoice_id: invoiceId,
+        actor: 'CA_PARTNER',
+        action: payload.decision,
+        previous_snapshot_json: JSON.stringify(previousSnapshot),
+        new_snapshot_json: JSON.stringify({
+          final_status: payload.decision,
+          final_ims_action: nextAction,
+          needs_ca_review: false,
+          ca_note: payload.ca_note,
+        }),
+        reason: payload.ca_note,
+        created_at_utc: new Date().toISOString(),
+      }
+
+      const nextDetail = summarizeMockCounts({
+        ...closeDetail,
+        invoices: nextInvoices,
+        audit_logs: [...closeDetail.audit_logs, newLog],
+      })
+      setCloseDetail(nextDetail)
+      syncCloseListFromDetail(nextDetail)
+    } catch (err) {
+      const msg =
+        err instanceof Error ? err.message : 'Failed to submit CA review.'
+      setError(msg)
+      throw err
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  async function handleRevertAuditLog(logId: string) {
+    if (!closeDetail) return
+    setIsLoading(true)
+    setError(null)
+    try {
+      if (!useMock) {
+        const updated = await revertAuditLog(
+          false,
+          closeDetail.close_id,
+          logId,
+        )
+        setCloseDetail(updated)
+        const updatedList = await listCloses(false)
+        setCloseList(updatedList)
+        return
+      }
+
+      await revertAuditLog(true, closeDetail.close_id, logId)
+      const targetLog = closeDetail.audit_logs.find(
+        (entry) => entry.log_id === logId,
+      )
+      if (!targetLog || !targetLog.previous_snapshot_json) {
+        throw new Error(`Audit log ${logId} cannot be reverted.`)
+      }
+
+      const restored = JSON.parse(
+        targetLog.previous_snapshot_json,
+      ) as Partial<InvoiceSnapshot>
+
+      const nextInvoices = closeDetail.invoices.map((inv) =>
+        inv.input.invoice_id === targetLog.invoice_id
+          ? {
+              ...inv,
+              final_status: restored.final_status ?? 'PENDING_CA_REVIEW',
+              final_ims_action:
+                restored.final_ims_action ?? inv.final_ims_action,
+              needs_ca_review: restored.needs_ca_review ?? true,
+              ca_note: restored.ca_note ?? null,
+            }
+          : inv,
+      )
+
+      const nextLogId = `log_${String(closeDetail.audit_logs.length + 1).padStart(3, '0')}`
+      const revertLog: AuditLogEntry = {
+        log_id: nextLogId,
+        close_id: closeDetail.close_id,
+        invoice_id: targetLog.invoice_id,
+        actor: 'CA_PARTNER',
+        action: 'REVERTED',
+        previous_snapshot_json: null,
+        new_snapshot_json: targetLog.previous_snapshot_json,
+        reason: `Reverted audit entry ${targetLog.log_id} (${targetLog.action}).`,
+        created_at_utc: new Date().toISOString(),
+      }
+
+      const nextDetail = summarizeMockCounts({
+        ...closeDetail,
+        invoices: nextInvoices,
+        audit_logs: [...closeDetail.audit_logs, revertLog],
+      })
+      setCloseDetail(nextDetail)
+      syncCloseListFromDetail(nextDetail)
+    } catch (err) {
+      const msg =
+        err instanceof Error ? err.message : 'Failed to revert audit entry.'
+      setError(msg)
+      throw err
     } finally {
       setIsLoading(false)
     }
@@ -320,7 +575,7 @@ export function App() {
       </aside>
 
       {/* Main Workspace */}
-      <div className="flex-1">
+      <div className="min-w-0 flex-1">
         {/* Top 3-Tab Switcher */}
         <header className="border-b border-slate-200 bg-white px-6 py-3.5">
           <nav
@@ -407,32 +662,22 @@ export function App() {
           )}
 
           {activeTab === 'ca_queue' && (
-            <div className="rounded-xl border border-slate-200 bg-white p-8 text-center shadow-xs">
-              <ClipboardCheck className="mx-auto h-8 w-8 text-amber-600" />
-              <h2 className="mt-3 text-base font-semibold text-slate-900">
-                CA Partner Review Queue ({pendingCount} pending)
-              </h2>
-              <p className="mt-1 text-sm text-slate-600">
-                Scheduled for Unit U7: exception review cards with Diagnoser
-                reasoning, Auditor verification, mandatory CA notes, and
-                Approve/Reject/Override actions.
-              </p>
-            </div>
+            <CAReviewTab
+              closeDetail={closeDetail}
+              isMutating={isLoading}
+              error={error}
+              onReviewInvoice={handleReviewInvoice}
+            />
           )}
 
           {activeTab === 'dossier' && (
-            <div className="rounded-xl border border-slate-200 bg-white p-8 text-center shadow-xs">
-              <FileText className="mx-auto h-8 w-8 text-indigo-600" />
-              <h2 className="mt-3 text-base font-semibold text-slate-900">
-                GSTR-3B Dossier, Supplier Chase &amp; Audit Log ({auditCount}{' '}
-                entries)
-              </h2>
-              <p className="mt-1 text-sm text-slate-600">
-                Scheduled for Unit U7: GSTR-3B Table 4 summary, grouped supplier
-                chase emails, append-only audit log with 1-click revert, and
-                benchmark panel.
-              </p>
-            </div>
+            <DossierTab
+              closeDetail={closeDetail}
+              evalReport={evalReport}
+              isMutating={isLoading}
+              error={error}
+              onRevertAuditLog={handleRevertAuditLog}
+            />
           )}
         </main>
       </div>
