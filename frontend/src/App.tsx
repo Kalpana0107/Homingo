@@ -1,4 +1,5 @@
 import {
+  AlertCircle,
   ClipboardCheck,
   Database,
   FileCheck2,
@@ -11,19 +12,34 @@ import {
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import {
-  createClose,
-  fetchHealth,
-  getClose,
+  ApiError,
+  checkHealth,
+  getCloseDetail,
+  getLatestEval,
   listCloses,
+  revertAuditLog,
+  runCustomClose,
   runSampleClose,
+  submitCAReview,
 } from './api/client'
+import { CAReviewTab } from './components/CAReviewTab'
+import { DossierTab } from './components/DossierTab'
 import { IntakeTab } from './components/IntakeTab'
-import { DEFAULT_POLICY, MOCK_CLOSE_DETAIL, MOCK_CLOSE_LIST } from './mocks/mockData'
+import {
+  DEFAULT_POLICY,
+  MOCK_CLOSE_DETAIL,
+  MOCK_CLOSE_LIST,
+} from './mocks/mockData'
 import type {
+  AuditLogEntry,
+  CAReviewRequest,
   CloseDetailResponse,
   CloseListItem,
+  EvalReport,
+  FinalInvoiceStatus,
   GSTR2BEntryInput,
   HealthResponse,
+  IMSAction,
   PurchaseInvoiceInput,
 } from './types/api'
 import {
@@ -34,14 +50,48 @@ import {
 
 type ActiveTab = 'intake' | 'ca_queue' | 'dossier'
 
+interface InvoiceSnapshot {
+  final_status: FinalInvoiceStatus
+  final_ims_action: IMSAction
+  needs_ca_review: boolean
+  ca_note: string | null
+}
+
+function summarizeMockCounts(
+  detail: CloseDetailResponse,
+): CloseDetailResponse {
+  const pendingCount = detail.invoices.filter(
+    (inv) => inv.final_status === 'PENDING_CA_REVIEW',
+  ).length
+  const resolvedCount = detail.invoices.filter(
+    (inv) =>
+      inv.final_status === 'CA_APPROVED' ||
+      inv.final_status === 'CA_REJECTED' ||
+      inv.final_status === 'CA_OVERRIDDEN',
+  ).length
+
+  return {
+    ...detail,
+    status: pendingCount === 0 ? 'CLOSED' : 'AWAITING_CA_REVIEW',
+    updated_at_utc: new Date().toISOString(),
+    summary: {
+      ...detail.summary,
+      pending_ca_review_count: pendingCount,
+      ca_resolved_count: resolvedCount,
+    },
+  }
+}
+
 export function App() {
-  const [useMock, setUseMock] = useState(true)
+  const [useMock, setUseMock] = useState(false)
   const [activeTab, setActiveTab] = useState<ActiveTab>('intake')
   const [health, setHealth] = useState<HealthResponse | null>(null)
-  const [closeList, setCloseList] = useState<CloseListItem[]>(MOCK_CLOSE_LIST)
-  const [closeDetail, setCloseDetail] =
-    useState<CloseDetailResponse | null>(MOCK_CLOSE_DETAIL)
-  const [isLoading, setIsLoading] = useState(false)
+  const [closeList, setCloseList] = useState<CloseListItem[]>([])
+  const [closeDetail, setCloseDetail] = useState<CloseDetailResponse | null>(
+    null,
+  )
+  const [evalReport, setEvalReport] = useState<EvalReport | null>(null)
+  const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
@@ -50,27 +100,46 @@ export function App() {
     async function syncModeState() {
       setIsLoading(true)
       setError(null)
+      if (useMock) {
+        setCloseList(MOCK_CLOSE_LIST)
+        setCloseDetail(MOCK_CLOSE_DETAIL)
+      }
+
       try {
-        const [healthRes, closesRes] = await Promise.all([
-          fetchHealth(useMock),
+        const evalPromise = getLatestEval(useMock).catch((err) => {
+          if (err instanceof ApiError && err.status === 404) {
+            return null
+          }
+          return null
+        })
+
+        const [healthRes, closesRes, evalRes] = await Promise.all([
+          checkHealth(useMock),
           listCloses(useMock),
+          evalPromise,
         ])
         if (cancelled) return
 
         setHealth(healthRes)
         setCloseList(closesRes)
+        setEvalReport(evalRes)
 
         if (closesRes.length > 0) {
-          const detail = await getClose(useMock, closesRes[0].close_id)
+          const detail = await getCloseDetail(useMock, closesRes[0].close_id)
           if (!cancelled) {
             setCloseDetail(detail)
           }
-        } else if (!useMock) {
+        } else {
           setCloseDetail(null)
         }
       } catch (err) {
         if (cancelled) return
         setHealth(null)
+        if (!useMock) {
+          setCloseList([])
+          setCloseDetail(null)
+          setEvalReport(null)
+        }
         const msg =
           err instanceof Error
             ? err.message
@@ -89,14 +158,53 @@ export function App() {
     }
   }, [useMock])
 
+  function syncCloseListFromDetail(detail: CloseDetailResponse) {
+    setCloseList((prev) => {
+      const exists = prev.some((item) => item.close_id === detail.close_id)
+      const updatedItem: CloseListItem = {
+        close_id: detail.close_id,
+        status: detail.status,
+        filing_period: detail.policy.filing_period,
+        client_name: detail.policy.client_name,
+        total_invoices: detail.summary.total_invoices,
+        pending_ca_review_count: detail.summary.pending_ca_review_count,
+        created_at_utc: detail.created_at_utc,
+        updated_at_utc: detail.updated_at_utc,
+      }
+      if (!exists) return [updatedItem, ...prev]
+      return prev.map((item) =>
+        item.close_id === detail.close_id ? updatedItem : item,
+      )
+    })
+  }
+
+  async function refreshEvalSilently() {
+    try {
+      const latestEval = await getLatestEval(useMock)
+      setEvalReport(latestEval)
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 404) {
+        setEvalReport(null)
+      }
+    }
+  }
+
   async function handleRunSampleClose() {
     setIsLoading(true)
     setError(null)
     try {
-      const detail = await runSampleClose(useMock, closeDetail?.policy ?? DEFAULT_POLICY)
+      const detail = await runSampleClose(
+        useMock,
+        closeDetail?.policy ?? DEFAULT_POLICY,
+      )
       setCloseDetail(detail)
-      const updatedList = await listCloses(useMock)
-      setCloseList(updatedList)
+      if (useMock) {
+        syncCloseListFromDetail(detail)
+      } else {
+        const updatedList = await listCloses(useMock)
+        setCloseList(updatedList)
+        await refreshEvalSilently()
+      }
     } catch (err) {
       const msg =
         err instanceof Error ? err.message : 'Failed to run sample close.'
@@ -113,14 +221,19 @@ export function App() {
     setIsLoading(true)
     setError(null)
     try {
-      const detail = await createClose(useMock, {
+      const detail = await runCustomClose(useMock, {
         policy: closeDetail?.policy ?? DEFAULT_POLICY,
         purchase_register: purchaseRegister,
         gstr2b,
       })
       setCloseDetail(detail)
-      const updatedList = await listCloses(useMock)
-      setCloseList(updatedList)
+      if (useMock) {
+        syncCloseListFromDetail(detail)
+      } else {
+        const updatedList = await listCloses(useMock)
+        setCloseList(updatedList)
+        await refreshEvalSilently()
+      }
     } catch (err) {
       const msg =
         err instanceof Error ? err.message : 'Failed to run custom close.'
@@ -134,12 +247,176 @@ export function App() {
     setIsLoading(true)
     setError(null)
     try {
-      const detail = await getClose(useMock, closeId)
+      const detail = await getCloseDetail(useMock, closeId)
       setCloseDetail(detail)
     } catch (err) {
       const msg =
         err instanceof Error ? err.message : `Failed to load close ${closeId}.`
       setError(msg)
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  async function handleReviewInvoice(
+    invoiceId: string,
+    payload: CAReviewRequest,
+  ) {
+    if (!closeDetail) return
+    setIsLoading(true)
+    setError(null)
+    try {
+      if (!useMock) {
+        const updated = await submitCAReview(
+          false,
+          closeDetail.close_id,
+          invoiceId,
+          payload,
+        )
+        setCloseDetail(updated)
+        const updatedList = await listCloses(false)
+        setCloseList(updatedList)
+        return
+      }
+
+      await submitCAReview(true, closeDetail.close_id, invoiceId, payload)
+      const target = closeDetail.invoices.find(
+        (inv) => inv.input.invoice_id === invoiceId,
+      )
+      if (!target) {
+        throw new Error(`Invoice ${invoiceId} not found in current close.`)
+      }
+
+      const previousSnapshot: InvoiceSnapshot = {
+        final_status: target.final_status,
+        final_ims_action: target.final_ims_action,
+        needs_ca_review: target.needs_ca_review,
+        ca_note: target.ca_note,
+      }
+
+      const nextAction: IMSAction =
+        payload.decision === 'CA_OVERRIDDEN' && payload.override_ims_action
+          ? payload.override_ims_action
+          : payload.decision === 'CA_APPROVED'
+            ? 'ACCEPT'
+            : payload.decision === 'CA_REJECTED'
+              ? 'REJECT'
+              : target.final_ims_action
+
+      const nextInvoices = closeDetail.invoices.map((inv) =>
+        inv.input.invoice_id === invoiceId
+          ? {
+              ...inv,
+              final_status: payload.decision,
+              final_ims_action: nextAction,
+              needs_ca_review: false,
+              ca_note: payload.ca_note,
+            }
+          : inv,
+      )
+
+      const nextLogId = `log_${String(closeDetail.audit_logs.length + 1).padStart(3, '0')}`
+      const newLog: AuditLogEntry = {
+        log_id: nextLogId,
+        close_id: closeDetail.close_id,
+        invoice_id: invoiceId,
+        actor: 'HUMAN_CA',
+        action: payload.decision,
+        previous_snapshot_json: JSON.stringify(previousSnapshot),
+        new_snapshot_json: JSON.stringify({
+          final_status: payload.decision,
+          final_ims_action: nextAction,
+          needs_ca_review: false,
+          ca_note: payload.ca_note,
+        }),
+        reason: payload.ca_note,
+        created_at_utc: new Date().toISOString(),
+      }
+
+      const nextDetail = summarizeMockCounts({
+        ...closeDetail,
+        invoices: nextInvoices,
+        audit_logs: [...closeDetail.audit_logs, newLog],
+      })
+      setCloseDetail(nextDetail)
+      syncCloseListFromDetail(nextDetail)
+    } catch (err) {
+      const msg =
+        err instanceof Error ? err.message : 'Failed to submit CA review.'
+      setError(msg)
+      throw err
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  async function handleRevertAuditLog(logId: string) {
+    if (!closeDetail) return
+    setIsLoading(true)
+    setError(null)
+    try {
+      if (!useMock) {
+        const updated = await revertAuditLog(
+          false,
+          closeDetail.close_id,
+          logId,
+        )
+        setCloseDetail(updated)
+        const updatedList = await listCloses(false)
+        setCloseList(updatedList)
+        return
+      }
+
+      await revertAuditLog(true, closeDetail.close_id, logId)
+      const targetLog = closeDetail.audit_logs.find(
+        (entry) => entry.log_id === logId,
+      )
+      if (!targetLog || !targetLog.previous_snapshot_json) {
+        throw new Error(`Audit log ${logId} cannot be reverted.`)
+      }
+
+      const restored = JSON.parse(
+        targetLog.previous_snapshot_json,
+      ) as Partial<InvoiceSnapshot>
+
+      const nextInvoices = closeDetail.invoices.map((inv) =>
+        inv.input.invoice_id === targetLog.invoice_id
+          ? {
+              ...inv,
+              final_status: restored.final_status ?? 'PENDING_CA_REVIEW',
+              final_ims_action:
+                restored.final_ims_action ?? inv.final_ims_action,
+              needs_ca_review: restored.needs_ca_review ?? true,
+              ca_note: restored.ca_note ?? null,
+            }
+          : inv,
+      )
+
+      const nextLogId = `log_${String(closeDetail.audit_logs.length + 1).padStart(3, '0')}`
+      const revertLog: AuditLogEntry = {
+        log_id: nextLogId,
+        close_id: closeDetail.close_id,
+        invoice_id: targetLog.invoice_id,
+        actor: 'HUMAN_CA',
+        action: 'REVERTED',
+        previous_snapshot_json: null,
+        new_snapshot_json: targetLog.previous_snapshot_json,
+        reason: `Reverted audit log ${targetLog.log_id}`,
+        created_at_utc: new Date().toISOString(),
+      }
+
+      const nextDetail = summarizeMockCounts({
+        ...closeDetail,
+        invoices: nextInvoices,
+        audit_logs: [...closeDetail.audit_logs, revertLog],
+      })
+      setCloseDetail(nextDetail)
+      syncCloseListFromDetail(nextDetail)
+    } catch (err) {
+      const msg =
+        err instanceof Error ? err.message : 'Failed to revert audit entry.'
+      setError(msg)
+      throw err
     } finally {
       setIsLoading(false)
     }
@@ -192,14 +469,14 @@ export function App() {
             <div>
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-semibold tracking-wider text-slate-500 uppercase">
-                  Data Source
+                  Backend Status
                 </span>
                 <button
                   type="button"
                   onClick={() => setUseMock((prev) => !prev)}
                   className="text-xs font-medium text-indigo-600 hover:text-indigo-700"
                 >
-                  {useMock ? 'Switch to Live :8000' : 'Switch to Mock Preview'}
+                  {useMock ? 'Use Live :8000' : 'Offline Mock Preview'}
                 </button>
               </div>
 
@@ -208,28 +485,30 @@ export function App() {
                   <span className="inline-flex items-center gap-2 text-xs font-medium text-amber-800">
                     <span className="h-2 w-2 rounded-full bg-amber-500" />
                     <Database className="h-3.5 w-3.5 text-amber-600" />
-                    Mock Preview
+                    Offline Mock Preview
                   </span>
                 ) : health?.ok ? (
                   <span className="inline-flex items-center gap-2 text-xs font-medium text-emerald-700">
                     <span className="h-2 w-2 rounded-full bg-emerald-500" />
                     <Wifi className="h-3.5 w-3.5 text-emerald-600" />
-                    Live :8000
+                    Backend Connected
                   </span>
                 ) : (
                   <span className="inline-flex items-center gap-2 text-xs font-medium text-rose-700">
                     <span className="h-2 w-2 rounded-full bg-rose-500" />
                     <WifiOff className="h-3.5 w-3.5 text-rose-600" />
-                    Live :8000 (Offline)
+                    Backend Unreachable
                   </span>
                 )}
 
                 <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] text-slate-600">
                   {useMock
-                    ? 'Offline Fixture'
+                    ? 'MOCK'
                     : health?.mock_llm
                       ? 'MOCK_LLM'
-                      : 'LIVE_LLM'}
+                      : health?.ok
+                        ? 'LIVE_LLM'
+                        : ':8000'}
                 </span>
               </div>
             </div>
@@ -271,7 +550,8 @@ export function App() {
               <div className="mt-2 space-y-2">
                 {closeList.length === 0 ? (
                   <p className="rounded-lg border border-dashed border-slate-200 p-3 text-xs text-slate-500">
-                    No persisted closes yet.
+                    No persisted closes yet. Run a monthly close to persist to
+                    SQLite.
                   </p>
                 ) : (
                   closeList.map((item) => {
@@ -281,8 +561,9 @@ export function App() {
                       <button
                         key={item.close_id}
                         type="button"
+                        disabled={isLoading}
                         onClick={() => void handleSelectClose(item.close_id)}
-                        className={`w-full rounded-lg border p-3 text-left transition ${
+                        className={`w-full rounded-lg border p-3 text-left transition disabled:cursor-not-allowed disabled:opacity-60 ${
                           isSelected
                             ? 'border-slate-900 bg-slate-50 ring-1 ring-slate-900'
                             : 'border-slate-200 bg-white hover:border-slate-300'
@@ -320,7 +601,7 @@ export function App() {
       </aside>
 
       {/* Main Workspace */}
-      <div className="flex-1">
+      <div className="min-w-0 flex-1">
         {/* Top 3-Tab Switcher */}
         <header className="border-b border-slate-200 bg-white px-6 py-3.5">
           <nav
@@ -395,44 +676,53 @@ export function App() {
           </nav>
         </header>
 
-        <main className="p-6">
+        <main className="space-y-4 p-6">
+          {!useMock && !health?.ok && error && (
+            <div className="flex flex-col gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-start gap-2.5">
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+                <div>
+                  <p className="font-medium">FastAPI Backend Unavailable</p>
+                  <p className="text-xs text-rose-700">{error}</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setUseMock(true)}
+                className="shrink-0 rounded-lg border border-rose-300 bg-white px-3 py-1.5 text-xs font-medium text-rose-800 transition hover:bg-rose-100"
+              >
+                Switch to Offline Mock Preview
+              </button>
+            </div>
+          )}
+
           {activeTab === 'intake' && (
             <IntakeTab
               closeDetail={closeDetail}
               isLoading={isLoading}
-              error={error}
+              error={health?.ok || useMock ? error : null}
               onRunSampleClose={handleRunSampleClose}
               onRunCustomClose={handleRunCustomClose}
             />
           )}
 
           {activeTab === 'ca_queue' && (
-            <div className="rounded-xl border border-slate-200 bg-white p-8 text-center shadow-xs">
-              <ClipboardCheck className="mx-auto h-8 w-8 text-amber-600" />
-              <h2 className="mt-3 text-base font-semibold text-slate-900">
-                CA Partner Review Queue ({pendingCount} pending)
-              </h2>
-              <p className="mt-1 text-sm text-slate-600">
-                Scheduled for Unit U7: exception review cards with Diagnoser
-                reasoning, Auditor verification, mandatory CA notes, and
-                Approve/Reject/Override actions.
-              </p>
-            </div>
+            <CAReviewTab
+              closeDetail={closeDetail}
+              isMutating={isLoading}
+              error={health?.ok || useMock ? error : null}
+              onReviewInvoice={handleReviewInvoice}
+            />
           )}
 
           {activeTab === 'dossier' && (
-            <div className="rounded-xl border border-slate-200 bg-white p-8 text-center shadow-xs">
-              <FileText className="mx-auto h-8 w-8 text-indigo-600" />
-              <h2 className="mt-3 text-base font-semibold text-slate-900">
-                GSTR-3B Dossier, Supplier Chase &amp; Audit Log ({auditCount}{' '}
-                entries)
-              </h2>
-              <p className="mt-1 text-sm text-slate-600">
-                Scheduled for Unit U7: GSTR-3B Table 4 summary, grouped supplier
-                chase emails, append-only audit log with 1-click revert, and
-                benchmark panel.
-              </p>
-            </div>
+            <DossierTab
+              closeDetail={closeDetail}
+              evalReport={evalReport}
+              isMutating={isLoading}
+              error={health?.ok || useMock ? error : null}
+              onRevertAuditLog={handleRevertAuditLog}
+            />
           )}
         </main>
       </div>
