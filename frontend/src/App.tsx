@@ -1,4 +1,5 @@
 import {
+  AlertCircle,
   ClipboardCheck,
   Database,
   FileCheck2,
@@ -12,12 +13,12 @@ import {
 import { useEffect, useState } from 'react'
 import {
   ApiError,
-  createClose,
-  fetchHealth,
-  getClose,
+  checkHealth,
+  getCloseDetail,
   getLatestEval,
   listCloses,
   revertAuditLog,
+  runCustomClose,
   runSampleClose,
   submitCAReview,
 } from './api/client'
@@ -28,7 +29,6 @@ import {
   DEFAULT_POLICY,
   MOCK_CLOSE_DETAIL,
   MOCK_CLOSE_LIST,
-  MOCK_EVAL_REPORT,
 } from './mocks/mockData'
 import type {
   AuditLogEntry,
@@ -83,16 +83,15 @@ function summarizeMockCounts(
 }
 
 export function App() {
-  const [useMock, setUseMock] = useState(true)
+  const [useMock, setUseMock] = useState(false)
   const [activeTab, setActiveTab] = useState<ActiveTab>('intake')
   const [health, setHealth] = useState<HealthResponse | null>(null)
-  const [closeList, setCloseList] = useState<CloseListItem[]>(MOCK_CLOSE_LIST)
-  const [closeDetail, setCloseDetail] =
-    useState<CloseDetailResponse | null>(MOCK_CLOSE_DETAIL)
-  const [evalReport, setEvalReport] = useState<EvalReport | null>(
-    MOCK_EVAL_REPORT,
+  const [closeList, setCloseList] = useState<CloseListItem[]>([])
+  const [closeDetail, setCloseDetail] = useState<CloseDetailResponse | null>(
+    null,
   )
-  const [isLoading, setIsLoading] = useState(false)
+  const [evalReport, setEvalReport] = useState<EvalReport | null>(null)
+  const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
@@ -101,6 +100,11 @@ export function App() {
     async function syncModeState() {
       setIsLoading(true)
       setError(null)
+      if (useMock) {
+        setCloseList(MOCK_CLOSE_LIST)
+        setCloseDetail(MOCK_CLOSE_DETAIL)
+      }
+
       try {
         const evalPromise = getLatestEval(useMock).catch((err) => {
           if (err instanceof ApiError && err.status === 404) {
@@ -110,7 +114,7 @@ export function App() {
         })
 
         const [healthRes, closesRes, evalRes] = await Promise.all([
-          fetchHealth(useMock),
+          checkHealth(useMock),
           listCloses(useMock),
           evalPromise,
         ])
@@ -121,16 +125,21 @@ export function App() {
         setEvalReport(evalRes)
 
         if (closesRes.length > 0) {
-          const detail = await getClose(useMock, closesRes[0].close_id)
+          const detail = await getCloseDetail(useMock, closesRes[0].close_id)
           if (!cancelled) {
             setCloseDetail(detail)
           }
-        } else if (!useMock) {
+        } else {
           setCloseDetail(null)
         }
       } catch (err) {
         if (cancelled) return
         setHealth(null)
+        if (!useMock) {
+          setCloseList([])
+          setCloseDetail(null)
+          setEvalReport(null)
+        }
         const msg =
           err instanceof Error
             ? err.message
@@ -169,6 +178,17 @@ export function App() {
     })
   }
 
+  async function refreshEvalSilently() {
+    try {
+      const latestEval = await getLatestEval(useMock)
+      setEvalReport(latestEval)
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 404) {
+        setEvalReport(null)
+      }
+    }
+  }
+
   async function handleRunSampleClose() {
     setIsLoading(true)
     setError(null)
@@ -183,6 +203,7 @@ export function App() {
       } else {
         const updatedList = await listCloses(useMock)
         setCloseList(updatedList)
+        await refreshEvalSilently()
       }
     } catch (err) {
       const msg =
@@ -200,7 +221,7 @@ export function App() {
     setIsLoading(true)
     setError(null)
     try {
-      const detail = await createClose(useMock, {
+      const detail = await runCustomClose(useMock, {
         policy: closeDetail?.policy ?? DEFAULT_POLICY,
         purchase_register: purchaseRegister,
         gstr2b,
@@ -211,6 +232,7 @@ export function App() {
       } else {
         const updatedList = await listCloses(useMock)
         setCloseList(updatedList)
+        await refreshEvalSilently()
       }
     } catch (err) {
       const msg =
@@ -225,7 +247,7 @@ export function App() {
     setIsLoading(true)
     setError(null)
     try {
-      const detail = await getClose(useMock, closeId)
+      const detail = await getCloseDetail(useMock, closeId)
       setCloseDetail(detail)
     } catch (err) {
       const msg =
@@ -298,7 +320,7 @@ export function App() {
         log_id: nextLogId,
         close_id: closeDetail.close_id,
         invoice_id: invoiceId,
-        actor: 'CA_PARTNER',
+        actor: 'HUMAN_CA',
         action: payload.decision,
         previous_snapshot_json: JSON.stringify(previousSnapshot),
         new_snapshot_json: JSON.stringify({
@@ -375,11 +397,11 @@ export function App() {
         log_id: nextLogId,
         close_id: closeDetail.close_id,
         invoice_id: targetLog.invoice_id,
-        actor: 'CA_PARTNER',
+        actor: 'HUMAN_CA',
         action: 'REVERTED',
         previous_snapshot_json: null,
         new_snapshot_json: targetLog.previous_snapshot_json,
-        reason: `Reverted audit entry ${targetLog.log_id} (${targetLog.action}).`,
+        reason: `Reverted audit log ${targetLog.log_id}`,
         created_at_utc: new Date().toISOString(),
       }
 
@@ -447,14 +469,14 @@ export function App() {
             <div>
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-semibold tracking-wider text-slate-500 uppercase">
-                  Data Source
+                  Backend Status
                 </span>
                 <button
                   type="button"
                   onClick={() => setUseMock((prev) => !prev)}
                   className="text-xs font-medium text-indigo-600 hover:text-indigo-700"
                 >
-                  {useMock ? 'Switch to Live :8000' : 'Switch to Mock Preview'}
+                  {useMock ? 'Use Live :8000' : 'Offline Mock Preview'}
                 </button>
               </div>
 
@@ -463,28 +485,30 @@ export function App() {
                   <span className="inline-flex items-center gap-2 text-xs font-medium text-amber-800">
                     <span className="h-2 w-2 rounded-full bg-amber-500" />
                     <Database className="h-3.5 w-3.5 text-amber-600" />
-                    Mock Preview
+                    Offline Mock Preview
                   </span>
                 ) : health?.ok ? (
                   <span className="inline-flex items-center gap-2 text-xs font-medium text-emerald-700">
                     <span className="h-2 w-2 rounded-full bg-emerald-500" />
                     <Wifi className="h-3.5 w-3.5 text-emerald-600" />
-                    Live :8000
+                    Backend Connected
                   </span>
                 ) : (
                   <span className="inline-flex items-center gap-2 text-xs font-medium text-rose-700">
                     <span className="h-2 w-2 rounded-full bg-rose-500" />
                     <WifiOff className="h-3.5 w-3.5 text-rose-600" />
-                    Live :8000 (Offline)
+                    Backend Unreachable
                   </span>
                 )}
 
                 <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] text-slate-600">
                   {useMock
-                    ? 'Offline Fixture'
+                    ? 'MOCK'
                     : health?.mock_llm
                       ? 'MOCK_LLM'
-                      : 'LIVE_LLM'}
+                      : health?.ok
+                        ? 'LIVE_LLM'
+                        : ':8000'}
                 </span>
               </div>
             </div>
@@ -526,7 +550,8 @@ export function App() {
               <div className="mt-2 space-y-2">
                 {closeList.length === 0 ? (
                   <p className="rounded-lg border border-dashed border-slate-200 p-3 text-xs text-slate-500">
-                    No persisted closes yet.
+                    No persisted closes yet. Run a monthly close to persist to
+                    SQLite.
                   </p>
                 ) : (
                   closeList.map((item) => {
@@ -536,8 +561,9 @@ export function App() {
                       <button
                         key={item.close_id}
                         type="button"
+                        disabled={isLoading}
                         onClick={() => void handleSelectClose(item.close_id)}
-                        className={`w-full rounded-lg border p-3 text-left transition ${
+                        className={`w-full rounded-lg border p-3 text-left transition disabled:cursor-not-allowed disabled:opacity-60 ${
                           isSelected
                             ? 'border-slate-900 bg-slate-50 ring-1 ring-slate-900'
                             : 'border-slate-200 bg-white hover:border-slate-300'
@@ -650,12 +676,31 @@ export function App() {
           </nav>
         </header>
 
-        <main className="p-6">
+        <main className="space-y-4 p-6">
+          {!useMock && !health?.ok && error && (
+            <div className="flex flex-col gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-start gap-2.5">
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+                <div>
+                  <p className="font-medium">FastAPI Backend Unavailable</p>
+                  <p className="text-xs text-rose-700">{error}</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setUseMock(true)}
+                className="shrink-0 rounded-lg border border-rose-300 bg-white px-3 py-1.5 text-xs font-medium text-rose-800 transition hover:bg-rose-100"
+              >
+                Switch to Offline Mock Preview
+              </button>
+            </div>
+          )}
+
           {activeTab === 'intake' && (
             <IntakeTab
               closeDetail={closeDetail}
               isLoading={isLoading}
-              error={error}
+              error={health?.ok || useMock ? error : null}
               onRunSampleClose={handleRunSampleClose}
               onRunCustomClose={handleRunCustomClose}
             />
@@ -665,7 +710,7 @@ export function App() {
             <CAReviewTab
               closeDetail={closeDetail}
               isMutating={isLoading}
-              error={error}
+              error={health?.ok || useMock ? error : null}
               onReviewInvoice={handleReviewInvoice}
             />
           )}
@@ -675,7 +720,7 @@ export function App() {
               closeDetail={closeDetail}
               evalReport={evalReport}
               isMutating={isLoading}
-              error={error}
+              error={health?.ok || useMock ? error : null}
               onRevertAuditLog={handleRevertAuditLog}
             />
           )}

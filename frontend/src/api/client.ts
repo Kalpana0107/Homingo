@@ -28,27 +28,58 @@ export class ApiError extends Error {
   }
 }
 
+function extractFastApiError(errBody: unknown, status: number): string {
+  if (!errBody || typeof errBody !== 'object') {
+    return `Request failed with HTTP ${status}`
+  }
+
+  const detail = (errBody as { detail?: unknown }).detail
+  if (typeof detail === 'string' && detail.trim()) {
+    return detail
+  }
+  if (Array.isArray(detail) && detail.length > 0) {
+    const messages = detail
+      .map((item) => {
+        if (item && typeof item === 'object' && 'msg' in item) {
+          return String((item as { msg: unknown }).msg)
+        }
+        return ''
+      })
+      .filter(Boolean)
+    if (messages.length > 0) {
+      return messages.join('; ')
+    }
+  }
+  return `Request failed with HTTP ${status}`
+}
+
 async function requestJson<T>(
   path: string,
   init: RequestInit = {},
 ): Promise<T> {
-  const response = await fetch(`${API_BASE_URL}${path}`, {
-    ...init,
-    headers: {
-      'Content-Type': 'application/json',
-      ...(init.headers ?? {}),
-    },
-  })
+  let response: Response
+  try {
+    response = await fetch(`${API_BASE_URL}${path}`, {
+      ...init,
+      headers: {
+        'Content-Type': 'application/json',
+        ...(init.headers ?? {}),
+      },
+    })
+  } catch {
+    throw new ApiError(
+      `Cannot reach FastAPI backend at ${API_BASE_URL}. Ensure uvicorn is running on :8000 or switch to Offline Mock Preview.`,
+      0,
+    )
+  }
 
   if (!response.ok) {
     let detail = `Request failed with HTTP ${response.status}`
     try {
-      const errBody = (await response.json()) as { detail?: unknown }
-      if (typeof errBody?.detail === 'string' && errBody.detail.trim()) {
-        detail = errBody.detail
-      }
+      const errBody: unknown = await response.json()
+      detail = extractFastApiError(errBody, response.status)
     } catch {
-      // Keep generic HTTP message if body is not JSON
+      // Keep generic HTTP message if response body is not valid JSON
     }
     throw new ApiError(detail, response.status)
   }
@@ -60,10 +91,12 @@ function cloneMockClose(detail: CloseDetailResponse): CloseDetailResponse {
   return JSON.parse(JSON.stringify(detail)) as CloseDetailResponse
 }
 
-export async function fetchHealth(useMock: boolean): Promise<HealthResponse> {
+export async function checkHealth(useMock: boolean): Promise<HealthResponse> {
   if (useMock) return { ...MOCK_HEALTH }
   return requestJson<HealthResponse>('/api/health')
 }
+
+export const fetchHealth = checkHealth
 
 export async function runSampleClose(
   useMock: boolean,
@@ -83,7 +116,7 @@ export async function runSampleClose(
   })
 }
 
-export async function createClose(
+export async function runCustomClose(
   useMock: boolean,
   payload: CloseCreateRequest,
 ): Promise<CloseDetailResponse> {
@@ -101,6 +134,8 @@ export async function createClose(
   })
 }
 
+export const createClose = runCustomClose
+
 export async function listCloses(useMock: boolean): Promise<CloseListItem[]> {
   if (useMock) {
     return MOCK_CLOSE_LIST.map((item) => ({ ...item }))
@@ -108,7 +143,7 @@ export async function listCloses(useMock: boolean): Promise<CloseListItem[]> {
   return requestJson<CloseListItem[]>('/api/closes')
 }
 
-export async function getClose(
+export async function getCloseDetail(
   useMock: boolean,
   closeId: string,
 ): Promise<CloseDetailResponse> {
@@ -119,6 +154,8 @@ export async function getClose(
     `/api/closes/${encodeURIComponent(closeId)}`,
   )
 }
+
+export const getClose = getCloseDetail
 
 export async function submitCAReview(
   useMock: boolean,
@@ -160,4 +197,3 @@ export async function getLatestEval(useMock: boolean): Promise<EvalReport> {
   }
   return requestJson<EvalReport>('/api/evals/latest')
 }
-

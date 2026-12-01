@@ -390,8 +390,8 @@ export function DossierTab({
               Eval benchmark has not been run yet
             </p>
             <p className="mt-1 text-xs text-slate-500">
-              Run <code>python backend/scripts/run_eval.py</code> to publish{' '}
-              <code>/api/evals/latest</code>.
+              Run <code>python backend/scripts/run_eval.py</code> to populate
+              benchmark
             </p>
           </div>
         ) : (
@@ -454,3 +454,4 @@ export function DossierTab({
     </div>
   )
 }
+
