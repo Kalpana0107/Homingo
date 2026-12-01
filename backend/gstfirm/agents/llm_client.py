@@ -136,3 +136,4 @@ def call_structured(
         retries_used=max_retries,
         error=last_error,
     )
+
