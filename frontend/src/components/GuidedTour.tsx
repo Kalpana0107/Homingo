@@ -157,28 +157,40 @@ export function GuidedTour({
   let popoverLeft = Math.max(VIEWPORT_MARGIN, (vw - cardWidth) / 2)
 
   if (targetRect) {
-    const spaceBelow = vh - (targetRect.top + targetRect.height)
-    const spaceAbove = targetRect.top
+    const canPlaceRight =
+      targetRect.left < 120 &&
+      targetRect.left + targetRect.width + cardWidth + 32 <= vw
 
-    if (spaceBelow >= POPOVER_ESTIMATED_HEIGHT + 20) {
-      popoverTop = targetRect.top + targetRect.height + 14
-    } else if (spaceAbove >= POPOVER_ESTIMATED_HEIGHT + 20) {
-      popoverTop = Math.max(
-        VIEWPORT_MARGIN,
-        targetRect.top - POPOVER_ESTIMATED_HEIGHT - 14,
-      )
-    } else {
-      // Target fills viewport vertically: anchor cleanly near bottom-right
-      popoverTop = Math.max(
-        VIEWPORT_MARGIN,
+    if (canPlaceRight) {
+      popoverLeft = targetRect.left + targetRect.width + 18
+      popoverTop = Math.min(
+        Math.max(VIEWPORT_MARGIN, targetRect.top),
         vh - POPOVER_ESTIMATED_HEIGHT - VIEWPORT_MARGIN,
       )
-    }
+    } else {
+      const spaceBelow = vh - (targetRect.top + targetRect.height)
+      const spaceAbove = targetRect.top
 
-    popoverLeft = Math.min(
-      Math.max(VIEWPORT_MARGIN, targetRect.left),
-      vw - cardWidth - VIEWPORT_MARGIN,
-    )
+      if (spaceBelow >= POPOVER_ESTIMATED_HEIGHT + 20) {
+        popoverTop = targetRect.top + targetRect.height + 14
+      } else if (spaceAbove >= POPOVER_ESTIMATED_HEIGHT + 20) {
+        popoverTop = Math.max(
+          VIEWPORT_MARGIN,
+          targetRect.top - POPOVER_ESTIMATED_HEIGHT - 14,
+        )
+      } else {
+        // Target fills viewport vertically: anchor cleanly near bottom-right
+        popoverTop = Math.max(
+          VIEWPORT_MARGIN,
+          vh - POPOVER_ESTIMATED_HEIGHT - VIEWPORT_MARGIN,
+        )
+      }
+
+      popoverLeft = Math.min(
+        Math.max(VIEWPORT_MARGIN, targetRect.left),
+        vw - cardWidth - VIEWPORT_MARGIN,
+      )
+    }
   }
 
   const isFirst = stepIndex === 0
@@ -196,11 +208,11 @@ export function GuidedTour({
       {!targetRect && (
         <div
           onClick={onClose}
-          className="fixed inset-0 bg-slate-950/60 transition-opacity"
+          className="fixed inset-0 bg-black/90 transition-opacity"
         />
       )}
 
-      {/* Spotlight Cutout via Tailwind ring-[9999px] */}
+      {/* Blackout Backdrop with White-Framed Spotlight Cutout */}
       {targetRect && (
         <>
           <div
@@ -210,13 +222,13 @@ export function GuidedTour({
           />
           <div
             aria-hidden="true"
-            className="pointer-events-none fixed rounded-xl ring-[9999px] ring-slate-950/60 transition-all duration-300 ease-out"
+            className="pointer-events-none fixed rounded-xl transition-all duration-300 ease-out"
             style={{
               top: `${Math.max(4, targetRect.top - 6)}px`,
               left: `${Math.max(4, targetRect.left - 6)}px`,
               width: `${targetRect.width + 12}px`,
               height: `${targetRect.height + 12}px`,
-              boxShadow: '0 0 0 2px rgb(79 70 229)',
+              boxShadow: '0 0 0 3px #ffffff, 0 0 0 9999px rgba(0, 0, 0, 0.88)',
             }}
           />
         </>
@@ -332,3 +344,4 @@ export function GuidedTour({
     </div>
   )
 }
+
