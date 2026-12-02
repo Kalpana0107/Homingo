@@ -59,3 +59,4 @@
   - `2:15`: Highlight `100.0%` Bucket Accuracy, `100.0%` Fuzzy & Sec 17(5) Recall, `0` Hard-Cap Violations, `Supplier Grouping: Passed`, `0.007s` / `14,800` tokens (`MOCK_LLM`), compared against the `₹7,500.00` (`8.0h`) manual CA baseline.
 - **Voiceover (~60 words):**
   > "Finally, our live 20-invoice benchmark proves the guardrails hold: **100% bucket accuracy**, **100% fuzzy and Section 17(5) recall**, **100% CA escalation recall and precision**, and **zero hard-cap violations out of twenty**—with Apex Fasteners supplier grouping verified. Against an eight-hour, seven-thousand-five-hundred-rupee manual close, Homingo delivers an auditable, reversible GST firm close in seconds. Thank you."
+
