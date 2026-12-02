@@ -51,7 +51,7 @@ USE_STUB_AGENTS=false
 ```powershell
 $env:PYTHONUTF8="1"
 pip install -r requirements.txt
-uvicorn backend.gstfirm.api.main:app --reload --port 8000
+uvicorn backend.gstfirm.api.main:app --reload --port 8000 --env-file .env
 ```
 
 Interactive Swagger docs: `http://localhost:8000/docs`
