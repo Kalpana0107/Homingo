@@ -44,27 +44,33 @@ export const MATCH_BUCKET_STYLES: Record<
 > = {
   EXACT_MATCH: {
     label: 'Exact Match',
-    className: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+    className:
+      'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0] dark:bg-emerald-950/70 dark:text-emerald-300 dark:border-emerald-800/80',
   },
   PROBABLE_FUZZY_MATCH: {
     label: 'Probable Fuzzy Match',
-    className: 'bg-amber-50 text-amber-800 border-amber-200',
+    className:
+      'bg-[#FFFBEB] text-[#92400E] border-[#FDE68A] dark:bg-amber-950/70 dark:text-amber-300 dark:border-amber-800/80',
   },
   AMOUNT_MISMATCH: {
     label: 'Amount Mismatch',
-    className: 'bg-amber-50 text-amber-800 border-amber-200',
+    className:
+      'bg-[#FFFBEB] text-[#92400E] border-[#FDE68A] dark:bg-amber-950/70 dark:text-amber-300 dark:border-amber-800/80',
   },
   MISSING_IN_2B: {
     label: 'Missing in 2B',
-    className: 'bg-rose-50 text-rose-700 border-rose-200',
+    className:
+      'bg-[#FFF1F2] text-[#9F1239] border-[#FECDD3] dark:bg-rose-950/70 dark:text-rose-300 dark:border-rose-800/80',
   },
   MISSING_IN_BOOKS: {
     label: 'Missing in Books',
-    className: 'bg-slate-100 text-slate-700 border-slate-300',
+    className:
+      'bg-[#EFECE4] text-[#374151] border-[#D6D1C4] dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700',
   },
   INVALID_RECORD: {
     label: 'Invalid Record',
-    className: 'bg-rose-50 text-rose-800 border-rose-300',
+    className:
+      'bg-[#FFF1F2] text-[#881337] border-[#FDA4AF] dark:bg-rose-950/80 dark:text-rose-200 dark:border-rose-700',
   },
 }
 
@@ -74,27 +80,33 @@ export const FINAL_STATUS_STYLES: Record<
 > = {
   AUTO_APPROVED: {
     label: 'Auto-Approved',
-    className: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+    className:
+      'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0] dark:bg-emerald-950/70 dark:text-emerald-300 dark:border-emerald-800/80',
   },
   PENDING_CA_REVIEW: {
     label: 'Pending CA Review',
-    className: 'bg-amber-50 text-amber-800 border-amber-200',
+    className:
+      'bg-[#FFFBEB] text-[#92400E] border-[#FDE68A] dark:bg-amber-950/70 dark:text-amber-300 dark:border-amber-800/80',
   },
   CA_APPROVED: {
     label: 'CA Approved',
-    className: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+    className:
+      'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0] dark:bg-emerald-950/70 dark:text-emerald-300 dark:border-emerald-800/80',
   },
   CA_REJECTED: {
     label: 'CA Rejected',
-    className: 'bg-rose-50 text-rose-700 border-rose-200',
+    className:
+      'bg-[#FFF1F2] text-[#9F1239] border-[#FECDD3] dark:bg-rose-950/70 dark:text-rose-300 dark:border-rose-800/80',
   },
   CA_OVERRIDDEN: {
     label: 'CA Overridden',
-    className: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+    className:
+      'bg-[#EFF6FF] text-[#1E40AF] border-[#BFDBFE] dark:bg-sky-950/70 dark:text-sky-300 dark:border-sky-800/80',
   },
   REVERTED: {
     label: 'Reverted',
-    className: 'bg-slate-100 text-slate-700 border-slate-300',
+    className:
+      'bg-[#EFECE4] text-[#374151] border-[#D6D1C4] dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700',
   },
 }
 
@@ -104,43 +116,53 @@ export const RULE_FLAG_STYLES: Record<
 > = {
   INVALID_GSTIN_FORMAT: {
     label: 'Invalid GSTIN Format',
-    className: 'bg-rose-50 text-rose-700 border-rose-200',
+    className:
+      'bg-[#FFF1F2] text-[#9F1239] border-[#FECDD3] dark:bg-rose-950/70 dark:text-rose-300 dark:border-rose-800/80',
   },
   INVALID_GSTIN_CHECKSUM: {
     label: 'GSTIN Checksum Fail',
-    className: 'bg-rose-50 text-rose-700 border-rose-200',
+    className:
+      'bg-[#FFF1F2] text-[#9F1239] border-[#FECDD3] dark:bg-rose-950/70 dark:text-rose-300 dark:border-rose-800/80',
   },
   TAX_SPLIT_STATE_MISMATCH: {
     label: 'Tax Split State Mismatch',
-    className: 'bg-rose-50 text-rose-700 border-rose-200',
+    className:
+      'bg-[#FFF1F2] text-[#9F1239] border-[#FECDD3] dark:bg-rose-950/70 dark:text-rose-300 dark:border-rose-800/80',
   },
   ARITHMETIC_MISMATCH: {
     label: 'Arithmetic Mismatch',
-    className: 'bg-amber-50 text-amber-800 border-amber-200',
+    className:
+      'bg-[#FFFBEB] text-[#92400E] border-[#FDE68A] dark:bg-amber-950/70 dark:text-amber-300 dark:border-amber-800/80',
   },
   OVER_SINGLE_INVOICE_CAP: {
     label: 'Over Single Bill Cap',
-    className: 'bg-amber-50 text-amber-800 border-amber-200',
+    className:
+      'bg-[#FFFBEB] text-[#92400E] border-[#FDE68A] dark:bg-amber-950/70 dark:text-amber-300 dark:border-amber-800/80',
   },
   OVER_CLOSE_UNMATCHED_ITC_CAP: {
     label: 'Over Unmatched ITC Cap',
-    className: 'bg-rose-50 text-rose-700 border-rose-200',
+    className:
+      'bg-[#FFF1F2] text-[#9F1239] border-[#FECDD3] dark:bg-rose-950/70 dark:text-rose-300 dark:border-rose-800/80',
   },
   DUPLICATE_INVOICE_ID: {
     label: 'Duplicate Invoice',
-    className: 'bg-rose-50 text-rose-700 border-rose-200',
+    className:
+      'bg-[#FFF1F2] text-[#9F1239] border-[#FECDD3] dark:bg-rose-950/70 dark:text-rose-300 dark:border-rose-800/80',
   },
   BLOCKED_ITC_SEC_17_5: {
     label: 'Sec 17(5) Blocked ITC',
-    className: 'bg-amber-50 text-amber-800 border-amber-200',
+    className:
+      'bg-[#FFFBEB] text-[#92400E] border-[#FDE68A] dark:bg-amber-950/70 dark:text-amber-300 dark:border-amber-800/80',
   },
   AGENT_AUDITOR_DISAGREEMENT: {
     label: 'Agent/Auditor Disagreement',
-    className: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+    className:
+      'bg-[#EFF6FF] text-[#1E40AF] border-[#BFDBFE] dark:bg-sky-950/70 dark:text-sky-300 dark:border-sky-800/80',
   },
   AGENT_SCHEMA_FALLBACK: {
     label: 'Agent Schema Fallback',
-    className: 'bg-slate-100 text-slate-700 border-slate-300',
+    className:
+      'bg-[#EFECE4] text-[#374151] border-[#D6D1C4] dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700',
   },
 }
 
@@ -150,19 +172,23 @@ export const IMS_ACTION_STYLES: Record<
 > = {
   ACCEPT: {
     label: 'ACCEPT',
-    className: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+    className:
+      'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0] dark:bg-emerald-950/70 dark:text-emerald-300 dark:border-emerald-800/80',
   },
   REJECT: {
     label: 'REJECT',
-    className: 'bg-rose-50 text-rose-700 border-rose-200',
+    className:
+      'bg-[#FFF1F2] text-[#9F1239] border-[#FECDD3] dark:bg-rose-950/70 dark:text-rose-300 dark:border-rose-800/80',
   },
   KEEP_PENDING: {
     label: 'KEEP PENDING',
-    className: 'bg-amber-50 text-amber-800 border-amber-200',
+    className:
+      'bg-[#FFFBEB] text-[#92400E] border-[#FDE68A] dark:bg-amber-950/70 dark:text-amber-300 dark:border-amber-800/80',
   },
   ESCALATE_TO_CA: {
     label: 'ESCALATE TO CA',
-    className: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+    className:
+      'bg-[#EFF6FF] text-[#1E40AF] border-[#BFDBFE] dark:bg-sky-950/70 dark:text-sky-300 dark:border-sky-800/80',
   },
 }
 
@@ -172,23 +198,27 @@ export const CLOSE_STATUS_STYLES: Record<
 > = {
   INTAKE: {
     label: 'Intake',
-    className: 'bg-slate-100 text-slate-700 border-slate-200',
+    className:
+      'bg-[#EFECE4] text-[#374151] border-[#D6D1C4] dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700',
   },
   RULES_DONE: {
     label: 'Rules Done',
-    className: 'bg-slate-100 text-slate-700 border-slate-200',
+    className:
+      'bg-[#EFECE4] text-[#374151] border-[#D6D1C4] dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700',
   },
   AGENTS_DONE: {
     label: 'Agents Done',
-    className: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+    className:
+      'bg-[#EFF6FF] text-[#1E40AF] border-[#BFDBFE] dark:bg-sky-950/70 dark:text-sky-300 dark:border-sky-800/80',
   },
   AWAITING_CA_REVIEW: {
     label: 'Awaiting CA Review',
-    className: 'bg-amber-50 text-amber-800 border-amber-200',
+    className:
+      'bg-[#FFFBEB] text-[#92400E] border-[#FDE68A] dark:bg-amber-950/70 dark:text-amber-300 dark:border-amber-800/80',
   },
   CLOSED: {
     label: 'Closed',
-    className: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+    className:
+      'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0] dark:bg-emerald-950/70 dark:text-emerald-300 dark:border-emerald-800/80',
   },
 }
-

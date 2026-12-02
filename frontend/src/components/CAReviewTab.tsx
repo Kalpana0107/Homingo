@@ -7,6 +7,7 @@ import {
   Eye,
   EyeOff,
   Loader2,
+  Quote,
   ShieldCheck,
   XCircle,
 } from 'lucide-react'
@@ -45,15 +46,18 @@ const VERDICT_STYLES: Record<
 > = {
   AGREE: {
     label: 'AGREE',
-    className: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+    className:
+      'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0] dark:bg-emerald-950/70 dark:text-emerald-300 dark:border-emerald-800/80',
   },
   DISAGREE: {
     label: 'DISAGREE',
-    className: 'bg-rose-50 text-rose-700 border-rose-200',
+    className:
+      'bg-[#FFF1F2] text-[#9F1239] border-[#FECDD3] dark:bg-rose-950/70 dark:text-rose-300 dark:border-rose-800/80',
   },
   ESCALATE_TO_CA: {
     label: 'ESCALATE TO CA',
-    className: 'bg-amber-50 text-amber-800 border-amber-200',
+    className:
+      'bg-[#FFFBEB] text-[#92400E] border-[#FDE68A] dark:bg-amber-950/70 dark:text-amber-300 dark:border-amber-800/80',
   },
 }
 
@@ -124,29 +128,29 @@ function ExceptionReviewCard({
   }
 
   return (
-    <article className="rounded-xl border border-slate-200 bg-white shadow-xs">
+    <article className="rounded-xl border border-[#DDD9CE] bg-white dark:border-slate-800 dark:bg-[#101822]">
       {/* Header */}
-      <div className="border-b border-slate-200 px-5 py-4">
+      <div className="border-b border-[#DDD9CE] px-5 py-4 dark:border-slate-800">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-md bg-slate-900 px-2 py-0.5 font-mono text-xs font-semibold text-white">
+              <span className="rounded-md bg-[#0B1219] px-2 py-0.5 font-mono text-xs font-semibold text-white dark:bg-[#1E293B]">
                 {record.input.invoice_id}
               </span>
-              <h3 className="text-base font-semibold text-slate-900">
+              <h3 className="text-base font-bold text-[#111827] dark:text-white">
                 {record.input.supplier_name}
               </h3>
-              <span className="font-mono text-xs text-slate-500">
+              <span className="font-mono text-xs text-[#4B5563] tabular-nums dark:text-slate-300">
                 {record.input.invoice_number} · {record.input.invoice_date}
               </span>
             </div>
-            <p className="mt-1 text-xs text-slate-600">
+            <p className="mt-1.5 text-xs text-[#4B5563] dark:text-slate-300">
               GSTIN:{' '}
-              <span className="font-mono font-medium text-slate-800">
+              <span className="font-mono font-semibold text-[#111827] dark:text-white">
                 {record.input.supplier_gstin}
               </span>{' '}
               · HSN/SAC:{' '}
-              <span className="font-mono text-slate-800">
+              <span className="font-mono text-[#111827] dark:text-white">
                 {record.input.hsn_sac_code}
               </span>{' '}
               · {record.input.line_description}
@@ -154,10 +158,10 @@ function ExceptionReviewCard({
           </div>
 
           <div className="flex flex-col items-start gap-1 lg:items-end">
-            <p className="font-mono text-lg font-semibold text-slate-900">
+            <p className="font-mono text-lg font-bold text-[#111827] tabular-nums dark:text-white">
               {formatINR(record.input.total_paise)}
             </p>
-            <p className="font-mono text-[11px] text-slate-500">
+            <p className="font-mono text-[11px] text-[#4B5563] tabular-nums dark:text-slate-300">
               Taxable {formatINR(record.input.taxable_paise)} · CGST{' '}
               {formatINR(record.input.cgst_paise)} · SGST{' '}
               {formatINR(record.input.sgst_paise)} · IGST{' '}
@@ -169,17 +173,17 @@ function ExceptionReviewCard({
         {/* Status & Flag Pills */}
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <span
-            className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${statusStyle.className}`}
+            className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${statusStyle.className}`}
           >
             {statusStyle.label}
           </span>
           <span
-            className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${bucketStyle.className}`}
+            className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${bucketStyle.className}`}
           >
             {bucketStyle.label}
           </span>
           <span
-            className={`inline-flex items-center rounded-md border px-2 py-0.5 font-mono text-[11px] font-medium ${finalActionStyle.className}`}
+            className={`inline-flex items-center rounded-md border px-2 py-0.5 font-mono text-[11px] font-semibold ${finalActionStyle.className}`}
           >
             IMS: {finalActionStyle.label}
           </span>
@@ -198,7 +202,7 @@ function ExceptionReviewCard({
         </div>
 
         {record.ca_review_reason && (
-          <p className="mt-2.5 rounded-lg border border-amber-200 bg-amber-50/70 px-3 py-2 text-xs font-medium text-amber-900">
+          <p className="mt-3 rounded-lg border border-[#FDE68A] bg-[#FFFBEB] px-3 py-2 text-xs font-semibold text-[#92400E] dark:border-amber-800/80 dark:bg-amber-950/60 dark:text-amber-300">
             Escalation Trigger: {record.ca_review_reason}
           </p>
         )}
@@ -207,45 +211,46 @@ function ExceptionReviewCard({
       {/* Side-by-Side 2-Column Agent Glass-Box */}
       <div className="grid gap-4 p-5 md:grid-cols-2">
         {/* Agent 1: Diagnoser */}
-        <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-4">
+        <div className="rounded-xl border border-[#DDD9CE] bg-[#F7F5F0] p-4 dark:border-slate-800 dark:bg-[#0B1219]">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <Bot className="h-4 w-4 text-indigo-600" />
-              <span className="text-xs font-semibold tracking-wide text-slate-800 uppercase">
+              <Bot className="h-4 w-4 text-[#1D4ED8] dark:text-sky-400" />
+              <span className="text-xs font-bold text-[#111827] dark:text-white">
                 Agent 1 · Diagnoser
               </span>
             </div>
             <span
-              className={`inline-flex items-center rounded-md border px-2 py-0.5 font-mono text-[11px] font-medium ${diagnoserActionStyle.className}`}
+              className={`inline-flex items-center rounded-md border px-2 py-0.5 font-mono text-[11px] font-semibold ${diagnoserActionStyle.className}`}
             >
               {diagnoserActionStyle.label}
             </span>
           </div>
 
           <div className="mt-2.5 flex flex-wrap items-center gap-2 text-[11px]">
-            <span className="rounded bg-white px-2 py-0.5 font-mono font-medium text-slate-700 ring-1 ring-slate-200">
+            <span className="rounded-md border border-[#DDD9CE] bg-white px-2 py-0.5 font-mono font-semibold text-[#111827] dark:border-slate-700 dark:bg-[#101822] dark:text-slate-200">
               {record.diagnoser.root_cause_group}
             </span>
-            <span className="text-slate-500">
+            <span className="text-[#4B5563] dark:text-slate-300">
               {record.diagnoser.expense_category}
             </span>
           </div>
 
-          <blockquote className="mt-3 rounded-md border-l-4 border-indigo-400 bg-white px-3 py-2 text-xs text-slate-800 italic shadow-2xs">
-            “{record.diagnoser.evidence_quote}”
+          <blockquote className="mt-3 flex items-start gap-2 rounded-lg border border-[#BFDBFE] bg-white px-3 py-2.5 text-xs text-[#111827] dark:border-sky-800/80 dark:bg-[#101822] dark:text-slate-100">
+            <Quote className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#1D4ED8] dark:text-sky-400" />
+            <span>“{record.diagnoser.evidence_quote}”</span>
           </blockquote>
 
-          <p className="mt-2.5 text-xs leading-relaxed text-slate-600">
+          <p className="mt-2.5 text-xs leading-relaxed text-[#4B5563] dark:text-slate-300">
             {record.diagnoser.reasoning}
           </p>
         </div>
 
         {/* Agent 2: Auditor */}
-        <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-4">
+        <div className="rounded-xl border border-[#DDD9CE] bg-[#F7F5F0] p-4 dark:border-slate-800 dark:bg-[#0B1219]">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <ShieldCheck className="h-4 w-4 text-emerald-600" />
-              <span className="text-xs font-semibold tracking-wide text-slate-800 uppercase">
+              <ShieldCheck className="h-4 w-4 text-[#047857] dark:text-emerald-400" />
+              <span className="text-xs font-bold text-[#111827] dark:text-white">
                 Agent 2 · Independent Auditor
               </span>
             </div>
@@ -258,30 +263,32 @@ function ExceptionReviewCard({
 
           <div className="mt-2.5 flex items-center gap-1.5 text-xs">
             {record.auditor.quote_verified ? (
-              <span className="inline-flex items-center gap-1 font-medium text-emerald-700">
+              <span className="inline-flex items-center gap-1 font-semibold text-[#065F46] dark:text-emerald-300">
                 <CheckCircle2 className="h-3.5 w-3.5" />
                 Evidence quote verified against raw invoice line
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1 font-medium text-rose-700">
+              <span className="inline-flex items-center gap-1 font-semibold text-[#9F1239] dark:text-rose-300">
                 <XCircle className="h-3.5 w-3.5" />
                 Quote verification failed — manual check required
               </span>
             )}
           </div>
 
-          <p className="mt-3 text-xs leading-relaxed text-slate-700">
+          <p className="mt-3 text-xs leading-relaxed text-[#111827] dark:text-slate-200">
             {record.auditor.auditor_reason}
           </p>
 
           {record.rule_result.rule_notes.length > 0 && (
-            <div className="mt-3 border-t border-slate-200 pt-2.5">
-              <p className="text-[11px] font-semibold text-slate-500 uppercase">
+            <div className="mt-3 border-t border-[#DDD9CE] pt-2.5 dark:border-slate-800">
+              <p className="text-[11px] font-semibold text-[#4B5563] dark:text-slate-300">
                 Deterministic Rule Notes
               </p>
-              <ul className="mt-1 space-y-1 text-xs text-slate-600">
+              <ul className="mt-1 space-y-1 text-xs text-[#4B5563] dark:text-slate-300">
                 {record.rule_result.rule_notes.map((note, idx) => (
-                  <li key={`${record.input.invoice_id}-note-${idx}`}>• {note}</li>
+                  <li key={`${record.input.invoice_id}-note-${idx}`}>
+                    • {note}
+                  </li>
                 ))}
               </ul>
             </div>
@@ -290,9 +297,9 @@ function ExceptionReviewCard({
       </div>
 
       {/* Action Footer */}
-      <div className="border-t border-slate-200 bg-slate-50/50 px-5 py-4">
+      <div className="rounded-b-xl border-t border-[#DDD9CE] bg-[#F7F5F0] px-5 py-4 dark:border-slate-800 dark:bg-[#0B1219]">
         {cardError && (
-          <div className="mb-3 flex items-center gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+          <div className="mb-3 flex items-center gap-2 rounded-lg border border-[#FECDD3] bg-[#FFF1F2] px-3 py-2 text-xs text-[#9F1239] dark:border-rose-800/80 dark:bg-rose-950/60 dark:text-rose-200">
             <AlertCircle className="h-4 w-4 shrink-0" />
             <span>{cardError}</span>
           </div>
@@ -304,11 +311,11 @@ function ExceptionReviewCard({
               <div className="md:col-span-2">
                 <label
                   htmlFor={`ca-note-${record.input.invoice_id}`}
-                  className="block text-xs font-medium text-slate-700"
+                  className="block text-xs font-semibold text-[#111827] dark:text-white"
                 >
                   CA Partner Audit Note{' '}
-                  <span className="text-rose-600">*</span>{' '}
-                  <span className="font-normal text-slate-400">
+                  <span className="text-[#BE123C] dark:text-rose-400">*</span>{' '}
+                  <span className="font-normal text-[#4B5563] dark:text-slate-300">
                     (min 3 chars, recorded in immutable audit trail)
                   </span>
                 </label>
@@ -319,14 +326,14 @@ function ExceptionReviewCard({
                   disabled={isMutating}
                   onChange={(e) => setCaNote(e.target.value)}
                   placeholder="e.g. Confirmed Sec 17(5) food catering; mark ineligible in GSTR-3B."
-                  className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-slate-600 focus:outline-none disabled:bg-slate-100"
+                  className="mt-1 w-full rounded-lg border border-[#D6D1C4] bg-white px-3 py-2 text-xs text-[#111827] placeholder:text-[#6B7280] focus:border-[#047857] focus:outline-none disabled:bg-[#EFECE4] dark:border-slate-700 dark:bg-[#101822] dark:text-slate-100 dark:placeholder:text-slate-400 dark:focus:border-emerald-500 dark:disabled:bg-slate-800"
                 />
               </div>
 
               <div>
                 <label
                   htmlFor={`override-action-${record.input.invoice_id}`}
-                  className="block text-xs font-medium text-slate-700"
+                  className="block text-xs font-semibold text-[#111827] dark:text-white"
                 >
                   Override IMS Action
                 </label>
@@ -339,7 +346,7 @@ function ExceptionReviewCard({
                       e.target.value as Exclude<IMSAction, 'ESCALATE_TO_CA'>,
                     )
                   }
-                  className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 focus:border-slate-600 focus:outline-none disabled:bg-slate-100"
+                  className="mt-1 w-full rounded-lg border border-[#D6D1C4] bg-white px-3 py-2 text-xs text-[#111827] focus:border-[#047857] focus:outline-none disabled:bg-[#EFECE4] dark:border-slate-700 dark:bg-[#101822] dark:text-slate-100 dark:focus:border-emerald-500 dark:disabled:bg-slate-800"
                 >
                   {OVERRIDE_ACTIONS.map((action) => (
                     <option key={action} value={action}>
@@ -351,9 +358,9 @@ function ExceptionReviewCard({
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-              <span className="text-[11px] text-slate-500">
+              <span className="text-xs text-[#4B5563] tabular-nums dark:text-slate-300">
                 {isNoteValid
-                  ? 'Ready for sign-off.'
+                  ? 'Ready for CA Partner sign-off.'
                   : `${Math.max(0, 3 - trimmedNote.length)} more character${3 - trimmedNote.length === 1 ? '' : 's'} required in CA note.`}
               </span>
 
@@ -362,7 +369,7 @@ function ExceptionReviewCard({
                   type="button"
                   disabled={!isNoteValid || isMutating}
                   onClick={() => void handleAction('CA_APPROVED')}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-medium text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="btn-press inline-flex items-center gap-1.5 rounded-lg bg-[#047857] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#065F46] disabled:cursor-not-allowed disabled:opacity-50 dark:hover:bg-[#059669]"
                 >
                   {submittingDecision === 'CA_APPROVED' ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -376,7 +383,7 @@ function ExceptionReviewCard({
                   type="button"
                   disabled={!isNoteValid || isMutating}
                   onClick={() => void handleAction('CA_REJECTED')}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-rose-600 px-3.5 py-2 text-xs font-medium text-white transition hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="btn-press inline-flex items-center gap-1.5 rounded-lg bg-[#BE123C] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#9F1239] disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {submittingDecision === 'CA_REJECTED' ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -390,7 +397,7 @@ function ExceptionReviewCard({
                   type="button"
                   disabled={!isNoteValid || isMutating}
                   onClick={() => void handleAction('CA_OVERRIDDEN')}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-medium text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="btn-press inline-flex items-center gap-1.5 rounded-lg bg-[#1D4ED8] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#1E40AF] disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {submittingDecision === 'CA_OVERRIDDEN' ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -405,16 +412,16 @@ function ExceptionReviewCard({
         ) : (
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
             <div>
-              <span className="font-semibold text-slate-800">
+              <span className="font-bold text-[#111827] dark:text-white">
                 Resolved ({statusStyle.label})
               </span>
               {record.ca_note && (
-                <span className="ml-2 text-slate-600">
+                <span className="ml-2 text-[#4B5563] dark:text-slate-300">
                   — “{record.ca_note}”
                 </span>
               )}
             </div>
-            <span className="text-[11px] text-slate-500">
+            <span className="text-[11px] font-medium text-[#4B5563] dark:text-slate-300">
               Use Audit Log → Revert in Tab 3 to roll back this decision.
             </span>
           </div>
@@ -451,12 +458,15 @@ export function CAReviewTab({
   return (
     <div className="space-y-5">
       {/* Header Bar */}
-      <section className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-5 shadow-xs sm:flex-row sm:items-center sm:justify-between">
+      <section
+        data-tour="ca-queue-panel"
+        className="flex flex-col gap-3 rounded-xl border border-[#DDD9CE] bg-white p-5 dark:border-slate-800 dark:bg-[#101822] sm:flex-row sm:items-center sm:justify-between"
+      >
         <div>
-          <h2 className="text-base font-semibold text-slate-900">
+          <h2 className="text-base font-bold text-[#111827] dark:text-white">
             CA Partner Exception Review Queue
           </h2>
-          <p className="mt-1 text-sm text-slate-600">
+          <p className="mt-1 text-sm text-[#4B5563] tabular-nums dark:text-slate-300">
             {pendingRecords.length} pending exception
             {pendingRecords.length === 1 ? '' : 's'} requiring CA sign-off
             {resolvedExceptionRecords.length > 0
@@ -469,39 +479,39 @@ export function CAReviewTab({
         <button
           type="button"
           onClick={() => setShowResolved((prev) => !prev)}
-          className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-50"
+          className="btn-press inline-flex items-center gap-2 rounded-lg border border-[#D6D1C4] bg-white px-3.5 py-2 text-xs font-semibold text-[#111827] hover:bg-[#EFECE4] dark:border-slate-700 dark:bg-[#141F2D] dark:text-slate-200 dark:hover:bg-[#1C2A3B]"
         >
           {showResolved ? (
-            <EyeOff className="h-4 w-4 text-slate-500" />
+            <EyeOff className="h-4 w-4 text-[#4B5563] dark:text-slate-300" />
           ) : (
-            <Eye className="h-4 w-4 text-slate-500" />
+            <Eye className="h-4 w-4 text-[#4B5563] dark:text-slate-300" />
           )}
           {showResolved ? 'Hide resolved exceptions' : 'Show resolved exceptions'}
-          <span className="rounded-full bg-slate-100 px-2 py-0.5 font-mono text-[11px] text-slate-700">
+          <span className="rounded-full bg-[#EFECE4] px-2 py-0.5 font-mono text-[11px] text-[#111827] tabular-nums dark:bg-slate-800 dark:text-slate-200">
             {resolvedExceptionRecords.length}
           </span>
         </button>
       </section>
 
       {error && (
-        <div className="flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+        <div className="flex items-start gap-2.5 rounded-xl border border-[#FECDD3] bg-[#FFF1F2] px-4 py-3 text-sm text-[#9F1239] dark:border-rose-800/80 dark:bg-rose-950/60 dark:text-rose-200">
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#BE123C] dark:text-rose-400" />
           <div>
-            <p className="font-medium">CA Review Action Error</p>
-            <p className="text-xs text-rose-700">{error}</p>
+            <p className="font-semibold">CA Review Action Error</p>
+            <p className="text-xs text-[#9F1239] dark:text-rose-200">{error}</p>
           </div>
         </div>
       )}
 
       {visibleRecords.length === 0 ? (
-        <section className="rounded-xl border border-slate-200 bg-white p-10 text-center shadow-xs">
-          <CheckCircle2 className="mx-auto h-9 w-9 text-emerald-600" />
-          <h3 className="mt-3 text-base font-semibold text-slate-900">
+        <section className="rounded-xl border border-[#DDD9CE] bg-white p-10 text-center dark:border-slate-800 dark:bg-[#101822]">
+          <CheckCircle2 className="mx-auto h-9 w-9 text-[#047857] dark:text-emerald-400" />
+          <h3 className="mt-3 text-base font-bold text-[#111827] dark:text-white">
             {closeDetail
               ? 'All CA exceptions are cleared'
               : 'No close loaded'}
           </h3>
-          <p className="mt-1 text-sm text-slate-600">
+          <p className="mt-1 text-sm text-[#4B5563] dark:text-slate-300">
             {closeDetail
               ? 'Proceed to Tab 3 (GSTR-3B Dossier & Audit Log) to copy supplier chase drafts or inspect the audit trail.'
               : 'Run a monthly close from Tab 1 to inspect CA partner exceptions.'}
@@ -522,4 +532,3 @@ export function CAReviewTab({
     </div>
   )
 }
-

@@ -1,1 +1,114 @@
 @import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Manrope", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --color-obsidian: #0B1219;
+  --color-sidebar: #0F1722;
+  --color-alabaster: #F7F5F0;
+  --color-stone: #EFECE4;
+  --color-rule: #DDD9CE;
+  --color-ink: #111827;
+  --color-graphite: #4B5563;
+  --color-emerald-trust: #047857;
+  --color-cobalt-action: #1D4ED8;
+  --color-amber-stat: #B45309;
+  --color-crimson-audit: #BE123C;
+
+  --ease-out-expo: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    color-scheme: light;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  html.dark {
+    color-scheme: dark;
+  }
+
+  ::selection {
+    background-color: rgba(16, 185, 129, 0.24);
+    color: inherit;
+  }
+
+  :focus-visible {
+    outline: 2px solid #059669;
+    outline-offset: 2px;
+  }
+
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  a[href],
+  select:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes panelEnter {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes traceReveal {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-panel-enter {
+  animation: panelEnter 180ms var(--ease-out-expo) both;
+}
+
+.animate-trace-reveal {
+  animation: traceReveal 180ms var(--ease-out-expo) both;
+}
+
+.btn-press {
+  transition-property: transform, background-color, border-color, color, box-shadow;
+  transition-duration: 160ms;
+  transition-timing-function: var(--ease-out-expo);
+}
+
+.btn-press:active:not(:disabled) {
+  transform: scale(0.975);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-panel-enter,
+  .animate-trace-reveal {
+    animation: none !important;
+  }
+  .btn-press {
+    transition-duration: 0.01ms !important;
+  }
+  .btn-press:active:not(:disabled) {
+    transform: none !important;
+  }
+}
