@@ -2,6 +2,7 @@ import {
   AlertCircle,
   CheckCircle2,
   ChevronDown,
+  ChevronRight,
   ChevronUp,
   Clock,
   FileSpreadsheet,
@@ -160,14 +161,14 @@ export function IntakeTab({
       {/* Intake Control Card */}
       <section
         data-tour="intake-runner"
-        className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs"
+        className="rounded-xl border border-[#DDD9CE] bg-white p-5 dark:border-slate-800 dark:bg-[#101822]"
       >
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
-            <h2 className="text-base font-semibold text-slate-900">
+            <h2 className="text-base font-bold text-[#111827] dark:text-white">
               Monthly GST Close Intake &amp; Automated Reconciliation
             </h2>
-            <p className="mt-1 text-sm text-slate-600">
+            <p className="mt-1 text-sm text-[#4B5563] dark:text-slate-300">
               Runs deterministic GSTIN, state tax-split, arithmetic &amp; policy
               cap rules followed by the 2-agent Diagnoser &amp; Auditor
               pipeline.
@@ -177,16 +178,17 @@ export function IntakeTab({
           <div className="flex flex-wrap items-center gap-3">
             <button
               type="button"
+              aria-expanded={showUploadPanel}
               onClick={() => setShowUploadPanel((prev) => !prev)}
               disabled={isLoading}
-              className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+              className="btn-press inline-flex items-center gap-2 rounded-lg border border-[#D6D1C4] bg-white px-3.5 py-2.5 text-sm font-semibold text-[#111827] hover:bg-[#EFECE4] disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-[#141F2D] dark:text-slate-200 dark:hover:bg-[#1C2A3B]"
             >
-              <Upload className="h-4 w-4 text-slate-500" />
+              <Upload className="h-4 w-4 text-[#4B5563] dark:text-slate-300" />
               Custom JSON Upload
               {showUploadPanel ? (
-                <ChevronUp className="h-4 w-4 text-slate-400" />
+                <ChevronUp className="h-4 w-4 text-[#4B5563] dark:text-slate-300" />
               ) : (
-                <ChevronDown className="h-4 w-4 text-slate-400" />
+                <ChevronDown className="h-4 w-4 text-[#4B5563] dark:text-slate-300" />
               )}
             </button>
 
@@ -194,7 +196,7 @@ export function IntakeTab({
               type="button"
               onClick={() => void onRunSampleClose()}
               disabled={isLoading}
-              className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-medium text-white shadow-xs transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
+              className="btn-press inline-flex items-center gap-2 rounded-lg bg-[#047857] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#065F46] disabled:cursor-not-allowed disabled:opacity-60 dark:hover:bg-[#059669]"
             >
               {isLoading ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -208,13 +210,13 @@ export function IntakeTab({
 
         {/* Collapsible Custom JSON Uploader */}
         {showUploadPanel && (
-          <div className="mt-5 rounded-lg border border-slate-200 bg-slate-50 p-4">
+          <div className="animate-panel-enter mt-5 rounded-xl border border-[#DDD9CE] bg-[#F7F5F0] p-4 dark:border-slate-800 dark:bg-[#0B1219]">
             <div className="grid gap-4 md:grid-cols-2">
-              <label className="block rounded-lg border border-dashed border-slate-300 bg-white p-3.5 text-sm transition hover:border-slate-400">
-                <span className="font-medium text-slate-800">
+              <label className="block rounded-lg border border-dashed border-[#C7C1B2] bg-white p-3.5 text-sm transition-colors duration-150 hover:border-[#047857] dark:border-slate-700 dark:bg-[#101822] dark:hover:border-emerald-500">
+                <span className="font-semibold text-[#111827] dark:text-white">
                   1. Purchase Register JSON
                 </span>
-                <span className="mt-0.5 block text-xs text-slate-500">
+                <span className="mt-0.5 block text-xs text-[#4B5563] dark:text-slate-300">
                   Expected: <code>purchase_register.json</code> (array of{' '}
                   <code>PurchaseInvoiceInput</code>)
                 </span>
@@ -223,21 +225,21 @@ export function IntakeTab({
                   accept=".json,application/json"
                   disabled={isLoading}
                   onChange={(e) => void handleJsonFileChange(e, 'purchase')}
-                  className="mt-2.5 block w-full text-xs text-slate-600 file:mr-3 file:rounded-md file:border-0 file:bg-slate-100 file:px-3 file:py-1.5 file:font-medium file:text-slate-700 hover:file:bg-slate-200"
+                  className="mt-2.5 block w-full text-xs text-[#4B5563] file:mr-3 file:rounded-md file:border file:border-[#DDD9CE] file:bg-[#F7F5F0] file:px-3 file:py-1.5 file:font-medium file:text-[#111827] hover:file:bg-[#EFECE4] dark:text-slate-300 dark:file:border-slate-700 dark:file:bg-[#141F2D] dark:file:text-slate-200 dark:hover:file:bg-[#1C2A3B]"
                 />
                 {purchaseFileName && purchaseRows && (
-                  <span className="mt-2 inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700">
+                  <span className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-[#065F46] dark:text-emerald-400">
                     <CheckCircle2 className="h-3.5 w-3.5" />
                     {purchaseFileName} ({purchaseRows.length} invoices)
                   </span>
                 )}
               </label>
 
-              <label className="block rounded-lg border border-dashed border-slate-300 bg-white p-3.5 text-sm transition hover:border-slate-400">
-                <span className="font-medium text-slate-800">
+              <label className="block rounded-lg border border-dashed border-[#C7C1B2] bg-white p-3.5 text-sm transition-colors duration-150 hover:border-[#047857] dark:border-slate-700 dark:bg-[#101822] dark:hover:border-emerald-500">
+                <span className="font-semibold text-[#111827] dark:text-white">
                   2. GSTR-2B JSON
                 </span>
-                <span className="mt-0.5 block text-xs text-slate-500">
+                <span className="mt-0.5 block text-xs text-[#4B5563] dark:text-slate-300">
                   Expected: <code>gstr2b.json</code> (array of{' '}
                   <code>GSTR2BEntryInput</code>)
                 </span>
@@ -246,10 +248,10 @@ export function IntakeTab({
                   accept=".json,application/json"
                   disabled={isLoading}
                   onChange={(e) => void handleJsonFileChange(e, 'gstr2b')}
-                  className="mt-2.5 block w-full text-xs text-slate-600 file:mr-3 file:rounded-md file:border-0 file:bg-slate-100 file:px-3 file:py-1.5 file:font-medium file:text-slate-700 hover:file:bg-slate-200"
+                  className="mt-2.5 block w-full text-xs text-[#4B5563] file:mr-3 file:rounded-md file:border file:border-[#DDD9CE] file:bg-[#F7F5F0] file:px-3 file:py-1.5 file:font-medium file:text-[#111827] hover:file:bg-[#EFECE4] dark:text-slate-300 dark:file:border-slate-700 dark:file:bg-[#141F2D] dark:file:text-slate-200 dark:hover:file:bg-[#1C2A3B]"
                 />
                 {gstr2bFileName && gstr2bRows && (
-                  <span className="mt-2 inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700">
+                  <span className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-[#065F46] dark:text-emerald-400">
                     <CheckCircle2 className="h-3.5 w-3.5" />
                     {gstr2bFileName} ({gstr2bRows.length} entries)
                   </span>
@@ -258,7 +260,7 @@ export function IntakeTab({
             </div>
 
             {uploadError && (
-              <div className="mt-3 flex items-center gap-2 rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+              <div className="mt-3 flex items-center gap-2 rounded-lg border border-[#FECDD3] bg-[#FFF1F2] px-3 py-2 text-xs text-[#9F1239] dark:border-rose-800/80 dark:bg-rose-950/60 dark:text-rose-200">
                 <AlertCircle className="h-4 w-4 shrink-0" />
                 <span>{uploadError}</span>
               </div>
@@ -269,7 +271,7 @@ export function IntakeTab({
                 type="button"
                 disabled={isLoading || !purchaseRows || !gstr2bRows}
                 onClick={() => void handleCustomSubmit()}
-                className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-3.5 py-2 text-sm font-medium text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
+                className="btn-press inline-flex items-center gap-2 rounded-lg bg-[#047857] px-4 py-2 text-sm font-semibold text-white hover:bg-[#065F46] disabled:cursor-not-allowed disabled:opacity-50 dark:hover:bg-[#059669]"
               >
                 {isLoading && <Loader2 className="h-4 w-4 animate-spin" />}
                 Run Custom Batch Close
@@ -279,11 +281,13 @@ export function IntakeTab({
         )}
 
         {error && (
-          <div className="mt-4 flex items-start gap-2.5 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+          <div className="mt-4 flex items-start gap-2.5 rounded-lg border border-[#FECDD3] bg-[#FFF1F2] px-4 py-3 text-sm text-[#9F1239] dark:border-rose-800/80 dark:bg-rose-950/60 dark:text-rose-200">
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#BE123C] dark:text-rose-400" />
             <div>
-              <p className="font-medium">Unable to complete close request</p>
-              <p className="text-xs text-rose-700">{error}</p>
+              <p className="font-semibold">Unable to complete close request</p>
+              <p className="text-xs text-[#9F1239] dark:text-rose-200">
+                {error}
+              </p>
             </div>
           </div>
         )}
@@ -294,63 +298,63 @@ export function IntakeTab({
         data-tour="intake-kpis"
         className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
       >
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
-          <div className="flex items-center justify-between text-xs font-medium text-slate-500">
+        <div className="rounded-xl border border-[#DDD9CE] bg-white p-4 dark:border-slate-800 dark:bg-[#101822]">
+          <div className="flex items-center justify-between text-xs font-semibold text-[#4B5563] dark:text-slate-300">
             <span>Total Invoices</span>
-            <FileSpreadsheet className="h-4 w-4 text-slate-400" />
+            <FileSpreadsheet className="h-4 w-4 text-[#4B5563] dark:text-slate-400" />
           </div>
-          <p className="mt-2 text-2xl font-semibold tracking-tight text-slate-900">
+          <p className="mt-2 font-mono text-2xl font-bold tracking-tight text-[#111827] tabular-nums dark:text-white">
             {summary ? summary.total_invoices : '—'}
           </p>
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="mt-1 text-xs text-[#4B5563] tabular-nums dark:text-slate-300">
             Eligible ITC:{' '}
-            <span className="font-medium text-slate-700">
+            <span className="font-mono font-semibold text-[#111827] dark:text-white">
               {summary ? formatINR(summary.eligible_itc_paise) : '—'}
             </span>
           </p>
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
-          <div className="flex items-center justify-between text-xs font-medium text-slate-500">
+        <div className="rounded-xl border border-[#A7F3D0] bg-white p-4 dark:border-emerald-800/80 dark:bg-[#101822]">
+          <div className="flex items-center justify-between text-xs font-semibold text-[#065F46] dark:text-emerald-300">
             <span>Auto-Approved (Straight-Through)</span>
-            <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+            <CheckCircle2 className="h-4 w-4 text-[#047857] dark:text-emerald-400" />
           </div>
-          <p className="mt-2 text-2xl font-semibold tracking-tight text-emerald-700">
+          <p className="mt-2 font-mono text-2xl font-bold tracking-tight text-[#047857] tabular-nums dark:text-emerald-400">
             {summary ? summary.auto_approved_count : '—'}
           </p>
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="mt-1 text-xs text-[#4B5563] tabular-nums dark:text-slate-300">
             CA Resolved:{' '}
-            <span className="font-medium text-slate-700">
+            <span className="font-mono font-semibold text-[#111827] dark:text-white">
               {summary ? summary.ca_resolved_count : '—'}
             </span>
           </p>
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
-          <div className="flex items-center justify-between text-xs font-medium text-slate-500">
+        <div className="rounded-xl border border-[#FDE68A] bg-white p-4 dark:border-amber-800/80 dark:bg-[#101822]">
+          <div className="flex items-center justify-between text-xs font-semibold text-[#92400E] dark:text-amber-300">
             <span>Paused for CA Review</span>
-            <AlertCircle className="h-4 w-4 text-amber-600" />
+            <AlertCircle className="h-4 w-4 text-[#B45309] dark:text-amber-400" />
           </div>
-          <p className="mt-2 text-2xl font-semibold tracking-tight text-amber-700">
+          <p className="mt-2 font-mono text-2xl font-bold tracking-tight text-[#B45309] tabular-nums dark:text-amber-400">
             {summary ? summary.pending_ca_review_count : '—'}
           </p>
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="mt-1 text-xs text-[#4B5563] tabular-nums dark:text-slate-300">
             At-Risk ITC:{' '}
-            <span className="font-medium text-rose-700">
+            <span className="font-mono font-semibold text-[#9F1239] dark:text-rose-300">
               {summary ? formatINR(summary.at_risk_unmatched_itc_paise) : '—'}
             </span>
           </p>
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
-          <div className="flex items-center justify-between text-xs font-medium text-slate-500">
+        <div className="rounded-xl border border-[#DDD9CE] bg-white p-4 dark:border-slate-800 dark:bg-[#101822]">
+          <div className="flex items-center justify-between text-xs font-semibold text-[#4B5563] dark:text-slate-300">
             <span>Runtime &amp; AI Cost (₹)</span>
-            <Clock className="h-4 w-4 text-slate-400" />
+            <Clock className="h-4 w-4 text-[#4B5563] dark:text-slate-400" />
           </div>
-          <p className="mt-2 text-2xl font-semibold tracking-tight text-slate-900">
+          <p className="mt-2 font-mono text-2xl font-bold tracking-tight text-[#111827] tabular-nums dark:text-white">
             {summary ? formatINR(summary.llm_cost_paise) : '—'}
           </p>
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="mt-1 font-mono text-xs text-[#4B5563] tabular-nums dark:text-slate-300">
             {summary
               ? `${formatDurationMs(summary.processing_time_ms)} · ${summary.llm_tokens_used.toLocaleString('en-IN')} tok${summary.mock_llm ? ' (Mock LLM)' : ''}`
               : '—'}
@@ -361,40 +365,42 @@ export function IntakeTab({
       {/* Filterable Invoice Table */}
       <section
         data-tour="intake-ledger"
-        className="rounded-xl border border-slate-200 bg-white shadow-xs"
+        className="rounded-xl border border-[#DDD9CE] bg-white dark:border-slate-800 dark:bg-[#101822]"
       >
-        <div className="flex flex-col gap-3 border-b border-slate-200 px-5 py-4 md:flex-row md:items-center md:justify-between">
+        <div className="flex flex-col gap-3 border-b border-[#DDD9CE] px-5 py-4 dark:border-slate-800 md:flex-row md:items-center md:justify-between">
           <div>
-            <h3 className="text-sm font-semibold text-slate-900">
+            <h3 className="text-sm font-bold text-[#111827] dark:text-white">
               Reconciliation Ledger
             </h3>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-[#4B5563] tabular-nums dark:text-slate-300">
               Showing {filteredInvoices.length} of {invoices.length} invoices
-              {closeDetail ? ` · Close ${closeDetail.close_id}` : ''}
+              {closeDetail ? ` · Close ${closeDetail.close_id}` : ''} · Click
+              any row to inspect Agent 1 &amp; Agent 2 trace
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
             <div className="relative">
-              <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+              <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[#4B5563] dark:text-slate-400" />
               <input
                 type="text"
+                aria-label="Search invoices"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search ID, supplier, invoice #..."
-                className="w-56 rounded-lg border border-slate-300 bg-white py-1.5 pr-3 pl-8 text-xs text-slate-800 placeholder:text-slate-400 focus:border-slate-500 focus:outline-none"
+                className="w-56 rounded-lg border border-[#D6D1C4] bg-white py-1.5 pr-3 pl-8 text-xs text-[#111827] placeholder:text-[#6B7280] focus:border-[#047857] focus:outline-none dark:border-slate-700 dark:bg-[#0B1219] dark:text-slate-100 dark:placeholder:text-slate-400 dark:focus:border-emerald-500"
               />
             </div>
 
             <div className="relative flex items-center">
-              <Filter className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-slate-400" />
+              <Filter className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-[#4B5563] dark:text-slate-400" />
               <select
                 aria-label="Filter by match bucket"
                 value={bucketFilter}
                 onChange={(e) =>
                   setBucketFilter(e.target.value as 'ALL' | MatchBucket)
                 }
-                className="rounded-lg border border-slate-300 bg-white py-1.5 pr-7 pl-7 text-xs text-slate-700 focus:border-slate-500 focus:outline-none"
+                className="rounded-lg border border-[#D6D1C4] bg-white py-1.5 pr-7 pl-7 text-xs text-[#111827] focus:border-[#047857] focus:outline-none dark:border-slate-700 dark:bg-[#0B1219] dark:text-slate-100 dark:focus:border-emerald-500"
               >
                 <option value="ALL">All Buckets</option>
                 {ALL_BUCKETS.map((bucket) => (
@@ -411,7 +417,7 @@ export function IntakeTab({
               onChange={(e) =>
                 setStatusFilter(e.target.value as 'ALL' | FinalInvoiceStatus)
               }
-              className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-700 focus:border-slate-500 focus:outline-none"
+              className="rounded-lg border border-[#D6D1C4] bg-white px-2.5 py-1.5 text-xs text-[#111827] focus:border-[#047857] focus:outline-none dark:border-slate-700 dark:bg-[#0B1219] dark:text-slate-100 dark:focus:border-emerald-500"
             >
               <option value="ALL">All Statuses</option>
               {ALL_STATUSES.map((status) => (
@@ -424,8 +430,8 @@ export function IntakeTab({
         </div>
 
         <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-slate-200 text-left text-xs">
-            <thead className="bg-slate-50 text-[11px] font-semibold tracking-wide text-slate-500 uppercase">
+          <table className="min-w-full divide-y divide-[#DDD9CE] text-left text-xs dark:divide-slate-800">
+            <thead className="bg-[#EFECE4] text-[11px] font-semibold text-[#111827] dark:bg-[#141F2D] dark:text-slate-200">
               <tr>
                 <th className="px-4 py-3">Invoice ID</th>
                 <th className="px-4 py-3">Supplier Name</th>
@@ -437,15 +443,15 @@ export function IntakeTab({
                 <th className="px-4 py-3">Final Status</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 bg-white">
+            <tbody className="divide-y divide-[#EFECE4] bg-white dark:divide-slate-800/80 dark:bg-[#101822]">
               {filteredInvoices.length === 0 ? (
                 <tr>
                   <td
                     colSpan={8}
-                    className="px-4 py-10 text-center text-sm text-slate-500"
+                    className="px-4 py-10 text-center text-sm text-[#4B5563] dark:text-slate-300"
                   >
                     {invoices.length === 0
-                      ? 'No close loaded yet. Click "Run Monthly Close" to begin.'
+                      ? 'No close loaded yet. Click "Run Monthly Close" above to run the 20-invoice reconciliation.'
                       : 'No invoices match the selected filters.'}
                   </td>
                 </tr>
@@ -465,29 +471,39 @@ export function IntakeTab({
                             isExpanded ? null : record.input.invoice_id,
                           )
                         }
-                        className="cursor-pointer transition hover:bg-slate-50"
+                        aria-expanded={isExpanded}
+                        className={`cursor-pointer transition-colors duration-150 hover:bg-[#F7F5F0] dark:hover:bg-[#162130] ${
+                          isExpanded ? 'bg-[#F7F5F0] dark:bg-[#162130]' : ''
+                        }`}
                       >
-                        <td className="px-4 py-3 font-mono font-medium whitespace-nowrap text-slate-900">
-                          {record.input.invoice_id}
+                        <td className="px-4 py-3 font-mono font-semibold whitespace-nowrap text-[#111827] tabular-nums dark:text-white">
+                          <span className="inline-flex items-center gap-1.5">
+                            {isExpanded ? (
+                              <ChevronDown className="h-3.5 w-3.5 text-[#047857] dark:text-emerald-400" />
+                            ) : (
+                              <ChevronRight className="h-3.5 w-3.5 text-[#4B5563] dark:text-slate-400" />
+                            )}
+                            {record.input.invoice_id}
+                          </span>
                         </td>
                         <td className="px-4 py-3">
-                          <div className="font-medium text-slate-900">
+                          <div className="font-semibold text-[#111827] dark:text-white">
                             {record.input.supplier_name}
                           </div>
-                          <div className="font-mono text-[11px] text-slate-500">
+                          <div className="font-mono text-[11px] text-[#4B5563] tabular-nums dark:text-slate-300">
                             {record.input.supplier_gstin} ·{' '}
                             {record.input.invoice_date}
                           </div>
                         </td>
-                        <td className="px-4 py-3 font-mono whitespace-nowrap text-slate-700">
+                        <td className="px-4 py-3 font-mono whitespace-nowrap text-[#111827] tabular-nums dark:text-slate-200">
                           {record.input.invoice_number}
                         </td>
-                        <td className="px-4 py-3 text-right font-mono font-medium whitespace-nowrap text-slate-900">
+                        <td className="px-4 py-3 text-right font-mono font-semibold whitespace-nowrap text-[#111827] tabular-nums dark:text-white">
                           {formatINR(record.input.total_paise)}
                         </td>
                         <td className="px-4 py-3 whitespace-nowrap">
                           <span
-                            className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${bucketStyle.className}`}
+                            className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${bucketStyle.className}`}
                           >
                             {bucketStyle.label}
                           </span>
@@ -497,12 +513,14 @@ export function IntakeTab({
                             {record.rule_result.rule_flags.length === 0 ? (
                               record.diagnoser.blocked_itc_sec_17_5 ? (
                                 <span
-                                  className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-medium ${RULE_FLAG_STYLES.BLOCKED_ITC_SEC_17_5.className}`}
+                                  className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold ${RULE_FLAG_STYLES.BLOCKED_ITC_SEC_17_5.className}`}
                                 >
                                   {RULE_FLAG_STYLES.BLOCKED_ITC_SEC_17_5.label}
                                 </span>
                               ) : (
-                                <span className="text-slate-400">None</span>
+                                <span className="text-[#4B5563] dark:text-slate-400">
+                                  None
+                                </span>
                               )
                             ) : (
                               record.rule_result.rule_flags.map((flag) => {
@@ -510,7 +528,7 @@ export function IntakeTab({
                                 return (
                                   <span
                                     key={flag}
-                                    className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-medium ${flagStyle.className}`}
+                                    className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold ${flagStyle.className}`}
                                   >
                                     {flagStyle.label}
                                   </span>
@@ -521,14 +539,14 @@ export function IntakeTab({
                         </td>
                         <td className="px-4 py-3 whitespace-nowrap">
                           <span
-                            className={`inline-flex items-center rounded-md border px-2 py-0.5 font-mono text-[11px] font-medium ${imsStyle.className}`}
+                            className={`inline-flex items-center rounded-md border px-2 py-0.5 font-mono text-[11px] font-semibold ${imsStyle.className}`}
                           >
                             {imsStyle.label}
                           </span>
                         </td>
                         <td className="px-4 py-3 whitespace-nowrap">
                           <span
-                            className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${statusStyle.className}`}
+                            className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${statusStyle.className}`}
                           >
                             {statusStyle.label}
                           </span>
@@ -536,42 +554,53 @@ export function IntakeTab({
                       </tr>
 
                       {isExpanded && (
-                        <tr className="bg-slate-50/80">
-                          <td colSpan={8} className="px-5 py-3.5">
-                            <div className="grid gap-3 text-xs text-slate-700 md:grid-cols-3">
+                        <tr className="bg-[#F7F5F0] dark:bg-[#0B1219]">
+                          <td colSpan={8} className="px-5 py-4">
+                            <div className="animate-panel-enter grid gap-4 rounded-xl border border-[#DDD9CE] bg-white p-4 text-xs text-[#111827] dark:border-slate-800 dark:bg-[#101822] dark:text-slate-100 md:grid-cols-3">
                               <div>
-                                <p className="font-semibold text-slate-900">
+                                <p className="font-bold text-[#111827] dark:text-white">
                                   Invoice Tax Breakdown
                                 </p>
-                                <p className="mt-1 text-slate-600">
+                                <p className="mt-1 text-[#4B5563] dark:text-slate-300">
                                   {record.input.line_description} (HSN/SAC:{' '}
-                                  {record.input.hsn_sac_code})
+                                  <span className="font-mono">
+                                    {record.input.hsn_sac_code}
+                                  </span>
+                                  )
                                 </p>
-                                <p className="mt-1 font-mono text-[11px] text-slate-600">
-                                  Taxable: {formatINR(record.input.taxable_paise)}{' '}
-                                  · CGST: {formatINR(record.input.cgst_paise)} ·
+                                <p className="mt-1.5 font-mono text-[11px] text-[#4B5563] tabular-nums dark:text-slate-300">
+                                  Taxable:{' '}
+                                  {formatINR(record.input.taxable_paise)} ·
+                                  CGST: {formatINR(record.input.cgst_paise)} ·
                                   SGST: {formatINR(record.input.sgst_paise)} ·
                                   IGST: {formatINR(record.input.igst_paise)}
                                 </p>
                               </div>
                               <div>
-                                <p className="font-semibold text-slate-900">
+                                <p className="font-bold text-[#111827] dark:text-white">
                                   Agent 1 · Diagnoser (
-                                  {record.diagnoser.root_cause_group})
+                                  <span className="font-mono text-[#1E40AF] dark:text-sky-300">
+                                    {record.diagnoser.root_cause_group}
+                                  </span>
+                                  )
                                 </p>
-                                <p className="mt-1 text-slate-600">
+                                <p className="mt-1 leading-relaxed text-[#4B5563] dark:text-slate-300">
                                   {record.diagnoser.reasoning}
                                 </p>
                               </div>
                               <div>
-                                <p className="font-semibold text-slate-900">
-                                  Agent 2 · Auditor ({record.auditor.verdict})
+                                <p className="font-bold text-[#111827] dark:text-white">
+                                  Agent 2 · Auditor (
+                                  <span className="font-mono text-[#065F46] dark:text-emerald-300">
+                                    {record.auditor.verdict}
+                                  </span>
+                                  )
                                 </p>
-                                <p className="mt-1 text-slate-600">
+                                <p className="mt-1 leading-relaxed text-[#4B5563] dark:text-slate-300">
                                   {record.auditor.auditor_reason}
                                 </p>
                                 {record.ca_review_reason && (
-                                  <p className="mt-1 font-medium text-amber-800">
+                                  <p className="mt-1.5 rounded-md border border-[#FDE68A] bg-[#FFFBEB] px-2.5 py-1 font-medium text-[#92400E] dark:border-amber-800/80 dark:bg-amber-950/60 dark:text-amber-300">
                                     CA Escalation: {record.ca_review_reason}
                                   </p>
                                 )}

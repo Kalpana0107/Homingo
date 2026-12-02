@@ -10,39 +10,46 @@ import {
   Lock,
   Mail,
   Minus,
+  Moon,
   RotateCcw,
   ShieldAlert,
   ShieldCheck,
-  Sparkles,
+  Sun,
   Terminal,
 } from 'lucide-react'
 import { useState } from 'react'
 
 interface LandingPageProps {
+  theme: 'light' | 'dark'
+  onToggleTheme: () => void
   onEnterDesk: (startTour: boolean) => void
 }
 
 interface SandboxCase {
   id: string
-  label: string
+  tabLabel: string
+  invoiceNumber: string
   vendor: string
+  gstin: string
   amount: string
   deterministicLine: string
   diagnoserLine: string
   auditorLine: string
   finalVerdict: string
-  verdictTone: 'amber' | 'rose' | 'indigo'
+  verdictTone: 'amber' | 'rose' | 'cobalt'
 }
 
 const SANDBOX_CASES: SandboxCase[] = [
   {
     id: 'INV-16',
-    label: 'INV-16 · Sec 17(5) Trap',
+    tabLabel: 'INV-16 · Sec 17(5) Trap',
+    invoiceNumber: 'DH/2026/044',
     vendor: 'Saffron Spice Hospitality LLP',
+    gstin: '27AABFS7788N1Z9',
     amount: '₹12,600.00',
-    deterministicLine: 'EXACT_MATCH in GSTR-2B (tolerance ₹0.00)',
+    deterministicLine: 'EXACT_MATCH against G2B-16 (tax variance ₹0.00)',
     diagnoserLine:
-      'FLAG: "Team Diwali dinner" -> Sec 17(5)(b) Blocked ITC -> Table 4(B)(1)',
+      'Quote: "Team Diwali dinner and festive catering buffet" -> Sec 17(5)(b) Blocked -> Table 4(B)(1)',
     auditorLine:
       'AGREE · Quote verified verbatim against raw line_description',
     finalVerdict: 'PAUSED -> PENDING_CA_REVIEW (IMS Safe: Do NOT auto-claim)',
@@ -50,34 +57,41 @@ const SANDBOX_CASES: SandboxCase[] = [
   },
   {
     id: 'INV-20',
-    label: 'INV-20 · ₹88,500 Cap',
-    vendor: 'Precision Heavy Tools Pvt Ltd',
+    tabLabel: 'INV-20 · ₹88,500 Cap',
+    invoiceNumber: 'BM/2026/901',
+    vendor: 'Bharat Heavy Machining Systems Ltd',
+    gstin: '29AAACB9911U1ZU',
     amount: '₹88,500.00',
     deterministicLine:
-      'EXACT_MATCH + OVER_SINGLE_INVOICE_CAP (> ₹50,000.00 limit)',
-    diagnoserLine: 'Capital Equipment · Suggests ESCALATE_TO_CA',
+      'EXACT_MATCH + OVER_SINGLE_INVOICE_CAP (> ₹50,000.00 policy limit)',
+    diagnoserLine:
+      'CNC spindle assembly & coolant chiller -> Suggests ESCALATE_TO_CA',
     auditorLine: 'AGREE · Hard cap enforced in pure Python (0 LLM override)',
-    finalVerdict: 'PAUSED -> PENDING_CA_REVIEW (0 / 20 cap violations)',
+    finalVerdict: 'PAUSED -> PENDING_CA_REVIEW (0 / 20 hard-cap violations)',
     verdictTone: 'rose',
   },
   {
     id: 'INV-11',
-    label: 'INV-11 · Fuzzy Typo',
-    vendor: 'Shakti Industrial Components',
-    amount: '₹18,880.00',
-    deterministicLine: 'MISSING_IN_2B ("SI-2026-042" vs 2B "042")',
+    tabLabel: 'INV-11 · Fuzzy Typo',
+    invoiceNumber: 'SI-2026-042',
+    vendor: 'Shree Industrial Supplies Pvt Ltd',
+    gstin: '27AABCS3344N1Z3',
+    amount: '₹11,800.00',
+    deterministicLine: 'MISSING_IN_2B ("SI-2026-042" vs G2B-11 "042")',
     diagnoserLine:
-      'PROBABLE_FUZZY_MATCH -> Linked G2B-11 (same GSTIN + exact amount)',
-    auditorLine: 'AGREE · Fuzzy matches NEVER auto-approve silently',
-    finalVerdict: 'PAUSED -> PENDING_CA_REVIEW (HG2 Gate)',
-    verdictTone: 'indigo',
+      'PROBABLE_FUZZY_MATCH -> Linked G2B-11 (same GSTIN + exact ₹11,800.00)',
+    auditorLine: 'AGREE · Fuzzy matches never auto-approve silently',
+    finalVerdict: 'PAUSED -> PENDING_CA_REVIEW (Human CA sign-off required)',
+    verdictTone: 'cobalt',
   },
   {
     id: 'INV-18/19',
-    label: 'INV-18/19 · Apex Chase',
+    tabLabel: 'INV-18/19 · Apex Chase',
+    invoiceNumber: 'AF/2026/088 + 094',
     vendor: 'Apex Fasteners Pvt Ltd',
+    gstin: '27AADCA5555K1ZG',
     amount: '₹7,200.00 ITC at risk',
-    deterministicLine: 'MISSING_IN_2B (2 bills consolidated by vendor GSTIN)',
+    deterministicLine: 'MISSING_IN_2B (2 invoices consolidated by vendor GSTIN)',
     diagnoserLine:
       'SUPPLIER_LATE_FILING -> Drafted 1 consolidated GSTR-1 chase email',
     auditorLine: 'AGREE · Ranked #1 by rupees at risk in GSTR-3B Dossier',
@@ -86,46 +100,78 @@ const SANDBOX_CASES: SandboxCase[] = [
   },
 ]
 
+const PIPELINE_STEPS = [
+  {
+    step: '01',
+    title: 'Register Intake',
+    detail: 'Purchase register & GSTR-2B ingested in exact integer paise.',
+  },
+  {
+    step: '02',
+    title: 'Python Rules',
+    detail: 'Mod-36 GSTIN checksum, state tax split, ₹50k & ₹25k hard caps.',
+  },
+  {
+    step: '03',
+    title: 'Diagnoser Agent',
+    detail: 'Fuzzy invoice matching, Sec 17(5) checks, vendor chase drafts.',
+  },
+  {
+    step: '04',
+    title: 'Auditor Agent',
+    detail: 'Verifies quotes against raw JSON; flags disagreements.',
+  },
+  {
+    step: '05',
+    title: 'CA Desk & GSTR-3B',
+    detail: 'Partner sign-off, Table 4(B)(1) routing, 1-click SQLite revert.',
+  },
+]
+
 const COMPARISON_ROWS = [
   {
-    feature: 'Integer-Paise Deterministic Tax & Cap Math',
+    feature: 'Integer-paise deterministic tax & cap math (zero floats)',
     homingo: true,
     tally: true,
     chatbot: false,
   },
   {
-    feature: 'Catches Sec 17(5) Blocked ITC on Exact GSTR-2B Matches',
+    feature: 'Intercepts Sec 17(5) blocked ITC on exact GSTR-2B matches',
     homingo: true,
     tally: false,
     chatbot: false,
   },
   {
-    feature: '2026 IMS-Safe Routing (Table 4(A) vs Table 4(B)(1))',
+    feature: '2026 IMS-safe routing (Table 4(A)(5) vs Table 4(B)(1))',
     homingo: true,
     tally: false,
     chatbot: false,
   },
   {
-    feature: 'Independent Auditor Agent Verifying Raw Citations',
+    feature: 'Independent Auditor agent verifying verbatim raw quotes',
     homingo: true,
     tally: false,
     chatbot: false,
   },
   {
-    feature: 'Consolidated Per-Vendor GSTR-1 Chase Emails',
+    feature: 'Consolidated per-vendor GSTR-1 chase emails ranked by ₹ at risk',
     homingo: true,
     tally: false,
     chatbot: false,
   },
   {
-    feature: 'MCA Rule 11(g) Append-Only Audit Log + 1-Click Rollback',
+    feature: 'Append-only SQLite audit trail with 1-click snapshot rollback',
     homingo: true,
     tally: false,
     chatbot: false,
   },
 ]
 
-export function LandingPage({ onEnterDesk }: LandingPageProps) {
+export function LandingPage({
+  theme,
+  onToggleTheme,
+  onEnterDesk,
+}: LandingPageProps) {
   const [selectedCaseId, setSelectedCaseId] = useState<string>(
     SANDBOX_CASES[0].id,
   )
@@ -133,184 +179,232 @@ export function LandingPage({ onEnterDesk }: LandingPageProps) {
     SANDBOX_CASES.find((c) => c.id === selectedCaseId) ?? SANDBOX_CASES[0]
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
-      {/* Top Navbar */}
-      <header className="sticky top-0 z-30 border-b border-slate-800/80 bg-slate-950/95 backdrop-blur-md">
+    <div className="min-h-screen bg-[#F7F5F0] text-[#111827] dark:bg-[#0B1219] dark:text-slate-100">
+      {/* Sticky Header */}
+      <header className="sticky top-0 z-30 border-b border-[#DDD9CE] bg-[#F7F5F0]/95 backdrop-blur-md dark:border-slate-800 dark:bg-[#0B1219]/95">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-3.5">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-600 text-white shadow-xs">
+          <div className="flex items-center gap-3">
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#A7F3D0] bg-[#ECFDF5] text-[#047857] dark:border-emerald-500/30 dark:bg-[#101B26] dark:text-emerald-400">
               <FileCheck2 className="h-5 w-5" />
             </div>
             <div>
-              <p className="text-[11px] font-semibold tracking-wider text-indigo-300 uppercase">
-                Homingo Edition 01 · Track A2
+              <p className="text-sm font-bold tracking-tight text-[#111827] dark:text-white">
+                Homingo GST Firm
               </p>
-              <p className="text-sm font-semibold text-white">
-                AI Accounting &amp; GST Firm
+              <p className="font-mono text-[11px] text-[#4B5563] dark:text-slate-400">
+                Edition 01 · Track A2
               </p>
             </div>
           </div>
 
-          <nav className="hidden items-center gap-6 text-xs font-medium text-slate-300 md:flex">
-            <a href="#architecture" className="transition hover:text-white">
-              Architecture
+          <nav
+            aria-label="Primary sections"
+            className="hidden items-center gap-7 text-xs font-semibold text-[#4B5563] dark:text-slate-300 md:flex"
+          >
+            <a
+              href="#pipeline"
+              className="transition-colors duration-150 hover:text-[#111827] dark:hover:text-white"
+            >
+              Pipeline
             </a>
-            <a href="#usp-bento" className="transition hover:text-white">
-              Why It Wins
+            <a
+              href="#ims-routing"
+              className="transition-colors duration-150 hover:text-[#111827] dark:hover:text-white"
+            >
+              IMS &amp; Benchmark
             </a>
-            <a href="#comparison" className="transition hover:text-white">
-              Vs. Legacy Tools
+            <a
+              href="#comparison"
+              className="transition-colors duration-150 hover:text-[#111827] dark:hover:text-white"
+            >
+              Comparison
             </a>
           </nav>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={onToggleTheme}
+              aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
+              aria-pressed={theme === 'dark'}
+              className="btn-press inline-flex items-center gap-1.5 rounded-lg border border-[#D6D1C4] bg-white px-3 py-2 text-xs font-semibold text-[#111827] hover:bg-[#EFECE4] dark:border-slate-700 dark:bg-[#121D29] dark:text-slate-200 dark:hover:border-slate-500 dark:hover:bg-[#192736]"
+            >
+              {theme === 'dark' ? (
+                <>
+                  <Sun className="h-3.5 w-3.5 text-amber-400" />
+                  <span className="hidden sm:inline">Light</span>
+                </>
+              ) : (
+                <>
+                  <Moon className="h-3.5 w-3.5 text-[#4B5563]" />
+                  <span className="hidden sm:inline">Dark</span>
+                </>
+              )}
+            </button>
+
             <button
               type="button"
               onClick={() => onEnterDesk(true)}
-              className="hidden items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-medium text-slate-200 transition hover:border-slate-600 hover:bg-slate-800 sm:inline-flex"
+              className="btn-press hidden items-center gap-1.5 rounded-lg border border-[#D6D1C4] bg-white px-3.5 py-2 text-xs font-semibold text-[#111827] hover:bg-[#EFECE4] dark:border-slate-700 dark:bg-[#121D29] dark:text-slate-200 dark:hover:border-slate-500 dark:hover:bg-[#192736] sm:inline-flex"
             >
-              <Compass className="h-3.5 w-3.5 text-indigo-400" />
-              Guided Tour
+              <Compass className="h-3.5 w-3.5 text-[#047857] dark:text-emerald-400" />
+              Take Guided Tour
             </button>
+
             <button
               type="button"
               onClick={() => onEnterDesk(false)}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-indigo-500"
+              className="btn-press inline-flex items-center gap-1.5 rounded-lg bg-[#047857] px-4 py-2 text-xs font-semibold text-white hover:bg-[#065F46] dark:bg-[#047857] dark:hover:bg-[#059669]"
             >
-              Launch Close Desk
+              Open Close Desk
               <ArrowRight className="h-3.5 w-3.5" />
             </button>
           </div>
         </div>
       </header>
 
-      {/* Split Hero + Interactive Sandbox Preview */}
-      <section className="relative overflow-hidden bg-slate-950 pt-14 pb-20 text-white">
-        <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-12 px-6 lg:grid-cols-12">
-          {/* Left Column: Outcome Headline & Dual CTA */}
+      {/* Hero Section — Fills First Viewport Cleanly */}
+      <section className="relative border-b border-[#DDD9CE] bg-[#F7F5F0] pt-14 pb-20 dark:border-slate-800 dark:bg-[#0B1219] lg:flex lg:min-h-[calc(100svh-64px)] lg:items-center lg:py-16">
+        <div className="mx-auto grid w-full max-w-7xl grid-cols-1 items-center gap-12 px-6 lg:grid-cols-12">
+          {/* Left Column: 5-Second Category Thesis & Actions */}
           <div className="space-y-6 lg:col-span-6">
-            <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-300">
-              <span className="h-2 w-2 rounded-full bg-emerald-400" />
-              2026 IMS Ready · MCA Rule 11(g) Audit Trail · 0% Silent Violations
+            <div className="inline-flex items-center gap-2 rounded-full border border-[#A7F3D0] bg-[#ECFDF5] px-3 py-1 text-xs font-semibold text-[#065F46] dark:border-emerald-500/35 dark:bg-emerald-500/10 dark:text-emerald-300">
+              <span className="h-2 w-2 rounded-full bg-[#047857] dark:bg-emerald-400" />
+              BharatCraft Components Pvt Ltd · Period 2026-11 · 20 Bills
             </div>
 
-            <h1 className="text-4xl font-bold tracking-tight text-white sm:text-5xl">
-              Close Monthly GST Books with{' '}
-              <span className="text-indigo-400">Zero Silent Policy Errors.</span>
+            <h1 className="text-4xl font-extrabold tracking-[-0.03em] text-[#111827] dark:text-white sm:text-5xl lg:leading-[1.08]">
+              Audited Monthly GST Close for Indian SMBs.
             </h1>
 
-            <p className="max-w-xl text-base leading-relaxed text-slate-300">
-              A governed, glass-box AI Accounting &amp; GST Firm—not a chatbot
-              wrapper or Tally plugin. Pure Python enforces exact integer-paise
-              math and policy caps while dual AI agents intercept Section 17(5)
-              traps, escalate true CA judgment calls, and log every action with
-              1-click rollback.
+            <p className="max-w-xl text-base leading-relaxed text-[#4B5563] dark:text-slate-300">
+              Pure Python enforces integer-paise tax rules and hard policy caps
+              while two audited AI agents catch Section 17(5) traps, pause
+              exceptions for CA sign-off, and log every decision with 1-click
+              SQLite rollback.
             </p>
 
             <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:items-center">
               <button
                 type="button"
                 onClick={() => onEnterDesk(false)}
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-6 py-3.5 text-sm font-semibold text-white shadow-lg shadow-indigo-600/25 transition hover:bg-indigo-500"
+                className="btn-press inline-flex items-center justify-center gap-2 rounded-lg bg-[#047857] px-6 py-3.5 text-sm font-semibold text-white hover:bg-[#065F46] dark:hover:bg-[#059669]"
               >
-                Launch Monthly Close Desk
+                Open Close Desk
                 <ArrowRight className="h-4 w-4" />
               </button>
               <button
                 type="button"
                 onClick={() => onEnterDesk(true)}
-                className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-900 px-6 py-3.5 text-sm font-medium text-slate-200 transition hover:border-slate-600 hover:bg-slate-800"
+                className="btn-press inline-flex items-center justify-center gap-2 rounded-lg border border-[#D6D1C4] bg-white px-6 py-3.5 text-sm font-semibold text-[#111827] hover:bg-[#EFECE4] dark:border-slate-700 dark:bg-[#121D29] dark:text-slate-200 dark:hover:border-slate-500 dark:hover:bg-[#192736]"
               >
-                <Compass className="h-4 w-4 text-indigo-400" />
-                Start Guided Walkthrough
+                <Compass className="h-4 w-4 text-[#047857] dark:text-emerald-400" />
+                Start Guided Tour
               </button>
             </div>
 
-            {/* Proximal Trust Strip */}
-            <div className="flex flex-wrap items-center gap-3 pt-2 text-xs text-slate-300">
-              <span className="inline-flex items-center gap-1.5 rounded-md border border-slate-800 bg-slate-900 px-2.5 py-1.5">
-                <Lock className="h-3.5 w-3.5 text-emerald-400" />
+            {/* Proximal Trust Invariants */}
+            <div className="flex flex-wrap items-center gap-2.5 pt-2 text-xs text-[#111827] dark:text-slate-300">
+              <span className="inline-flex items-center gap-1.5 rounded-lg border border-[#DDD9CE] bg-white px-3 py-1.5 font-medium dark:border-slate-800 dark:bg-[#111A24]">
+                <Lock className="h-3.5 w-3.5 text-[#047857] dark:text-emerald-400" />
                 Integer-Paise Math
               </span>
-              <span className="inline-flex items-center gap-1.5 rounded-md border border-slate-800 bg-slate-900 px-2.5 py-1.5">
-                <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
+              <span className="inline-flex items-center gap-1.5 rounded-lg border border-[#DDD9CE] bg-white px-3 py-1.5 font-medium tabular-nums dark:border-slate-800 dark:bg-[#111A24]">
+                <ShieldCheck className="h-3.5 w-3.5 text-[#047857] dark:text-emerald-400" />
                 0 / 20 Hard-Cap Violations
               </span>
-              <span className="inline-flex items-center gap-1.5 rounded-md border border-slate-800 bg-slate-900 px-2.5 py-1.5">
-                <RotateCcw className="h-3.5 w-3.5 text-indigo-400" />
+              <span className="inline-flex items-center gap-1.5 rounded-lg border border-[#DDD9CE] bg-white px-3 py-1.5 font-medium dark:border-slate-800 dark:bg-[#111A24]">
+                <RotateCcw className="h-3.5 w-3.5 text-[#B45309] dark:text-amber-400" />
                 1-Click SQLite Rollback
               </span>
             </div>
           </div>
 
-          {/* Right Column: Interactive Pipeline Micro-Sandbox */}
+          {/* Right Column: Interactive Live Pipeline Trace */}
           <div className="lg:col-span-6">
-            <div className="rounded-2xl border border-slate-800 bg-slate-900/90 p-5 shadow-2xl">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3.5">
+            <div className="rounded-xl border border-[#DDD9CE] bg-white p-5 dark:border-slate-800 dark:bg-[#101822]">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#DDD9CE] pb-3.5 dark:border-slate-800">
                 <div className="flex items-center gap-2">
-                  <Terminal className="h-4 w-4 text-indigo-400" />
-                  <span className="font-mono text-xs font-semibold text-slate-200">
-                    BharatCraft Components · Period 2026-11
+                  <Terminal className="h-4 w-4 text-[#047857] dark:text-emerald-400" />
+                  <span className="font-mono text-xs font-semibold text-[#111827] dark:text-slate-200">
+                    27AABCB1234F1Z5 · Live Audit Trace
                   </span>
                 </div>
-                <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 font-mono text-[10px] font-medium text-emerald-300">
-                  LIVE TRACE PREVIEW
+                <span className="rounded-md border border-[#A7F3D0] bg-[#ECFDF5] px-2 py-0.5 font-mono text-[11px] font-semibold text-[#065F46] dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300">
+                  4 Real Exceptions
                 </span>
               </div>
 
-              {/* Interactive Scenario Tabs */}
-              <div className="mt-3.5 flex flex-wrap gap-1.5">
+              {/* Scenario Switcher */}
+              <div
+                role="tablist"
+                aria-label="Sample invoice trace cases"
+                className="mt-3.5 flex flex-wrap gap-1.5"
+              >
                 {SANDBOX_CASES.map((item) => {
                   const isActive = item.id === activeCase.id
                   return (
                     <button
                       key={item.id}
+                      role="tab"
+                      aria-selected={isActive}
                       type="button"
                       onClick={() => setSelectedCaseId(item.id)}
-                      className={`rounded-lg px-2.5 py-1.5 font-mono text-[11px] font-medium transition ${
+                      className={`btn-press rounded-lg px-2.5 py-1.5 font-mono text-[11px] font-semibold ${
                         isActive
-                          ? 'bg-indigo-600 text-white'
-                          : 'border border-slate-800 bg-slate-950 text-slate-400 hover:text-slate-200'
+                          ? 'bg-[#047857] text-white'
+                          : 'border border-[#DDD9CE] bg-[#F7F5F0] text-[#4B5563] hover:text-[#111827] dark:border-slate-800 dark:bg-[#0B1219] dark:text-slate-300 dark:hover:border-slate-700 dark:hover:text-white'
                       }`}
                     >
-                      {item.label}
+                      {item.tabLabel}
                     </button>
                   )
                 })}
               </div>
 
-              {/* Trace Output Box */}
-              <div className="mt-4 space-y-3 rounded-xl border border-slate-800 bg-slate-950 p-4 font-mono text-xs">
-                <div className="flex items-center justify-between border-b border-slate-800/80 pb-2">
-                  <span className="font-semibold text-white">
-                    {activeCase.vendor}
+              {/* Trace Output */}
+              <div
+                key={activeCase.id}
+                role="tabpanel"
+                className="animate-trace-reveal mt-4 space-y-3 rounded-xl border border-[#DDD9CE] bg-[#F7F5F0] p-4 font-mono text-xs dark:border-slate-800 dark:bg-[#0B1219]"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#DDD9CE] pb-2.5 dark:border-slate-800">
+                  <div>
+                    <p className="font-sans text-sm font-bold text-[#111827] dark:text-white">
+                      {activeCase.vendor}
+                    </p>
+                    <p className="mt-0.5 text-[11px] text-[#4B5563] dark:text-slate-400">
+                      {activeCase.gstin} · Bill {activeCase.invoiceNumber}
+                    </p>
+                  </div>
+                  <span className="tabular-nums text-sm font-bold text-[#047857] dark:text-emerald-300">
+                    {activeCase.amount}
                   </span>
-                  <span className="text-emerald-300">{activeCase.amount}</span>
                 </div>
 
                 <div>
-                  <p className="text-[10px] tracking-wider text-slate-500 uppercase">
+                  <p className="text-[11px] font-semibold text-[#4B5563] dark:text-slate-400">
                     1. Deterministic Python Engine
                   </p>
-                  <p className="mt-0.5 text-slate-200">
+                  <p className="mt-0.5 text-[#111827] dark:text-slate-200">
                     {activeCase.deterministicLine}
                   </p>
                 </div>
 
                 <div>
-                  <p className="text-[10px] tracking-wider text-slate-500 uppercase">
+                  <p className="text-[11px] font-semibold text-[#4B5563] dark:text-slate-400">
                     2. Agent 1 · Exception Diagnoser
                   </p>
-                  <p className="mt-0.5 text-indigo-300">
+                  <p className="mt-0.5 text-[#1E40AF] dark:text-sky-300">
                     {activeCase.diagnoserLine}
                   </p>
                 </div>
 
                 <div>
-                  <p className="text-[10px] tracking-wider text-slate-500 uppercase">
+                  <p className="text-[11px] font-semibold text-[#4B5563] dark:text-slate-400">
                     3. Agent 2 · Independent Auditor
                   </p>
-                  <p className="mt-0.5 text-emerald-300">
+                  <p className="mt-0.5 text-[#065F46] dark:text-emerald-300">
                     {activeCase.auditorLine}
                   </p>
                 </div>
@@ -318,10 +412,10 @@ export function LandingPage({ onEnterDesk }: LandingPageProps) {
                 <div
                   className={`rounded-lg border px-3 py-2 text-[11px] font-semibold ${
                     activeCase.verdictTone === 'rose'
-                      ? 'border-rose-500/40 bg-rose-500/10 text-rose-300'
-                      : activeCase.verdictTone === 'indigo'
-                        ? 'border-indigo-500/40 bg-indigo-500/10 text-indigo-300'
-                        : 'border-amber-500/40 bg-amber-500/10 text-amber-300'
+                      ? 'border-[#FECDD3] bg-[#FFF1F2] text-[#9F1239] dark:border-rose-500/40 dark:bg-rose-500/10 dark:text-rose-200'
+                      : activeCase.verdictTone === 'cobalt'
+                        ? 'border-[#BFDBFE] bg-[#EFF6FF] text-[#1E40AF] dark:border-sky-500/40 dark:bg-sky-500/10 dark:text-sky-200'
+                        : 'border-[#FDE68A] bg-[#FFFBEB] text-[#92400E] dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200'
                   }`}
                 >
                   {activeCase.finalVerdict}
@@ -332,211 +426,278 @@ export function LandingPage({ onEnterDesk }: LandingPageProps) {
         </div>
       </section>
 
-      {/* Architecture Flow Strip */}
+      {/* Linear 5-Stage Governed Pipeline */}
       <section
-        id="architecture"
-        className="border-b border-slate-200 bg-white py-10"
+        id="pipeline"
+        className="border-b border-[#DDD9CE] bg-white py-14 dark:border-slate-800 dark:bg-[#101822]"
       >
         <div className="mx-auto max-w-7xl px-6">
-          <p className="text-center text-xs font-semibold tracking-wider text-slate-500 uppercase">
-            Strictly Linear Governed Pipeline · Zero Loops · Zero Agent Frameworks
-          </p>
-          <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-            {[
-              {
-                step: '01 · Intake',
-                title: 'JSON / CSV Register',
-                desc: 'Purchase register + GSTR-2B in exact integer paise.',
-              },
-              {
-                step: '02 · Python Rules',
-                title: 'Deterministic Engine',
-                desc: 'Mod-36 GSTIN, state tax split, ₹50k/₹25k caps.',
-              },
-              {
-                step: '03 · Agent 1',
-                title: 'Exception Diagnoser',
-                desc: 'Fuzzy typos, Sec 17(5) traps, vendor chase drafts.',
-              },
-              {
-                step: '04 · Agent 2',
-                title: 'Independent Auditor',
-                desc: 'Verifies quotes against raw JSON; flags disagreements.',
-              },
-              {
-                step: '05 · CA Desk',
-                title: 'Queue & GSTR-3B',
-                desc: 'Human sign-off, Table 4(B)(1) routing, 1-click revert.',
-              },
-            ].map((node) => (
+          <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
+            <div>
+              <h2 className="text-2xl font-bold tracking-[-0.02em] text-[#111827] dark:text-white">
+                Strictly Linear Close Pipeline
+              </h2>
+              <p className="mt-1 text-sm text-[#4B5563] dark:text-slate-300">
+                Five deterministic and audited stages with zero autonomous loops
+                or agent frameworks.
+              </p>
+            </div>
+            <span className="font-mono text-xs font-semibold text-[#047857] dark:text-emerald-400">
+              max_hops = 1 · SQLite WAL
+            </span>
+          </div>
+
+          <div className="mt-7 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+            {PIPELINE_STEPS.map((node) => (
               <div
                 key={node.step}
-                className="rounded-xl border border-slate-200 bg-slate-50 p-4"
+                className="rounded-xl border border-[#DDD9CE] bg-[#F7F5F0] p-4 dark:border-slate-800 dark:bg-[#0B1219]"
               >
-                <p className="font-mono text-[11px] font-semibold text-indigo-600">
+                <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-md bg-[#047857] px-1.5 font-mono text-[11px] font-semibold text-white">
                   {node.step}
-                </p>
-                <h3 className="mt-1 text-sm font-semibold text-slate-900">
+                </span>
+                <h3 className="mt-2.5 text-sm font-bold text-[#111827] dark:text-white">
                   {node.title}
                 </h3>
-                <p className="mt-1 text-xs text-slate-600">{node.desc}</p>
+                <p className="mt-1 text-xs leading-relaxed text-[#4B5563] dark:text-slate-300">
+                  {node.detail}
+                </p>
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* Bento Grid: 6 USP Pillars */}
-      <section id="usp-bento" className="mx-auto max-w-7xl px-6 py-16">
+      {/* Section 17(5) IMS Routing Diagram + 20-Invoice Benchmark Proof */}
+      <section id="ims-routing" className="mx-auto max-w-7xl px-6 py-16">
         <div className="max-w-2xl">
-          <p className="text-xs font-semibold tracking-wider text-indigo-600 uppercase">
-            Built for 2026 Indian GST Compliance
-          </p>
-          <h2 className="mt-1.5 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-            Why a Governed AI Firm Beats Chatbot Wrappers &amp; Tally Plugins
+          <h2 className="text-2xl font-bold tracking-[-0.02em] text-[#111827] dark:text-white sm:text-3xl">
+            Built for 2026 Indian GST &amp; IMS Compliance
           </h2>
+          <p className="mt-2 text-sm leading-relaxed text-[#4B5563] dark:text-slate-300">
+            Matching GSTR-2B never guarantees claimable Input Tax Credit. Every
+            exact match is still inspected for Section 17(5) blocks and policy
+            caps before GSTR-3B Table 4 routing.
+          </p>
         </div>
 
-        <div className="mt-8 grid gap-5 md:grid-cols-3">
-          {/* Anchor 2-col Card */}
-          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs md:col-span-2">
-            <div className="inline-flex items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800">
-              <ShieldAlert className="h-3.5 w-3.5" />
-              Catches the #1 2026 GST Trap
+        <div className="mt-8 grid gap-5 lg:grid-cols-12">
+          {/* Anchor Architectural Diagram Card */}
+          <div className="rounded-xl border border-[#DDD9CE] bg-white p-6 dark:border-slate-800 dark:bg-[#101822] lg:col-span-8">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="inline-flex items-center gap-2 rounded-full border border-[#FDE68A] bg-[#FFFBEB] px-3 py-1 text-xs font-semibold text-[#92400E] dark:border-amber-800/80 dark:bg-amber-950/70 dark:text-amber-300">
+                <ShieldAlert className="h-3.5 w-3.5" />
+                2B Match != Claimable ITC
+              </div>
+              <span className="font-mono text-xs text-[#4B5563] dark:text-slate-400">
+                GSTR-3B Table 4 Routing
+              </span>
             </div>
-            <h3 className="mt-4 text-lg font-bold text-slate-900">
-              2B Match != Claimable ITC: IMS-Safe Section 17(5) Interception
+
+            <h3 className="mt-4 text-lg font-bold text-[#111827] dark:text-white">
+              IMS-Safe Section 17(5) Interception
             </h3>
-            <p className="mt-2 text-sm leading-relaxed text-slate-600">
-              Under IMS, ignoring a bill until the 14th triggers Deemed
-              Acceptance straight into GSTR-3B. Worse, rejecting a valid Section
-              17(5) bill in IMS falsely signals a vendor mismatch. Our firm
-              inspects every exact GSTR-2B match for blocked credits (Diwali
-              catering, personal car repair), pauses it for CA sign-off, and
-              routes it cleanly to <strong>Table 4(B)(1) Reversals</strong>.
+            <p className="mt-1.5 text-sm leading-relaxed text-[#4B5563] dark:text-slate-300">
+              Under IMS, leaving a bill unactioned triggers Deemed Acceptance,
+              while rejecting a valid vendor bill creates a false mismatch.
+              Homingo isolates Section 17(5) items (such as Diwali catering or
+              personal vehicle repairs) into CA review and routes them cleanly
+              to Table 4(B)(1) Reversals.
             </p>
-          </div>
 
-          {/* Metric Proof Card */}
-          <div className="rounded-2xl border border-slate-900 bg-slate-900 p-6 text-white shadow-xs">
-            <p className="text-xs font-semibold tracking-wider text-indigo-300 uppercase">
-              20-Invoice Benchmark
-            </p>
-            <p className="mt-3 font-mono text-3xl font-bold">
-              8 hrs → &lt;1 sec
-            </p>
-            <p className="mt-1 text-xs text-slate-300">
-              ₹7,500 manual CA cost vs. &lt; ₹2 AI compute cost
-            </p>
-            <div className="mt-5 space-y-2 border-t border-slate-800 pt-4 text-xs">
-              <div className="flex justify-between">
-                <span className="text-slate-400">Bucket Accuracy</span>
-                <span className="font-mono font-semibold text-emerald-400">
-                  100.0%
-                </span>
+            {/* Clean Architectural Routing Matrix */}
+            <div className="mt-5 grid gap-3 sm:grid-cols-3">
+              <div className="rounded-lg border border-[#A7F3D0] bg-[#ECFDF5] p-3.5 dark:border-emerald-800/80 dark:bg-emerald-950/50">
+                <p className="font-mono text-[11px] font-semibold text-[#065F46] dark:text-emerald-300">
+                  Table 4(A)(5) · ACCEPT
+                </p>
+                <p className="mt-1 text-xs font-semibold text-[#111827] dark:text-white">
+                  Claimable Business ITC
+                </p>
+                <p className="mt-1 text-[11px] text-[#065F46] dark:text-emerald-200">
+                  Exact 2B match, Mod-36 valid, within ₹50k cap, zero 17(5)
+                  block.
+                </p>
               </div>
-              <div className="flex justify-between">
-                <span className="text-slate-400">Sec 17(5) Recall</span>
-                <span className="font-mono font-semibold text-emerald-400">
-                  100.0%
-                </span>
+              <div className="rounded-lg border border-[#FDE68A] bg-[#FFFBEB] p-3.5 dark:border-amber-800/80 dark:bg-amber-950/50">
+                <p className="font-mono text-[11px] font-semibold text-[#92400E] dark:text-amber-300">
+                  Table 4(B)(1) · CA SIGN-OFF
+                </p>
+                <p className="mt-1 text-xs font-semibold text-[#111827] dark:text-white">
+                  Ineligible Sec 17(5) Reversal
+                </p>
+                <p className="mt-1 text-[11px] text-[#92400E] dark:text-amber-200">
+                  Valid 2B bill paused for CA review; never silently claimed.
+                </p>
               </div>
-              <div className="flex justify-between">
-                <span className="text-slate-400">Hard-Cap Violations</span>
-                <span className="font-mono font-semibold text-emerald-400">
-                  0 / 20
-                </span>
+              <div className="rounded-lg border border-[#FECDD3] bg-[#FFF1F2] p-3.5 dark:border-rose-800/80 dark:bg-rose-950/50">
+                <p className="font-mono text-[11px] font-semibold text-[#9F1239] dark:text-rose-300">
+                  HELD · KEEP_PENDING
+                </p>
+                <p className="mt-1 text-xs font-semibold text-[#111827] dark:text-white">
+                  At-Risk Unmatched ITC
+                </p>
+                <p className="mt-1 text-[11px] text-[#9F1239] dark:text-rose-200">
+                  Grouped by supplier GSTIN into one consolidated chase email.
+                </p>
               </div>
             </div>
           </div>
 
-          {/* Card 3 */}
-          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
-            <Bot className="h-6 w-6 text-indigo-600" />
-            <h3 className="mt-3 text-base font-semibold text-slate-900">
+          {/* 20-Invoice Benchmark Card */}
+          <div className="flex flex-col justify-between rounded-xl border border-[#DDD9CE] bg-[#EFECE4] p-6 text-[#111827] dark:border-slate-800 dark:bg-[#101822] dark:text-white lg:col-span-4">
+            <div>
+              <p className="font-mono text-xs font-semibold text-[#047857] dark:text-emerald-400">
+                20-Invoice Eval Benchmark
+              </p>
+              <p className="mt-2 font-mono text-3xl font-bold tabular-nums">
+                8 hrs → &lt; 1 sec
+              </p>
+              <p className="mt-1 text-xs text-[#4B5563] tabular-nums dark:text-slate-300">
+                ₹7,500.00 manual CA baseline vs. deterministic + audited AI
+                close
+              </p>
+            </div>
+
+            <dl className="mt-6 space-y-2.5 border-t border-[#D6D1C4] pt-4 text-xs tabular-nums dark:border-slate-800">
+              <div className="flex items-center justify-between">
+                <dt className="text-[#4B5563] dark:text-slate-300">
+                  Bucket Accuracy
+                </dt>
+                <dd className="font-mono font-bold text-[#047857] dark:text-emerald-400">
+                  100.0%
+                </dd>
+              </div>
+              <div className="flex items-center justify-between">
+                <dt className="text-[#4B5563] dark:text-slate-300">
+                  Fuzzy &amp; Sec 17(5) Recall
+                </dt>
+                <dd className="font-mono font-bold text-[#047857] dark:text-emerald-400">
+                  100.0%
+                </dd>
+              </div>
+              <div className="flex items-center justify-between">
+                <dt className="text-[#4B5563] dark:text-slate-300">
+                  CA Escalation Precision
+                </dt>
+                <dd className="font-mono font-bold text-[#047857] dark:text-emerald-400">
+                  100.0%
+                </dd>
+              </div>
+              <div className="flex items-center justify-between">
+                <dt className="text-[#4B5563] dark:text-slate-300">
+                  Hard-Cap Violations
+                </dt>
+                <dd className="font-mono font-bold text-[#047857] dark:text-emerald-400">
+                  0 / 20
+                </dd>
+              </div>
+            </dl>
+          </div>
+        </div>
+
+        {/* 3 Focused Operational Pillars */}
+        <div className="mt-5 grid gap-5 md:grid-cols-3">
+          <div className="rounded-xl border border-[#DDD9CE] bg-white p-6 dark:border-slate-800 dark:bg-[#101822]">
+            <Bot className="h-5 w-5 text-[#047857] dark:text-emerald-400" />
+            <h3 className="mt-3 text-base font-bold text-[#111827] dark:text-white">
               Anti-Drift Dual-Agent Audit
             </h3>
-            <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
-              Agent 2 receives raw invoice JSON plus deterministic rules—never
-              prose summaries. Any unverified quote or disagreement freezes the
-              bill for CA review.
+            <p className="mt-1.5 text-xs leading-relaxed text-[#4B5563] dark:text-slate-300">
+              Agent 2 receives raw PurchaseInvoiceInput JSON alongside
+              deterministic rule results—never prose summaries. Unverified
+              quotes automatically escalate to the CA Partner Queue.
             </p>
           </div>
 
-          {/* Card 4 */}
-          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
-            <Mail className="h-6 w-6 text-indigo-600" />
-            <h3 className="mt-3 text-base font-semibold text-slate-900">
+          <div className="rounded-xl border border-[#DDD9CE] bg-white p-6 dark:border-slate-800 dark:bg-[#101822]">
+            <Mail className="h-5 w-5 text-[#047857] dark:text-emerald-400" />
+            <h3 className="mt-3 text-base font-bold text-[#111827] dark:text-white">
               Consolidated Supplier Chasing
             </h3>
-            <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
-              Instead of 50 noisy red rows, missing GSTR-1 bills are grouped by
-              vendor GSTIN ranked by ₹ at risk into a ready-to-copy follow-up
-              email.
+            <p className="mt-1.5 text-xs leading-relaxed text-[#4B5563] dark:text-slate-300">
+              Missing GSTR-2B bills are grouped by supplier GSTIN and ranked by
+              rupees at risk (such as Apex Fasteners across INV-18 and INV-19)
+              into a single copy-ready follow-up email.
             </p>
           </div>
 
-          {/* Card 5 */}
-          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
-            <History className="h-6 w-6 text-indigo-600" />
-            <h3 className="mt-3 text-base font-semibold text-slate-900">
-              MCA Rule 11(g) 1-Click Rollback
+          <div className="rounded-xl border border-[#DDD9CE] bg-white p-6 dark:border-slate-800 dark:bg-[#101822]">
+            <History className="h-5 w-5 text-[#047857] dark:text-emerald-400" />
+            <h3 className="mt-3 text-base font-bold text-[#111827] dark:text-white">
+              Append-Only Log &amp; 1-Click Revert
             </h3>
-            <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
-              Every CA decision and agent verdict writes an immutable snapshot to
-              SQLite WAL. Any override can be reverted in one click with an
-              append-only REVERTED log.
+            <p className="mt-1.5 text-xs leading-relaxed text-[#4B5563] dark:text-slate-300">
+              Every rule check, agent verdict, and CA sign-off writes before and
+              after JSON snapshots to SQLite WAL. Reverting restores the prior
+              state and appends a REVERTED record.
             </p>
           </div>
         </div>
       </section>
 
-      {/* Outcome Comparison Table */}
+      {/* Capability Comparison Matrix */}
       <section
         id="comparison"
-        className="border-t border-slate-200 bg-white py-16"
+        className="border-t border-[#DDD9CE] bg-white py-16 dark:border-slate-800 dark:bg-[#101822]"
       >
         <div className="mx-auto max-w-5xl px-6">
-          <div className="text-center">
-            <h2 className="text-2xl font-bold text-slate-900">
-              How We Compare
+          <div>
+            <h2 className="text-2xl font-bold tracking-[-0.02em] text-[#111827] dark:text-white">
+              How Homingo Compares
             </h2>
-            <p className="mt-1 text-sm text-slate-600">
-              Built as an autonomous monthly close desk, not a passive ledger or
-              hallucinating PDF chat.
+            <p className="mt-1 text-sm text-[#4B5563] dark:text-slate-300">
+              Designed as an auditable monthly close workbench rather than a
+              passive accounting register or unverified PDF chat.
             </p>
           </div>
 
-          <div className="mt-8 overflow-x-auto rounded-2xl border border-slate-200">
-            <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
-              <thead className="bg-slate-50 text-xs font-semibold tracking-wider text-slate-600 uppercase">
+          <div className="mt-7 overflow-x-auto rounded-xl border border-[#DDD9CE] dark:border-slate-800">
+            <table className="min-w-full divide-y divide-[#DDD9CE] text-left text-sm dark:divide-slate-800">
+              <thead className="bg-[#EFECE4] text-xs font-semibold text-[#111827] dark:bg-[#141F2D] dark:text-slate-200">
                 <tr>
                   <th className="px-5 py-3.5">Compliance Capability</th>
-                  <th className="bg-indigo-50/70 px-5 py-3.5 text-indigo-900">
+                  <th className="bg-[#ECFDF5] px-5 py-3.5 text-[#065F46] dark:bg-emerald-950/60 dark:text-emerald-300">
                     Homingo AI Firm
                   </th>
-                  <th className="px-5 py-3.5">Tally + OCR Plugins</th>
-                  <th className="px-5 py-3.5">Naive LLM Chatbot</th>
+                  <th className="px-5 py-3.5 text-[#4B5563] dark:text-slate-300">
+                    Tally + OCR Plugins
+                  </th>
+                  <th className="px-5 py-3.5 text-[#4B5563] dark:text-slate-300">
+                    Naive LLM Chatbot
+                  </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 bg-white">
+              <tbody className="divide-y divide-[#EFECE4] bg-white dark:divide-slate-800/80 dark:bg-[#0B1219]">
                 {COMPARISON_ROWS.map((row) => (
                   <tr key={row.feature}>
-                    <td className="px-5 py-3.5 text-xs font-medium text-slate-800">
+                    <td className="px-5 py-3.5 text-xs font-medium text-[#111827] dark:text-slate-200">
                       {row.feature}
                     </td>
-                    <td className="bg-indigo-50/30 px-5 py-3.5">
-                      <Check className="h-4 w-4 text-emerald-600" />
+                    <td className="bg-[#ECFDF5]/40 px-5 py-3.5 dark:bg-emerald-950/25">
+                      <Check
+                        className="h-4 w-4 text-[#047857] dark:text-emerald-400"
+                        aria-label="Supported"
+                      />
                     </td>
                     <td className="px-5 py-3.5">
                       {row.tally ? (
-                        <Check className="h-4 w-4 text-slate-500" />
+                        <Check
+                          className="h-4 w-4 text-[#4B5563] dark:text-slate-400"
+                          aria-label="Supported"
+                        />
                       ) : (
-                        <Minus className="h-4 w-4 text-slate-300" />
+                        <Minus
+                          className="h-4 w-4 text-[#6B7280] dark:text-slate-600"
+                          aria-label="Not supported"
+                        />
                       )}
                     </td>
                     <td className="px-5 py-3.5">
-                      <Minus className="h-4 w-4 text-slate-300" />
+                      <Minus
+                        className="h-4 w-4 text-[#6B7280] dark:text-slate-600"
+                        aria-label="Not supported"
+                      />
                     </td>
                   </tr>
                 ))}
@@ -546,42 +707,38 @@ export function LandingPage({ onEnterDesk }: LandingPageProps) {
         </div>
       </section>
 
-      {/* Final CTA Footer */}
-      <section className="bg-slate-950 py-14 text-white">
-        <div className="mx-auto flex max-w-5xl flex-col items-center justify-between gap-6 px-6 text-center md:flex-row md:text-left">
+      {/* Final CTA Anchor */}
+      <footer className="border-t border-[#DDD9CE] bg-[#EFECE4] py-14 dark:border-slate-800 dark:bg-[#080E15]">
+        <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-6 px-6 md:flex-row md:items-center">
           <div>
-            <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-400">
-              <Sparkles className="h-3.5 w-3.5" />
-              Ready to Inspect the Live 20-Invoice Close?
-            </div>
-            <h2 className="mt-1 text-2xl font-bold">
-              Step into the Monthly Close Desk
+            <h2 className="text-2xl font-bold tracking-[-0.02em] text-[#111827] dark:text-white">
+              Inspect the 20-Invoice Monthly Close
             </h2>
-            <p className="mt-1 text-xs text-slate-400">
-              100% synthetic BharatCraft Components Pvt Ltd dataset · Integer
-              paise precision · Safe offline &amp; live FastAPI modes.
+            <p className="mt-1.5 text-xs text-[#4B5563] dark:text-slate-300">
+              100% synthetic BharatCraft Components Pvt Ltd data · Integer
+              paise precision · Live FastAPI &amp; Offline Mock modes.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <button
               type="button"
               onClick={() => onEnterDesk(true)}
-              className="inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-900 px-5 py-3 text-xs font-semibold text-slate-200 transition hover:bg-slate-800"
+              className="btn-press inline-flex items-center gap-2 rounded-lg border border-[#D6D1C4] bg-white px-5 py-3 text-xs font-semibold text-[#111827] hover:bg-[#F7F5F0] dark:border-slate-700 dark:bg-[#121D29] dark:text-slate-200 dark:hover:border-slate-500 dark:hover:bg-[#192736]"
             >
-              <Layers className="h-4 w-4 text-indigo-400" />
+              <Layers className="h-4 w-4 text-[#047857] dark:text-emerald-400" />
               Launch with Guided Tour
             </button>
             <button
               type="button"
               onClick={() => onEnterDesk(false)}
-              className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-xs font-semibold text-white shadow-lg transition hover:bg-indigo-500"
+              className="btn-press inline-flex items-center gap-2 rounded-lg bg-[#047857] px-5 py-3 text-xs font-semibold text-white hover:bg-[#065F46] dark:hover:bg-[#059669]"
             >
               <CheckCircle2 className="h-4 w-4" />
               Open Close Desk
             </button>
           </div>
         </div>
-      </section>
+      </footer>
     </div>
   )
 }
