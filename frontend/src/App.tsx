@@ -1,5 +1,6 @@
 import {
   AlertCircle,
+  ArrowLeft,
   ClipboardCheck,
   Compass,
   Database,
@@ -27,6 +28,7 @@ import { CAReviewTab } from './components/CAReviewTab'
 import { DossierTab } from './components/DossierTab'
 import { GuidedTour, type TourStep } from './components/GuidedTour'
 import { IntakeTab } from './components/IntakeTab'
+import { LandingPage } from './components/LandingPage'
 import {
   DEFAULT_POLICY,
   MOCK_CLOSE_DETAIL,
@@ -51,6 +53,7 @@ import {
 } from './utils/formatters'
 
 type ActiveTab = 'intake' | 'ca_queue' | 'dossier'
+type ViewMode = 'landing' | 'desk'
 
 const TOUR_STORAGE_KEY = 'homingo_gst_tour_seen_v1'
 
@@ -194,6 +197,7 @@ function summarizeMockCounts(
 }
 
 export function App() {
+  const [viewMode, setViewMode] = useState<ViewMode>('landing')
   const [useMock, setUseMock] = useState(false)
   const [activeTab, setActiveTab] = useState<ActiveTab>('intake')
   const [isTourOpen, setIsTourOpen] = useState<boolean>(() => {
@@ -216,9 +220,19 @@ export function App() {
   }, [])
 
   const handleStartTour = useCallback(() => {
+    setViewMode('desk')
     setTourStepIndex(0)
     setActiveTab('intake')
     setIsTourOpen(true)
+  }, [])
+
+  const handleEnterDesk = useCallback((startTour: boolean) => {
+    setViewMode('desk')
+    setActiveTab('intake')
+    if (startTour) {
+      setTourStepIndex(0)
+      setIsTourOpen(true)
+    }
   }, [])
   const [closeList, setCloseList] = useState<CloseListItem[]>([])
   const [closeDetail, setCloseDetail] = useState<CloseDetailResponse | null>(
@@ -561,6 +575,10 @@ export function App() {
   const totalInvoices = closeDetail?.summary.total_invoices ?? 0
   const auditCount = closeDetail?.audit_logs.length ?? 0
 
+  if (viewMode === 'landing') {
+    return <LandingPage onEnterDesk={handleEnterDesk} />
+  }
+
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 lg:flex">
       {/* Left Sidebar */}
@@ -570,18 +588,29 @@ export function App() {
             {/* Firm & Client Identity */}
             <div data-tour="sidebar-client-status" className="space-y-4">
               <div>
-                <div className="flex items-center gap-2.5">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-slate-900 text-white">
-                    <FileCheck2 className="h-5 w-5" />
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2.5">
+                    <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-slate-900 text-white">
+                      <FileCheck2 className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <p className="text-xs font-semibold tracking-wider text-slate-500 uppercase">
+                        Homingo GST Firm
+                      </p>
+                      <h1 className="text-sm font-semibold text-slate-900">
+                        Monthly Close Desk
+                      </h1>
+                    </div>
                   </div>
-                  <div>
-                    <p className="text-xs font-semibold tracking-wider text-slate-500 uppercase">
-                      Homingo GST Firm
-                    </p>
-                    <h1 className="text-sm font-semibold text-slate-900">
-                      Monthly Close Desk
-                    </h1>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setViewMode('landing')}
+                    className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
+                    title="Back to Landing Overview"
+                  >
+                    <ArrowLeft className="h-3 w-3" />
+                    Home
+                  </button>
                 </div>
 
                 <div className="mt-4 rounded-lg border border-slate-200 bg-slate-50 p-3.5">
