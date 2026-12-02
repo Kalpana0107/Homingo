@@ -1,6 +1,7 @@
 import {
   AlertCircle,
   ClipboardCheck,
+  Compass,
   Database,
   FileCheck2,
   FileText,
@@ -10,7 +11,7 @@ import {
   Wifi,
   WifiOff,
 } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import {
   ApiError,
   checkHealth,
@@ -24,6 +25,7 @@ import {
 } from './api/client'
 import { CAReviewTab } from './components/CAReviewTab'
 import { DossierTab } from './components/DossierTab'
+import { GuidedTour, type TourStep } from './components/GuidedTour'
 import { IntakeTab } from './components/IntakeTab'
 import {
   DEFAULT_POLICY,
@@ -49,6 +51,115 @@ import {
 } from './utils/formatters'
 
 type ActiveTab = 'intake' | 'ca_queue' | 'dossier'
+
+const TOUR_STORAGE_KEY = 'homingo_gst_tour_seen_v1'
+
+const TOUR_STEPS: TourStep[] = [
+  {
+    id: 'sidebar-client-status',
+    tab: 'intake',
+    selector: '[data-tour="sidebar-client-status"]',
+    badge: 'Sidebar · Client & Backend',
+    title: 'Client Desk & Live Backend Switch',
+    description:
+      'Monitors BharatCraft Components Pvt Ltd (27AABCB1234F1Z5) for period 2026-11 and lets you toggle between Live FastAPI (:8000) and Offline Mock Preview.',
+    highlights: [
+      'Shows live FastAPI health and whether MOCK_LLM or LIVE_LLM is active',
+      'All monetary amounts come from backend integer-paise math',
+    ],
+  },
+  {
+    id: 'sidebar-guardrails',
+    tab: 'intake',
+    selector: '[data-tour="sidebar-guardrails"]',
+    badge: 'Sidebar · Policy Caps',
+    title: 'Deterministic Policy Guardrails',
+    description:
+      'Pure Python enforces hard financial caps before AI agents ever run—never allowing an LLM to override statutory or policy limits.',
+    highlights: [
+      'Single Bill Cap: ₹50,000.00 (flags INV-20 automatically)',
+      'Unmatched ITC Cap: ₹25,000.00 & Rounding Tolerance: ₹1.00',
+    ],
+  },
+  {
+    id: 'intake-runner',
+    tab: 'intake',
+    selector: '[data-tour="intake-runner"]',
+    badge: 'Tab 1 · Intake Runner',
+    title: 'Run Monthly Close or Upload JSON',
+    description:
+      'Start a full 20-invoice reconciliation with one click, or upload custom Purchase Register & GSTR-2B JSON batches.',
+    highlights: [
+      'Runs GSTIN Mod-36 checksum, state tax-split & exact GSTR-2B rules',
+      'Chains Agent 1 (Diagnoser) -> Agent 2 (Auditor) -> Tie-Breaker',
+    ],
+  },
+  {
+    id: 'intake-kpis',
+    tab: 'intake',
+    selector: '[data-tour="intake-kpis"]',
+    badge: 'Tab 1 · KPIs & Ledger',
+    title: 'Live KPIs & Reconciliation Ledger',
+    description:
+      'Track straight-through auto-approvals, paused CA exceptions, at-risk ITC, and exact AI token cost at a glance, then inspect each row below.',
+    highlights: [
+      'Search & filter by match bucket or status in the ledger table',
+      'Inline Agent 1 & Agent 2 reasoning visible for every invoice',
+    ],
+  },
+  {
+    id: 'ca-queue-panel',
+    tab: 'ca_queue',
+    selector: '[data-tour="ca-queue-panel"]',
+    badge: 'Tab 2 · CA Partner Queue',
+    title: 'Disagreement & Sec 17(5) Exception Queue',
+    description:
+      'Every fuzzy match, cap breach, Auditor disagreement, or Section 17(5) blocked-ITC trap (even on exact 2B matches!) pauses here for CA Partner sign-off.',
+    highlights: [
+      'Side-by-side Diagnoser vs Auditor quote verification',
+      'Approve, Reject, or Override IMS action with mandatory audit note',
+    ],
+  },
+  {
+    id: 'dossier-summary',
+    tab: 'dossier',
+    selector: '[data-tour="dossier-summary"]',
+    badge: 'Tab 3 · GSTR-3B Dossier',
+    title: 'GSTR-3B Table 4 ITC Summary',
+    description:
+      'Separates Table 4(A)(5) Eligible ITC from Table 4(B)(1) Section 17(5) Blocked Reversals and At-Risk ITC alongside AI cost vs traditional CA baseline.',
+    highlights: [
+      'IMS-safe routing keeps valid blocked bills out of claimable credit',
+      'Zero client-side tax math—values update straight from SQLite',
+    ],
+  },
+  {
+    id: 'dossier-chase',
+    tab: 'dossier',
+    selector: '[data-tour="dossier-chase"]',
+    badge: 'Tab 3 · Supplier Recovery',
+    title: 'Grouped Supplier Chase Emails',
+    description:
+      'Missing and mismatched invoices are consolidated per supplier GSTIN, ranked by rupees at risk, with a 1-click Copy Email button.',
+    highlights: [
+      'Groups multiple missing bills (e.g., Apex Fasteners) into one follow-up',
+      'Eliminates row-by-row manual vendor chasing',
+    ],
+  },
+  {
+    id: 'dossier-audit',
+    tab: 'dossier',
+    selector: '[data-tour="dossier-audit"]',
+    badge: 'Tab 3 · Audit & Eval',
+    title: 'Immutable Audit Log (1-Click Rollback) & Benchmark',
+    description:
+      'Every rule check, agent verdict, and CA decision is logged append-only with before/after snapshots—and any CA action can be reverted in 1 click.',
+    highlights: [
+      'Reverting restores the prior invoice state and appends a REVERTED log',
+      'Scroll down to inspect the 20-invoice Honesty Gate Eval Benchmark',
+    ],
+  },
+]
 
 interface InvoiceSnapshot {
   final_status: FinalInvoiceStatus
@@ -85,7 +196,30 @@ function summarizeMockCounts(
 export function App() {
   const [useMock, setUseMock] = useState(false)
   const [activeTab, setActiveTab] = useState<ActiveTab>('intake')
+  const [isTourOpen, setIsTourOpen] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem(TOUR_STORAGE_KEY) !== '1'
+    } catch {
+      return true
+    }
+  })
+  const [tourStepIndex, setTourStepIndex] = useState(0)
   const [health, setHealth] = useState<HealthResponse | null>(null)
+
+  const handleCloseTour = useCallback(() => {
+    setIsTourOpen(false)
+    try {
+      window.localStorage.setItem(TOUR_STORAGE_KEY, '1')
+    } catch {
+      // Ignore storage failures in restricted contexts
+    }
+  }, [])
+
+  const handleStartTour = useCallback(() => {
+    setTourStepIndex(0)
+    setActiveTab('intake')
+    setIsTourOpen(true)
+  }, [])
   const [closeList, setCloseList] = useState<CloseListItem[]>([])
   const [closeDetail, setCloseDetail] = useState<CloseDetailResponse | null>(
     null,
@@ -434,87 +568,89 @@ export function App() {
         <div className="flex h-full flex-col justify-between p-5">
           <div className="space-y-6">
             {/* Firm & Client Identity */}
-            <div>
-              <div className="flex items-center gap-2.5">
-                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-slate-900 text-white">
-                  <FileCheck2 className="h-5 w-5" />
+            <div data-tour="sidebar-client-status" className="space-y-4">
+              <div>
+                <div className="flex items-center gap-2.5">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-slate-900 text-white">
+                    <FileCheck2 className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <p className="text-xs font-semibold tracking-wider text-slate-500 uppercase">
+                      Homingo GST Firm
+                    </p>
+                    <h1 className="text-sm font-semibold text-slate-900">
+                      Monthly Close Desk
+                    </h1>
+                  </div>
                 </div>
-                <div>
-                  <p className="text-xs font-semibold tracking-wider text-slate-500 uppercase">
-                    Homingo GST Firm
+
+                <div className="mt-4 rounded-lg border border-slate-200 bg-slate-50 p-3.5">
+                  <p className="text-xs font-semibold text-slate-900">
+                    {activePolicy.client_name}
                   </p>
-                  <h1 className="text-sm font-semibold text-slate-900">
-                    Monthly Close Desk
-                  </h1>
+                  <p className="mt-0.5 font-mono text-xs text-slate-600">
+                    {activePolicy.client_gstin}
+                  </p>
+                  <div className="mt-2 flex items-center justify-between border-t border-slate-200 pt-2 text-[11px] text-slate-500">
+                    <span>Filing Period</span>
+                    <span className="font-mono font-medium text-slate-800">
+                      {activePolicy.filing_period}
+                    </span>
+                  </div>
                 </div>
               </div>
 
-              <div className="mt-4 rounded-lg border border-slate-200 bg-slate-50 p-3.5">
-                <p className="text-xs font-semibold text-slate-900">
-                  {activePolicy.client_name}
-                </p>
-                <p className="mt-0.5 font-mono text-xs text-slate-600">
-                  {activePolicy.client_gstin}
-                </p>
-                <div className="mt-2 flex items-center justify-between border-t border-slate-200 pt-2 text-[11px] text-slate-500">
-                  <span>Filing Period</span>
-                  <span className="font-mono font-medium text-slate-800">
-                    {activePolicy.filing_period}
+              {/* Backend Connection Status Pill & Toggle */}
+              <div>
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-semibold tracking-wider text-slate-500 uppercase">
+                    Backend Status
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setUseMock((prev) => !prev)}
+                    className="text-xs font-medium text-indigo-600 hover:text-indigo-700"
+                  >
+                    {useMock ? 'Use Live :8000' : 'Offline Mock Preview'}
+                  </button>
+                </div>
+
+                <div className="mt-2 flex items-center justify-between rounded-lg border border-slate-200 bg-white px-3 py-2.5">
+                  {useMock ? (
+                    <span className="inline-flex items-center gap-2 text-xs font-medium text-amber-800">
+                      <span className="h-2 w-2 rounded-full bg-amber-500" />
+                      <Database className="h-3.5 w-3.5 text-amber-600" />
+                      Offline Mock Preview
+                    </span>
+                  ) : health?.ok ? (
+                    <span className="inline-flex items-center gap-2 text-xs font-medium text-emerald-700">
+                      <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                      <Wifi className="h-3.5 w-3.5 text-emerald-600" />
+                      Backend Connected
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-2 text-xs font-medium text-rose-700">
+                      <span className="h-2 w-2 rounded-full bg-rose-500" />
+                      <WifiOff className="h-3.5 w-3.5 text-rose-600" />
+                      Backend Unreachable
+                    </span>
+                  )}
+
+                  <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] text-slate-600">
+                    {useMock
+                      ? 'MOCK'
+                      : health?.mock_llm
+                        ? 'MOCK_LLM'
+                        : health?.ok
+                          ? 'LIVE_LLM'
+                          : ':8000'}
                   </span>
                 </div>
-              </div>
-            </div>
-
-            {/* Backend Connection Status Pill & Toggle */}
-            <div>
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-semibold tracking-wider text-slate-500 uppercase">
-                  Backend Status
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setUseMock((prev) => !prev)}
-                  className="text-xs font-medium text-indigo-600 hover:text-indigo-700"
-                >
-                  {useMock ? 'Use Live :8000' : 'Offline Mock Preview'}
-                </button>
-              </div>
-
-              <div className="mt-2 flex items-center justify-between rounded-lg border border-slate-200 bg-white px-3 py-2.5">
-                {useMock ? (
-                  <span className="inline-flex items-center gap-2 text-xs font-medium text-amber-800">
-                    <span className="h-2 w-2 rounded-full bg-amber-500" />
-                    <Database className="h-3.5 w-3.5 text-amber-600" />
-                    Offline Mock Preview
-                  </span>
-                ) : health?.ok ? (
-                  <span className="inline-flex items-center gap-2 text-xs font-medium text-emerald-700">
-                    <span className="h-2 w-2 rounded-full bg-emerald-500" />
-                    <Wifi className="h-3.5 w-3.5 text-emerald-600" />
-                    Backend Connected
-                  </span>
-                ) : (
-                  <span className="inline-flex items-center gap-2 text-xs font-medium text-rose-700">
-                    <span className="h-2 w-2 rounded-full bg-rose-500" />
-                    <WifiOff className="h-3.5 w-3.5 text-rose-600" />
-                    Backend Unreachable
-                  </span>
-                )}
-
-                <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] text-slate-600">
-                  {useMock
-                    ? 'MOCK'
-                    : health?.mock_llm
-                      ? 'MOCK_LLM'
-                      : health?.ok
-                        ? 'LIVE_LLM'
-                        : ':8000'}
-                </span>
               </div>
             </div>
 
             {/* Policy Caps Summary */}
-            <div>
+            <div data-tour="sidebar-guardrails">
               <div className="flex items-center gap-1.5 text-[11px] font-semibold tracking-wider text-slate-500 uppercase">
                 <ShieldAlert className="h-3.5 w-3.5" />
                 <span>Policy Guardrails</span>
@@ -594,9 +730,19 @@ export function App() {
             </div>
           </div>
 
-          <p className="mt-6 border-t border-slate-200 pt-3 text-[11px] text-slate-400">
-            100% synthetic SMB data · Integer paise precision
-          </p>
+          <div className="mt-6 space-y-3 border-t border-slate-200 pt-3">
+            <button
+              type="button"
+              onClick={handleStartTour}
+              className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs font-medium text-indigo-700 transition hover:bg-indigo-100"
+            >
+              <Compass className="h-3.5 w-3.5" />
+              Interactive Product Guide
+            </button>
+            <p className="text-[11px] text-slate-400">
+              100% synthetic SMB data · Integer paise precision
+            </p>
+          </div>
         </div>
       </aside>
 
@@ -726,6 +872,14 @@ export function App() {
           )}
         </main>
       </div>
+      <GuidedTour
+        steps={TOUR_STEPS}
+        isOpen={isTourOpen}
+        stepIndex={tourStepIndex}
+        onStepChange={setTourStepIndex}
+        onTabChange={setActiveTab}
+        onClose={handleCloseTour}
+      />
     </div>
   )
 }

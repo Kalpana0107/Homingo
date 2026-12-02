@@ -158,7 +158,10 @@ export function IntakeTab({
   return (
     <div className="space-y-6">
       {/* Intake Control Card */}
-      <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+      <section
+        data-tour="intake-runner"
+        className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs"
+      >
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <h2 className="text-base font-semibold text-slate-900">
@@ -287,7 +290,10 @@ export function IntakeTab({
       </section>
 
       {/* 4 KPI Cards */}
-      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <section
+        data-tour="intake-kpis"
+        className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
+      >
         <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
           <div className="flex items-center justify-between text-xs font-medium text-slate-500">
             <span>Total Invoices</span>
@@ -353,7 +359,10 @@ export function IntakeTab({
       </section>
 
       {/* Filterable Invoice Table */}
-      <section className="rounded-xl border border-slate-200 bg-white shadow-xs">
+      <section
+        data-tour="intake-ledger"
+        className="rounded-xl border border-slate-200 bg-white shadow-xs"
+      >
         <div className="flex flex-col gap-3 border-b border-slate-200 px-5 py-4 md:flex-row md:items-center md:justify-between">
           <div>
             <h3 className="text-sm font-semibold text-slate-900">

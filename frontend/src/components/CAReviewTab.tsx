@@ -451,7 +451,10 @@ export function CAReviewTab({
   return (
     <div className="space-y-5">
       {/* Header Bar */}
-      <section className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-5 shadow-xs sm:flex-row sm:items-center sm:justify-between">
+      <section
+        data-tour="ca-queue-panel"
+        className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-5 shadow-xs sm:flex-row sm:items-center sm:justify-between"
+      >
         <div>
           <h2 className="text-base font-semibold text-slate-900">
             CA Partner Exception Review Queue

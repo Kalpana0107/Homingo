@@ -90,7 +90,7 @@ export function DossierTab({
       )}
 
       {/* GSTR-3B Table 4 Summary */}
-      <section className="space-y-3">
+      <section data-tour="dossier-summary" className="space-y-3">
         <div>
           <h2 className="text-base font-semibold text-slate-900">
             GSTR-3B Table 4 ITC Dossier
@@ -161,7 +161,10 @@ export function DossierTab({
       </section>
 
       {/* Grouped Supplier Chase Emails */}
-      <section className="rounded-xl border border-slate-200 bg-white shadow-xs">
+      <section
+        data-tour="dossier-chase"
+        className="rounded-xl border border-slate-200 bg-white shadow-xs"
+      >
         <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
           <div className="flex items-center gap-2">
             <Mail className="h-4 w-4 text-indigo-600" />
@@ -255,7 +258,10 @@ export function DossierTab({
       </section>
 
       {/* Immutable Audit Log + 1-Click Rollback */}
-      <section className="rounded-xl border border-slate-200 bg-white shadow-xs">
+      <section
+        data-tour="dossier-audit"
+        className="rounded-xl border border-slate-200 bg-white shadow-xs"
+      >
         <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
           <div className="flex items-center gap-2">
             <History className="h-4 w-4 text-slate-700" />
@@ -358,7 +364,10 @@ export function DossierTab({
       </section>
 
       {/* Eval Benchmark Panel */}
-      <section className="rounded-xl border border-slate-200 bg-white shadow-xs">
+      <section
+        data-tour="dossier-eval"
+        className="rounded-xl border border-slate-200 bg-white shadow-xs"
+      >
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-5 py-4">
           <div className="flex items-center gap-2">
             <BarChart3 className="h-4 w-4 text-emerald-600" />
