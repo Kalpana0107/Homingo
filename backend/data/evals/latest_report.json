@@ -1,5 +1,5 @@
 {
-  "generated_at_utc": "2026-12-01T19:35:20Z",
+  "generated_at_utc": "2026-12-02T07:51:28Z",
   "mock_llm": true,
   "total_invoices": 20,
   "bucket_accuracy_pct": 100.0,
@@ -9,7 +9,7 @@
   "ca_escalation_precision_pct": 100.0,
   "hard_cap_violations": 0,
   "supplier_grouping_passed": true,
-  "total_runtime_s": 0.007,
+  "total_runtime_s": 0.085,
   "total_tokens": 14800,
   "total_cost_paise": 0,
   "manual_baseline_hours": 8.0,
