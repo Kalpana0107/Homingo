@@ -249,3 +249,76 @@ export interface HealthResponse {
   mock_llm: boolean
 }
 
+export type RiskBand = 'LOW' | 'MEDIUM' | 'HIGH'
+
+export type BillPhotoStatus = 'AUTO_OK' | 'NEEDS_CA_REVIEW'
+
+export type SimClaimMode = 'all' | 'safe_only' | 'custom'
+
+export type SimVerdict = 'SAFE' | 'CAUTION' | 'DANGER'
+
+export interface SupplierRisk {
+  gstin: string
+  name: string
+  phone: string
+  risk_score: number
+  band: RiskBand
+  factors: string[]
+  missing_bill_count: number
+  missing_bill_value_paise: number
+}
+
+export interface BillReadResult {
+  invoice_number: string
+  supplier_gstin: string
+  supplier_name: string
+  invoice_date: string
+  taxable_paise: number
+  cgst_paise: number
+  sgst_paise: number
+  igst_paise: number
+  total_paise: number
+  confidence: number
+  gstin_ok: boolean
+  arithmetic_ok: boolean
+  auditor_agreed: boolean
+  status: BillPhotoStatus
+  notes: string
+}
+
+export interface WhatsAppReminder {
+  gstin: string
+  supplier_name: string
+  phone: string
+  message: string
+  wa_link: string
+  missing_invoice_numbers: string[]
+  missing_total_paise: number
+}
+
+export interface RiskSimulationRequest {
+  claim_mode: SimClaimMode
+  invoice_ids?: string[] | null
+  interest_rate_pct?: number
+  days_assumed?: number
+  notice_threshold_pct?: number
+  notice_threshold_paise?: number
+}
+
+export interface RiskSimulation {
+  claim_mode: SimClaimMode
+  itc_total_paise: number
+  itc_safe_paise: number
+  itc_risky_paise: number
+  est_interest_paise: number
+  tax_saved_now_paise: number
+  legal_risk_paise: number
+  net_benefit_paise: number
+  notice_trigger: boolean
+  trigger_reason: string
+  verdict: SimVerdict
+  disclaimer: string
+  per_invoice_ids: string[]
+}
+
+

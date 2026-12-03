@@ -2,6 +2,7 @@ import {
   AlertCircle,
   Award,
   BarChart3,
+  Calculator,
   Check,
   CheckCircle2,
   Copy,
@@ -14,7 +15,14 @@ import {
   Sparkles,
 } from 'lucide-react'
 import { useState } from 'react'
-import type { CloseDetailResponse, EvalReport } from '../types/api'
+import type {
+  CloseDetailResponse,
+  EvalReport,
+  RiskSimulation,
+  RiskSimulationRequest,
+  SimClaimMode,
+  SimVerdict,
+} from '../types/api'
 import {
   formatDurationMs,
   formatINR,
@@ -24,23 +32,38 @@ import {
 interface DossierTabProps {
   closeDetail: CloseDetailResponse | null
   evalReport: EvalReport | null
+  riskSimulation: RiskSimulation | null
   isMutating: boolean
   error: string | null
   onRevertAuditLog: (logId: string) => Promise<void>
+  onRunRiskSimulation: (payload: RiskSimulationRequest) => Promise<void>
+}
+
+const VERDICT_CHIP_STYLES: Record<SimVerdict, string> = {
+  SAFE: 'border-[#A7F3D0] bg-[#ECFDF5] text-[#065F46] dark:border-emerald-800/80 dark:bg-emerald-950/70 dark:text-emerald-300',
+  CAUTION:
+    'border-[#FDE68A] bg-[#FFFBEB] text-[#92400E] dark:border-amber-800/80 dark:bg-amber-950/70 dark:text-amber-300',
+  DANGER:
+    'border-[#FECDD3] bg-[#FFF1F2] text-[#9F1239] dark:border-rose-800/80 dark:bg-rose-950/70 dark:text-rose-300',
 }
 
 export function DossierTab({
   closeDetail,
   evalReport,
+  riskSimulation,
   isMutating,
   error,
   onRevertAuditLog,
+  onRunRiskSimulation,
 }: DossierTabProps) {
   const [copiedSupplierGstin, setCopiedSupplierGstin] = useState<string | null>(
     null,
   )
   const [revertingLogId, setRevertingLogId] = useState<string | null>(null)
   const [localError, setLocalError] = useState<string | null>(null)
+  const [claimMode, setClaimMode] = useState<SimClaimMode>('all')
+  const [selectedCustomIds, setSelectedCustomIds] = useState<string[]>([])
+  const [isSimulating, setIsSimulating] = useState(false)
 
   async function handleCopyEmail(supplierGstin: string, body: string) {
     try {
@@ -76,6 +99,49 @@ export function DossierTab({
   )
   const auditLogs = closeDetail?.audit_logs ?? []
   const displayError = localError ?? error
+  const latestSimLog = [...auditLogs]
+    .reverse()
+    .find((entry) => entry.action === 'RISK_SIMULATED' && entry.previous_snapshot_json !== null)
+
+  function toggleCustomInvoice(invoiceId: string) {
+    setSelectedCustomIds((prev) =>
+      prev.includes(invoiceId)
+        ? prev.filter((id) => id !== invoiceId)
+        : [...prev, invoiceId],
+    )
+  }
+
+  async function handleSimulateClick() {
+    if (!closeDetail) return
+    setLocalError(null)
+    setIsSimulating(true)
+    try {
+      await onRunRiskSimulation({
+        claim_mode: claimMode,
+        invoice_ids: claimMode === 'custom' ? selectedCustomIds : null,
+      })
+    } catch (err) {
+      setLocalError(
+        err instanceof Error ? err.message : 'Failed to run risk simulation.',
+      )
+    } finally {
+      setIsSimulating(false)
+    }
+  }
+
+  const maxBarPaise = riskSimulation
+    ? Math.max(
+        1,
+        riskSimulation.tax_saved_now_paise,
+        riskSimulation.legal_risk_paise,
+      )
+    : 1
+  const savedBarPct = riskSimulation
+    ? Math.round((riskSimulation.tax_saved_now_paise / maxBarPaise) * 100)
+    : 0
+  const riskBarPct = riskSimulation
+    ? Math.round((riskSimulation.legal_risk_paise / maxBarPaise) * 100)
+    : 0
 
   return (
     <div className="space-y-6">
@@ -159,6 +225,208 @@ export function DossierTab({
                 : '₹7,500.00 (8h)'}
             </p>
           </div>
+        </div>
+      </section>
+
+      {/* Tax Risk Simulator */}
+      <section className="rounded-xl border border-[#DDD9CE] bg-white dark:border-slate-800 dark:bg-[#101822]">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#DDD9CE] px-5 py-4 dark:border-slate-800">
+          <div className="flex items-center gap-2.5">
+            <Calculator className="h-4 w-4 text-[#047857] dark:text-emerald-400" />
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="text-sm font-bold text-[#111827] dark:text-white">
+                  GSTR-3B Tax Risk Simulator
+                </h3>
+                <span className="rounded-full border border-[#FDE68A] bg-[#FFFBEB] px-2.5 py-0.5 text-[11px] font-semibold text-[#92400E] dark:border-amber-800/80 dark:bg-amber-950/70 dark:text-amber-300">
+                  Estimate only — CA verification required
+                </span>
+              </div>
+              <p className="text-xs text-[#4B5563] dark:text-slate-300">
+                Compare immediate cash-tax saved vs. DRC-01C / ASMT-10 legal &amp;
+                interest exposure using backend integer-paise math.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {(['all', 'safe_only', 'custom'] as SimClaimMode[]).map((mode) => (
+              <button
+                key={mode}
+                type="button"
+                disabled={isMutating || isSimulating}
+                onClick={() => setClaimMode(mode)}
+                className={`btn-press rounded-lg border px-3 py-1.5 text-xs font-semibold ${
+                  claimMode === mode
+                    ? 'border-[#047857] bg-[#047857] text-white'
+                    : 'border-[#D6D1C4] bg-white text-[#111827] hover:bg-[#EFECE4] dark:border-slate-700 dark:bg-[#141F2D] dark:text-slate-200 dark:hover:bg-[#1C2A3B]'
+                }`}
+              >
+                {mode === 'all'
+                  ? 'Claim All'
+                  : mode === 'safe_only'
+                    ? 'Safe Only'
+                    : 'Custom'}
+              </button>
+            ))}
+
+            <button
+              type="button"
+              disabled={!closeDetail || isMutating || isSimulating}
+              onClick={() => void handleSimulateClick()}
+              className="btn-press inline-flex items-center gap-1.5 rounded-lg bg-[#1D4ED8] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#1E40AF] disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {isSimulating && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+              Run Simulation
+            </button>
+
+            {latestSimLog && (
+              <button
+                type="button"
+                disabled={isMutating || isSimulating}
+                onClick={() => void handleRevertClick(latestSimLog.log_id)}
+                className="btn-press inline-flex items-center gap-1.5 rounded-lg border border-[#D6D1C4] bg-white px-3 py-1.5 text-xs font-semibold text-[#111827] hover:bg-[#EFECE4] disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-[#141F2D] dark:text-slate-200 dark:hover:bg-[#1C2A3B]"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                Undo / Revert
+              </button>
+            )}
+          </div>
+        </div>
+
+        <div className="space-y-4 p-5">
+          {claimMode === 'custom' && closeDetail && (
+            <div className="rounded-xl border border-[#DDD9CE] bg-[#F7F5F0] p-3.5 dark:border-slate-800 dark:bg-[#0B1219]">
+              <p className="mb-2 text-xs font-semibold text-[#111827] dark:text-white">
+                Select invoices to include in custom simulation (
+                {selectedCustomIds.length} selected):
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {closeDetail.invoices.map((rec) => {
+                  const invId = rec.input.invoice_id
+                  const checked = selectedCustomIds.includes(invId)
+                  return (
+                    <label
+                      key={invId}
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-[#D6D1C4] bg-white px-2.5 py-1 text-xs font-mono text-[#111827] dark:border-slate-700 dark:bg-[#101822] dark:text-slate-200"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() => toggleCustomInvoice(invId)}
+                      />
+                      <span>{invId}</span>
+                    </label>
+                  )
+                })}
+              </div>
+            </div>
+          )}
+
+          {!riskSimulation ? (
+            <p className="text-sm text-[#4B5563] dark:text-slate-300">
+              Select a claim mode above and click <strong>Run Simulation</strong>{' '}
+              to compare Tax Saved Now vs. Legal Risk.
+            </p>
+          ) : (
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span
+                    className={`inline-flex items-center rounded-full border px-3 py-0.5 font-mono text-xs font-bold ${VERDICT_CHIP_STYLES[riskSimulation.verdict]}`}
+                  >
+                    VERDICT: {riskSimulation.verdict}
+                  </span>
+                  <span className="font-mono text-xs text-[#4B5563] dark:text-slate-300">
+                    Mode: {riskSimulation.claim_mode} ·{' '}
+                    {riskSimulation.per_invoice_ids.length} invoices
+                  </span>
+                </div>
+                <span className="font-mono text-xs font-bold text-[#111827] tabular-nums dark:text-white">
+                  Net Benefit: {formatINR(riskSimulation.net_benefit_paise)}
+                </span>
+              </div>
+
+              {/* Tax Saved Now vs Legal Risk Comparison Bar */}
+              <div className="space-y-2.5 rounded-xl border border-[#DDD9CE] bg-[#F7F5F0] p-4 dark:border-slate-800 dark:bg-[#0B1219]">
+                <div>
+                  <div className="mb-1 flex items-center justify-between text-xs font-semibold">
+                    <span className="text-[#065F46] dark:text-emerald-300">
+                      Tax Saved Now
+                    </span>
+                    <span className="font-mono tabular-nums text-[#047857] dark:text-emerald-400">
+                      {formatINR(riskSimulation.tax_saved_now_paise)}
+                    </span>
+                  </div>
+                  <div className="h-3 w-full overflow-hidden rounded-full bg-[#EFECE4] dark:bg-slate-800">
+                    <div
+                      className="h-full rounded-full bg-[#047857] transition-all duration-300"
+                      style={{ width: `${savedBarPct}%` }}
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <div className="mb-1 flex items-center justify-between text-xs font-semibold">
+                    <span className="text-[#9F1239] dark:text-rose-300">
+                      Legal Risk (Reversal + Interest + Notice Exposure)
+                    </span>
+                    <span className="font-mono tabular-nums text-[#BE123C] dark:text-rose-400">
+                      {formatINR(riskSimulation.legal_risk_paise)}
+                    </span>
+                  </div>
+                  <div className="h-3 w-full overflow-hidden rounded-full bg-[#EFECE4] dark:bg-slate-800">
+                    <div
+                      className="h-full rounded-full bg-[#BE123C] transition-all duration-300"
+                      style={{ width: `${riskBarPct}%` }}
+                    />
+                  </div>
+                </div>
+
+                <div className="grid gap-2 pt-2 text-xs sm:grid-cols-4">
+                  <div>
+                    <span className="text-[#4B5563] dark:text-slate-400">
+                      Safe ITC
+                    </span>
+                    <p className="font-mono font-semibold text-[#111827] tabular-nums dark:text-white">
+                      {formatINR(riskSimulation.itc_safe_paise)}
+                    </p>
+                  </div>
+                  <div>
+                    <span className="text-[#4B5563] dark:text-slate-400">
+                      Risky / Blocked ITC
+                    </span>
+                    <p className="font-mono font-semibold text-[#9F1239] tabular-nums dark:text-rose-300">
+                      {formatINR(riskSimulation.itc_risky_paise)}
+                    </p>
+                  </div>
+                  <div>
+                    <span className="text-[#4B5563] dark:text-slate-400">
+                      Est. Interest
+                    </span>
+                    <p className="font-mono font-semibold text-[#92400E] tabular-nums dark:text-amber-300">
+                      {formatINR(riskSimulation.est_interest_paise)}
+                    </p>
+                  </div>
+                  <div>
+                    <span className="text-[#4B5563] dark:text-slate-400">
+                      Notice Trigger
+                    </span>
+                    <p className="font-mono font-semibold text-[#111827] dark:text-white">
+                      {riskSimulation.notice_trigger ? 'TRIGGERED' : 'CLEAR'}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <p className="text-xs text-[#4B5563] dark:text-slate-300">
+                {riskSimulation.trigger_reason} —{' '}
+                <span className="font-semibold text-[#92400E] dark:text-amber-300">
+                  {riskSimulation.disclaimer}
+                </span>
+              </p>
+            </div>
+          )}
         </div>
       </section>
 
