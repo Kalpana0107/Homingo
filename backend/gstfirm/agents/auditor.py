@@ -4,9 +4,10 @@ from __future__ import annotations
 from typing import Any
 
 from backend.gstfirm.agents.diagnoser import _is_sec_17_5
-from backend.gstfirm.agents.llm_client import CallMeta, call_structured
+from backend.gstfirm.agents.llm_client import CallMeta, call_structured, call_structured_with_image
 from backend.gstfirm.contracts import (
     AuditorOutput,
+    BillReadRawOutput,
     DeterministicRuleResult,
     DiagnoserOutput,
     GSTR2BEntryInput,
@@ -115,6 +116,66 @@ def audit_invoice(
         verified_ims_action="ESCALATE_TO_CA",
         quote_verified=False,
         auditor_reason=f"Agent 2 fallback triggered: {meta.error or 'schema validation failed'}",
+    )
+    return fallback, meta, True
+
+
+BILL_PHOTO_AUDITOR_SYSTEM_PROMPT = (
+    "You are Agent 2 (Independent Auditor) verifying a single GST supplier bill image "
+    "against the extracted BillReadRawOutput JSON. "
+    "Verify that invoice_number, supplier_gstin, supplier_name, invoice_date, and "
+    "printed paise figures match the image, and check if image blur or ambiguity warrants "
+    "human CA review. Set verdict='AGREE' and quote_verified=true only when clearly legible "
+    "and faithfully extracted; otherwise set verdict='ESCALATE_TO_CA' or 'DISAGREE' and quote_verified=false."
+)
+
+
+def audit_bill_photo(
+    image_bytes: bytes,
+    mime_type: str,
+    extracted: BillReadRawOutput,
+) -> tuple[AuditorOutput, CallMeta, bool]:
+    """Run independent Agent 2 vision verification against extracted BillReadRawOutput."""
+    text_prompt = (
+        "Verify the extracted BillReadRawOutput JSON against the attached supplier bill image:\n"
+        f"{extracted.model_dump_json()}"
+    )
+
+    def _mock_photo_auditor(meta_payload: dict[str, Any]) -> AuditorOutput:
+        is_blurry = bool(meta_payload.get("is_blurry"))
+        if is_blurry or extracted.confidence < 0.8:
+            return AuditorOutput(
+                invoice_id=extracted.invoice_number or "BILL_PHOTO",
+                verdict="ESCALATE_TO_CA",
+                verified_ims_action="ESCALATE_TO_CA",
+                quote_verified=False,
+                auditor_reason="Low extraction confidence (<0.80) or blurry bill photo; escalating to CA.",
+            )
+        return AuditorOutput(
+            invoice_id=extracted.invoice_number or "BILL_PHOTO",
+            verdict="AGREE",
+            verified_ims_action="KEEP_PENDING",
+            quote_verified=True,
+            auditor_reason="Verified printed invoice number, GSTIN, and amounts against bill photo.",
+        )
+
+    output, meta = call_structured_with_image(
+        schema_cls=AuditorOutput,
+        system_prompt=BILL_PHOTO_AUDITOR_SYSTEM_PROMPT,
+        text_prompt=text_prompt,
+        image_bytes=image_bytes,
+        mime_type=mime_type,
+        mock_handler=_mock_photo_auditor,
+    )
+    if output is not None:
+        return output, meta, False
+
+    fallback = AuditorOutput(
+        invoice_id=extracted.invoice_number or "BILL_PHOTO",
+        verdict="ESCALATE_TO_CA",
+        verified_ims_action="ESCALATE_TO_CA",
+        quote_verified=False,
+        auditor_reason=f"Agent 2 bill-photo fallback triggered: {meta.error or 'verification failed'}",
     )
     return fallback, meta, True
 

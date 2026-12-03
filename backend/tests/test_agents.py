@@ -4,11 +4,14 @@ from __future__ import annotations
 import pytest
 
 from backend.gstfirm.agents.auditor import audit_invoice
+from backend.gstfirm.agents.bill_reader import read_and_audit_bill
 from backend.gstfirm.agents.diagnoser import diagnose_invoice
-from backend.gstfirm.agents.llm_client import CallMeta, _gemini_safe_schema
+from backend.gstfirm.agents.llm_client import CallMeta, _gemini_safe_schema, call_structured_with_image
 from backend.gstfirm.agents.pipeline import run_agent_pipeline
+from backend.gstfirm.agents.whatsapp_drafter import draft_whatsapp
 from backend.gstfirm.contracts import (
     AuditorOutput,
+    BillReadRawOutput,
     DeterministicRuleResult,
     DiagnoserOutput,
     GSTR2BEntryInput,
@@ -263,9 +266,65 @@ def test_auditor_catches_missed_sec_17_5() -> None:
 
 
 def test_gemini_safe_schema_strips_additional_properties() -> None:
-    for cls in (DiagnoserOutput, AuditorOutput):
+    for cls in (DiagnoserOutput, AuditorOutput, BillReadRawOutput):
         safe = _gemini_safe_schema(cls)
         assert "additionalProperties" not in safe
         assert "properties" in safe
+
+
+def test_call_structured_with_image_mock_mode() -> None:
+    def _mock(meta: dict) -> BillReadRawOutput:
+        return BillReadRawOutput(
+            invoice_number="PH/01",
+            supplier_gstin="27AAACK4321M1ZJ",
+            supplier_name="Kalyani Precision Metals Pvt Ltd",
+            invoice_date="2026-11-24",
+            taxable_paise=100_000,
+            cgst_paise=9_000,
+            sgst_paise=9_000,
+            igst_paise=0,
+            total_paise=118_000,
+            confidence=0.6 if meta["is_blurry"] else 0.95,
+            notes="Test bill",
+        )
+
+    out, meta = call_structured_with_image(
+        schema_cls=BillReadRawOutput,
+        system_prompt="Extract",
+        text_prompt="Read",
+        image_bytes=b"blurry-sample",
+        mime_type="image/jpeg",
+        mock_handler=_mock,
+    )
+    assert out is not None
+    assert out.confidence == 0.6
+    assert meta.cost_paise == 0
+
+
+def test_read_and_audit_bill_clean_and_blurry() -> None:
+    clean_raw, clean_agreed, _ = read_and_audit_bill(b"clean-jpeg-bytes", "image/jpeg")
+    assert clean_raw.confidence >= 0.8
+    assert clean_agreed is True
+    assert isinstance(clean_raw.total_paise, int)
+
+    blurry_raw, blurry_agreed, reason = read_and_audit_bill(b"blurry-png-bytes", "image/png")
+    assert blurry_raw.confidence < 0.8
+    assert blurry_agreed is False
+    assert "Low" in reason or "blurry" in reason.lower()
+
+
+def test_draft_whatsapp_formats_rupees_and_high_risk_urgency() -> None:
+    bills = [
+        {"invoice_number": "AF/2026/088", "total_paise": 2_950_000},
+        {"invoice_number": "AF/2026/094", "total_paise": 1_770_000},
+    ]
+    high_msg = draft_whatsapp("Apex Fasteners Pvt Ltd", bills, "HIGH")
+    low_msg = draft_whatsapp("Kalyani Precision Metals Pvt Ltd", bills, "LOW")
+
+    assert "AF/2026/088" in high_msg
+    assert "AF/2026/094" in high_msg
+    assert "₹47,200.00" in high_msg
+    assert "URGENT" in high_msg
+    assert "URGENT" not in low_msg
 
 
