@@ -14,6 +14,10 @@ Unlike static Tally plugins or black-box LLM wrappers:
 - **Deterministic Rules First (Zero AI for Math/GSTIN):** All 15-character GSTIN format + Mod-36 checksums, intra/inter-state CGST/SGST vs. IGST splits, integer-paise arithmetic, exact GSTR-2B matching (`100` paise rounding tolerance), single-invoice cap (`₹50,000`), and org-wide unmatched ITC cap (`₹25,000`) execute in pure Python using integer `*_paise` math.
 - **2-Agent Linear Review (`Diagnoser -> Auditor -> Python Tie-Breaker`):** Strictly linear structured-output pipeline (`ConfigDict(extra="forbid")`, `max_retries = 2`, safe fallback to `PENDING_CA_REVIEW`) that detects fuzzy invoice/date typos, classifies Section 17(5) blocked ITC traps, and drafts consolidated per-supplier chase emails without ever auto-approving risky records.
 - **Immutable Audit Log & 1-Click Rollback:** Every automated and human CA decision is persisted in SQLite WAL (`DB_LOCK`) with `previous_snapshot_json` and `new_snapshot_json`, enabling append-only `REVERTED` rollback with zero deleted history.
+- **6-Month Vendor Risk Score:** Deterministic `0–100` (`LOW` / `MEDIUM` / `HIGH`) supplier risk scoring in pure Python from late filings, mismatch rates, missing bills, and GSTIN issues (`GET /api/closes/{close_id}/suppliers`) with a **"Why?"** factor popover in the CA Queue.
+- **Single-Bill Photo Reader:** Multimodal Gemini Vision extraction (`POST /api/closes/{close_id}/bills/photo`) into flat `BillReadRawOutput` + deterministic GSTIN/arithmetic validators + independent Auditor gate (`AUTO_OK` vs. `NEEDS_CA_REVIEW` escalation, revertable via audit log).
+- **One-Click WhatsApp Supplier Reminder:** Generates concise, risk-calibrated `₹` follow-up drafts (`GET /api/closes/{close_id}/suppliers/{gstin}/whatsapp`) and opens a human-triggered `wa.me` deep link (plus **Copy Message** fallback) without external auto-sending.
+- **GSTR-3B Tax Risk Simulator:** Integer-paise cash-flow vs. DRC-01C/ASMT-10 legal & interest risk simulator (`POST /api/closes/{close_id}/risk-simulation`) across `all` / `safe_only` / `custom` modes with `SAFE` / `CAUTION` / `DANGER` verdicts, mandatory CA estimate disclaimer, and 1-click audit rollback.
 
 ---
 
@@ -70,7 +74,7 @@ Open `http://localhost:5173` in your browser.
 
 ## 4. Benchmark Results (`backend/data/evals/latest_report.json`)
 
-Copied verbatim from `backend/data/evals/latest_report.json` (`generated_at_utc`: `2026-12-01T19:35:20Z`, `mock_llm`: `true`):
+Copied verbatim from `backend/data/evals/latest_report.json` (`generated_at_utc`: `2026-12-03T07:05:38Z`, `mock_llm`: `true`):
 
 | Metric | Value |
 |---|---|
@@ -83,7 +87,7 @@ Copied verbatim from `backend/data/evals/latest_report.json` (`generated_at_utc`
 | `ca_escalation_precision_pct` | `100.0%` |
 | `hard_cap_violations` | `0` |
 | `supplier_grouping_passed` | `true` |
-| `total_runtime_s` | `0.007` |
+| `total_runtime_s` | `0.087` |
 | `total_tokens` | `14800` |
 | `total_cost_paise` | `0` |
 | `manual_baseline_hours` | `8.0` |
@@ -112,5 +116,5 @@ python scripts/check_repo.py --role p1
 ## 6. Limitations & Synthetic Data Disclosure
 
 - **100% Synthetic Data (Zero Real PII):** All client, vendor, GSTIN, and invoice records (`BharatCraft Components Pvt Ltd`, `27AABCB1234F1Z5`, `INV-01`–`INV-20`) are synthetic and compliant with Homingo Edition 01 privacy constraints.
-- **Hackathon Scope Boundaries:** No live GSTN portal submission, no Tally/Zoho/bank feed integration, no PDF/image OCR, and no user authentication/multi-tenancy.
+- **Hackathon Scope Boundaries:** No live GSTN portal submission, no Tally/Zoho/bank feed integration, no Tesseract/local OCR or multi-page PDF pipelines (single JPEG/PNG bill photo extraction uses Gemini Vision flat structured output), and no user authentication/multi-tenancy.
 - **Eval Mode Note:** The committed `latest_report.json` reflects `mock_llm: true` offline evaluation; live Gemini evaluation requires `GEMINI_API_KEY` and `MOCK_LLM=false`.
