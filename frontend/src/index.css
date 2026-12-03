@@ -97,6 +97,47 @@
   transform: scale(0.975);
 }
 
+/* Querencia-inspired SVG theme morph (sun <-> crescent moon) */
+.q-theme-cut {
+  transition: transform 320ms var(--ease-out-expo);
+  transform-origin: center;
+}
+
+.q-theme-rays {
+  transition: opacity 220ms var(--ease-out-expo), transform 320ms var(--ease-out-expo);
+  transform-origin: center;
+}
+
+.q-theme-disc {
+  transition: transform 320ms var(--ease-out-expo);
+  transform-origin: center;
+}
+
+html.dark .q-theme-cut {
+  transform: translate(-7px, 7px);
+}
+
+html.dark .q-theme-rays {
+  opacity: 0;
+  transform: scale(0.65) rotate(35deg);
+}
+
+html.dark .q-theme-disc {
+  transform: scale(1.12);
+}
+
+/* Interactive workflow signal dash animation */
+@keyframes workflowDash {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+
+.workflow-edge-active {
+  stroke-dasharray: 6 6;
+  animation: workflowDash 1.1s linear infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -110,5 +151,13 @@
   }
   .btn-press:active:not(:disabled) {
     transform: none !important;
+  }
+  .q-theme-cut,
+  .q-theme-rays,
+  .q-theme-disc {
+    transition-duration: 0.01ms !important;
+  }
+  .workflow-edge-active {
+    animation: none !important;
   }
 }
