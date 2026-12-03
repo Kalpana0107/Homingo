@@ -5,7 +5,7 @@ import pytest
 
 from backend.gstfirm.agents.auditor import audit_invoice
 from backend.gstfirm.agents.diagnoser import diagnose_invoice
-from backend.gstfirm.agents.llm_client import CallMeta
+from backend.gstfirm.agents.llm_client import CallMeta, _gemini_safe_schema
 from backend.gstfirm.agents.pipeline import run_agent_pipeline
 from backend.gstfirm.contracts import (
     AuditorOutput,
@@ -260,4 +260,12 @@ def test_auditor_catches_missed_sec_17_5() -> None:
     assert not fallback
     assert aud.verdict == "DISAGREE"
     assert aud.verified_ims_action == "ESCALATE_TO_CA"
+
+
+def test_gemini_safe_schema_strips_additional_properties() -> None:
+    for cls in (DiagnoserOutput, AuditorOutput):
+        safe = _gemini_safe_schema(cls)
+        assert "additionalProperties" not in safe
+        assert "properties" in safe
+
 

@@ -210,6 +210,90 @@ class EvalReport(BaseModel):
     manual_baseline_hours: float
     manual_baseline_cost_paise: int
     per_invoice_results: list[dict] = []
+
+
+RiskBand = Literal["LOW", "MEDIUM", "HIGH"]
+BillPhotoStatus = Literal["AUTO_OK", "NEEDS_CA_REVIEW"]
+SimClaimMode = Literal["all", "safe_only", "custom"]
+SimVerdict = Literal["SAFE", "CAUTION", "DANGER"]
+
+class SupplierRisk(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    gstin: str
+    name: str
+    phone: str
+    risk_score: int
+    band: RiskBand
+    factors: list[str] = Field(default_factory=list)
+    missing_bill_count: int
+    missing_bill_value_paise: int
+
+class BillReadRawOutput(BaseModel):  # FLAT model for Agent 1 Vision Structured Output
+    model_config = ConfigDict(extra="forbid")
+    invoice_number: str
+    supplier_gstin: str
+    supplier_name: str
+    invoice_date: str
+    taxable_paise: int
+    cgst_paise: int
+    sgst_paise: int
+    igst_paise: int
+    total_paise: int
+    confidence: float
+    notes: str
+
+class BillReadResult(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    invoice_number: str
+    supplier_gstin: str
+    supplier_name: str
+    invoice_date: str
+    taxable_paise: int
+    cgst_paise: int
+    sgst_paise: int
+    igst_paise: int
+    total_paise: int
+    confidence: float
+    gstin_ok: bool
+    arithmetic_ok: bool
+    auditor_agreed: bool
+    status: BillPhotoStatus
+    notes: str
+
+class WhatsAppReminder(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    gstin: str
+    supplier_name: str
+    phone: str
+    message: str
+    wa_link: str
+    missing_invoice_numbers: list[str] = Field(default_factory=list)
+    missing_total_paise: int
+
+class RiskSimulationRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    claim_mode: SimClaimMode = "all"
+    invoice_ids: list[str] | None = None
+    interest_rate_pct: int = 18
+    days_assumed: int = 30
+    notice_threshold_pct: int = 10
+    notice_threshold_paise: int = 2_500_000
+
+class RiskSimulation(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    claim_mode: SimClaimMode
+    itc_total_paise: int
+    itc_safe_paise: int
+    itc_risky_paise: int
+    est_interest_paise: int
+    tax_saved_now_paise: int
+    legal_risk_paise: int
+    net_benefit_paise: int
+    notice_trigger: bool
+    trigger_reason: str
+    verdict: SimVerdict
+    disclaimer: str
+    per_invoice_ids: list[str] = Field(default_factory=list)
 ```
 
 ### 1.2 Deterministic Rules & Summary Engine: `backend/gstfirm/rules/` (TEAM-1)
@@ -268,6 +352,10 @@ Base path is `/api`. CORS MUST allow `http://localhost:5173` and `http://127.0.0
 | `POST` | `/api/closes/{close_id}/review/{invoice_id}` | `CAReviewRequest` (§2.3) | `CloseDetailResponse` (§2.2) |
 | `POST` | `/api/closes/{close_id}/revert/{log_id}` | — | `CloseDetailResponse` (§2.2) |
 | `GET` | `/api/evals/latest` | — | `EvalReport` (§2.4) or `404` |
+| `GET` | `/api/closes/{close_id}/suppliers` | — | `list[SupplierRisk]` |
+| `POST` | `/api/closes/{close_id}/bills/photo` | multipart `file: UploadFile` | `BillReadResult` |
+| `GET` | `/api/closes/{close_id}/suppliers/{gstin}/whatsapp` | — | `WhatsAppReminder` |
+| `POST` | `/api/closes/{close_id}/risk-simulation` | `RiskSimulationRequest` | `RiskSimulation` |
 
 ### 2.1 `CloseCreateRequest`
 
