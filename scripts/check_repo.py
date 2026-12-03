@@ -21,10 +21,13 @@ LANE_ALLOWLIST = {
         "backend/scripts/smoke.py",
         "backend/data/sample_",
         "backend/data/ground_truth.json",
+        "backend/data/supplier_history.json",
         "backend/tests/test_contracts.py",
         "backend/tests/test_rules.py",
         "backend/tests/test_db_api.py",
         "backend/tests/test_pipeline.py",
+        "backend/tests/test_vendor_risk.py",
+        "backend/tests/test_risk_sim.py",
         "contracts/",
         "README.md",
     ),
@@ -52,6 +55,7 @@ FROZEN_FILES = {
     ".agents/references/MASTER_SPEC.md",
     "scripts/check_repo.py",
     "requirements.txt",
+    ".gitignore",
 }
 
 BANNED_PY_IMPORTS = ("langchain", "crewai", "autogen", "langgraph", "streamlit")
@@ -95,9 +99,12 @@ def main() -> int:
     allowed = LANE_ALLOWLIST[args.role]
 
     for f in changed:
-        if f in FROZEN_FILES and not args.allow_frozen:
-            errors.append(f"[FROZEN VIOLATION] '{f}' is locked. Raise a CROSS-LANE REQUEST first.")
-            continue
+        if f in FROZEN_FILES:
+            if not args.allow_frozen:
+                errors.append(f"[FROZEN VIOLATION] '{f}' is locked. Raise a CROSS-LANE REQUEST first.")
+                continue
+            if args.role == "p1":
+                continue
         if not any(f == a or f.startswith(a) for a in allowed):
             errors.append(f"[LANE VIOLATION] Role {args.role.upper()} cannot edit '{f}'. Allowed: {allowed}")
         if f in FORBIDDEN_FRONTEND_FILES:

@@ -279,3 +279,100 @@ class EvalReport(BaseModel):
     manual_baseline_cost_paise: int
     per_invoice_results: list[dict] = Field(default_factory=list)
 
+
+RiskBand = Literal["LOW", "MEDIUM", "HIGH"]
+BillPhotoStatus = Literal["AUTO_OK", "NEEDS_CA_REVIEW"]
+SimClaimMode = Literal["all", "safe_only", "custom"]
+SimVerdict = Literal["SAFE", "CAUTION", "DANGER"]
+
+
+class SupplierRisk(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    gstin: str
+    name: str
+    phone: str
+    risk_score: int
+    band: RiskBand
+    factors: list[str] = Field(default_factory=list)
+    missing_bill_count: int
+    missing_bill_value_paise: int
+
+
+class BillReadRawOutput(BaseModel):  # FLAT model for Agent 1 Vision Structured Output
+    model_config = ConfigDict(extra="forbid")
+
+    invoice_number: str
+    supplier_gstin: str
+    supplier_name: str
+    invoice_date: str
+    taxable_paise: int
+    cgst_paise: int
+    sgst_paise: int
+    igst_paise: int
+    total_paise: int
+    confidence: float
+    notes: str
+
+
+class BillReadResult(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    invoice_number: str
+    supplier_gstin: str
+    supplier_name: str
+    invoice_date: str
+    taxable_paise: int
+    cgst_paise: int
+    sgst_paise: int
+    igst_paise: int
+    total_paise: int
+    confidence: float
+    gstin_ok: bool
+    arithmetic_ok: bool
+    auditor_agreed: bool
+    status: BillPhotoStatus
+    notes: str
+
+
+class WhatsAppReminder(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    gstin: str
+    supplier_name: str
+    phone: str
+    message: str
+    wa_link: str
+    missing_invoice_numbers: list[str] = Field(default_factory=list)
+    missing_total_paise: int
+
+
+class RiskSimulationRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    claim_mode: SimClaimMode = "all"
+    invoice_ids: list[str] | None = None
+    interest_rate_pct: int = 18
+    days_assumed: int = 30
+    notice_threshold_pct: int = 10
+    notice_threshold_paise: int = 2_500_000
+
+
+class RiskSimulation(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    claim_mode: SimClaimMode
+    itc_total_paise: int
+    itc_safe_paise: int
+    itc_risky_paise: int
+    est_interest_paise: int
+    tax_saved_now_paise: int
+    legal_risk_paise: int
+    net_benefit_paise: int
+    notice_trigger: bool
+    trigger_reason: str
+    verdict: SimVerdict
+    disclaimer: str
+    per_invoice_ids: list[str] = Field(default_factory=list)
+
+

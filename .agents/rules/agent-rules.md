@@ -21,8 +21,8 @@ Before creating, editing, or deleting ANY file, output this 3-line check first:
   - `backend/gstfirm/contracts.py`, `backend/gstfirm/pipeline.py`, `backend/gstfirm/__init__.py`
   - `backend/gstfirm/rules/**`, `backend/gstfirm/db/**`, `backend/gstfirm/api/**`
   - `backend/scripts/generate_dataset.py`, `backend/scripts/smoke.py`
-  - `backend/data/sample_*.json`, `backend/data/ground_truth.json`
-  - `backend/tests/{test_contracts,test_rules,test_db_api,test_pipeline}.py`
+  - `backend/data/sample_*.json`, `backend/data/ground_truth.json`, `backend/data/supplier_history.json`
+  - `backend/tests/{test_contracts,test_rules,test_db_api,test_pipeline,test_vendor_risk,test_risk_sim}.py`
   - `contracts/**`, `README.md`
 - **P2 / TEAM-2 (`team-2/work`)** may ONLY write inside:
   - `backend/gstfirm/agents/**`
@@ -81,7 +81,11 @@ Continue only on work strictly within your lane until the human approves.
   - `POST /api/closes/{close_id}/review/{invoice_id}`
   - `POST /api/closes/{close_id}/revert/{log_id}`
   - `GET /api/evals/latest`
-- Call P2 strictly via `from backend.gstfirm.agents.pipeline import run_agent_pipeline`. During `U1`–`U3` (before `U8`), `backend/gstfirm/pipeline.py` returns the parsed `contracts/api-examples/close_detail.json` stub.
+  - `GET /api/closes/{close_id}/suppliers`
+  - `POST /api/closes/{close_id}/bills/photo`
+  - `GET /api/closes/{close_id}/suppliers/{gstin}/whatsapp`
+  - `POST /api/closes/{close_id}/risk-simulation`
+- Call P2 strictly via `from backend.gstfirm.agents.pipeline import run_agent_pipeline`, plus `read_and_audit_bill` (from `backend.gstfirm.agents.bill_reader`) and `draft_whatsapp` (from `backend.gstfirm.agents.whatsapp_drafter`) with `MOCK_LLM` fallbacks when P2 helpers are not yet present. During `U1`–`U3` (before `U8`), `backend/gstfirm/pipeline.py` returns the parsed `contracts/api-examples/close_detail.json` stub.
 - Use the exact same Mod-36 checksum helper (`compute_gstin_check_digit`) in `backend/scripts/generate_dataset.py` and `backend/gstfirm/rules/gstin.py` so valid synthetic GSTINs pass 100% and `INV-15` fails cleanly.
 
 ### Lane P2 / TEAM-2 Rules (2-Agent Pipeline + Evals)

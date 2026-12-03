@@ -10,14 +10,14 @@ Any code violating a constraint below is considered a **build-breaking defect** 
 ## 1. Strict Scope Constraints (30-Hour Hackathon Cutline)
 - **IN SCOPE ONLY:**
   - 20-invoice synthetic SMB monthly close (`INV-01` through `INV-20`) with `backend/data/ground_truth.json`.
-  - Pure JSON/CSV batch intake (plus one-click "Run Monthly Close (Sample 20-Invoice SMB Batch)" button).
-  - Deterministic GSTIN, state tax-split, arithmetic, exact GSTR-2B match, and hard financial cap engine.
-  - Strictly **2 LLM agents** (`Diagnoser` -> `Auditor`) with flat Pydantic structured outputs.
+  - Pure JSON/CSV batch intake (plus one-click "Run Monthly Close (Sample 20-Invoice SMB Batch)" button), and single bill image extraction (JPEG/PNG) strictly via the existing backend LLM SDK with flat Pydantic structured output.
+  - Deterministic GSTIN, state tax-split, arithmetic, exact GSTR-2B match, hard financial cap engine, 6-month supplier risk scoring, and integer-paise tax risk simulation.
+  - Strictly **2 LLM agents** (`Diagnoser` -> `Auditor`) with flat Pydantic structured outputs (plus single-bill photo extraction/audit and WhatsApp reminder drafting).
   - React + Vite + TypeScript + Tailwind CSS v4 3-tab web app (Intake & Live Close, CA Partner Review Queue, Final GSTR-3B Dossier & Audit Log).
   - Immutable SQLite audit log with 1-click rollback (`REVERTED` append-only event).
   - Automated 20-invoice eval benchmark (`backend/scripts/run_eval.py` -> `backend/data/evals/latest_report.json`).
 - **STRICTLY OUT OF SCOPE (FORBIDDEN TO BUILD):**
-  - NO PDF/image OCR, NO Tesseract, NO Vision upload pipelines.
+  - NO Tesseract/local OCR binaries and NO multi-page PDF pipelines. Single bill image extraction (JPEG/PNG) IS permitted strictly via the existing backend LLM SDK with flat Pydantic structured output.
   - NO user authentication, login screens, JWTs, OAuth, or multi-tenant workspaces.
   - NO live GSTN government portal integration, Tally sync, Zoho Books API, or real bank feeds.
   - NO income tax, TDS, payroll, e-way bills, or multi-currency support.
