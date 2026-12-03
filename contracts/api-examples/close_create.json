@@ -1,0 +1,98 @@
+{
+  "policy": {
+    "client_name": "BharatCraft Components Pvt Ltd",
+    "client_gstin": "27AABCB1234F1Z5",
+    "client_state_code": "27",
+    "filing_period": "2026-11",
+    "single_invoice_cap_paise": 5000000,
+    "unmatched_itc_cap_paise": 2500000,
+    "rounding_tolerance_paise": 100
+  },
+  "purchase_register": [
+    {
+      "invoice_id": "INV-01",
+      "invoice_number": "RM/2026/101",
+      "invoice_date": "2026-11-05",
+      "supplier_name": "Kalyani Precision Metals Pvt Ltd",
+      "supplier_gstin": "27AAACK4321M1Z8",
+      "hsn_sac_code": "7208",
+      "line_description": "Cold rolled steel sheets for industrial housings",
+      "taxable_paise": 1000000,
+      "cgst_paise": 90000,
+      "sgst_paise": 90000,
+      "igst_paise": 0,
+      "total_paise": 1180000
+    },
+    {
+      "invoice_id": "INV-16",
+      "invoice_number": "DH/2026/044",
+      "invoice_date": "2026-11-11",
+      "supplier_name": "Saffron Spice Hospitality LLP",
+      "supplier_gstin": "27AABFS7788N1Z4",
+      "hsn_sac_code": "996331",
+      "line_description": "Team Diwali dinner and festive catering buffet",
+      "taxable_paise": 1200000,
+      "cgst_paise": 30000,
+      "sgst_paise": 30000,
+      "igst_paise": 0,
+      "total_paise": 1260000
+    },
+    {
+      "invoice_id": "INV-18",
+      "invoice_number": "AF/2026/088",
+      "invoice_date": "2026-11-14",
+      "supplier_name": "Apex Fasteners Pvt Ltd",
+      "supplier_gstin": "27AADCA5555K1Z2",
+      "hsn_sac_code": "7318",
+      "line_description": "High-tensile stainless hex bolts and lock washers",
+      "taxable_paise": 2500000,
+      "cgst_paise": 225000,
+      "sgst_paise": 225000,
+      "igst_paise": 0,
+      "total_paise": 2950000
+    },
+    {
+      "invoice_id": "INV-19",
+      "invoice_number": "AF/2026/094",
+      "invoice_date": "2026-11-21",
+      "supplier_name": "Apex Fasteners Pvt Ltd",
+      "supplier_gstin": "27AADCA5555K1Z2",
+      "hsn_sac_code": "7318",
+      "line_description": "Precision flange nuts and spring washers batch",
+      "taxable_paise": 1500000,
+      "cgst_paise": 135000,
+      "sgst_paise": 135000,
+      "igst_paise": 0,
+      "total_paise": 1770000
+    }
+  ],
+  "gstr2b": [
+    {
+      "entry_id": "G2B-01",
+      "invoice_number": "RM/2026/101",
+      "invoice_date": "2026-11-05",
+      "supplier_name": "Kalyani Precision Metals Pvt Ltd",
+      "supplier_gstin": "27AAACK4321M1Z8",
+      "taxable_paise": 1000000,
+      "cgst_paise": 90000,
+      "sgst_paise": 90000,
+      "igst_paise": 0,
+      "total_paise": 1180000,
+      "filing_status": "FILED"
+    },
+    {
+      "entry_id": "G2B-02",
+      "invoice_number": "DH/2026/044",
+      "invoice_date": "2026-11-11",
+      "supplier_name": "Saffron Spice Hospitality LLP",
+      "supplier_gstin": "27AABFS7788N1Z4",
+      "taxable_paise": 1200000,
+      "cgst_paise": 30000,
+      "sgst_paise": 30000,
+      "igst_paise": 0,
+      "total_paise": 1260000,
+      "filing_status": "FILED"
+    }
+  ]
+}
+

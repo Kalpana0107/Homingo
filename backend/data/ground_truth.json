@@ -1,0 +1,262 @@
+{
+  "client_name": "BharatCraft Components Pvt Ltd",
+  "client_gstin": "27AABCB1234F1Z5",
+  "filing_period": "2026-11",
+  "total_invoices": 20,
+  "expected_consolidated_supplier_group": {
+    "supplier_name": "Apex Fasteners Pvt Ltd",
+    "supplier_gstin": "27AADCA5555K1ZG",
+    "invoice_ids": [
+      "INV-18",
+      "INV-19"
+    ],
+    "at_risk_itc_paise": 720000
+  },
+  "invoices": [
+    {
+      "invoice_id": "INV-01",
+      "scenario": "CLEAN_EXACT",
+      "expected_deterministic_bucket": "EXACT_MATCH",
+      "expected_final_bucket": "EXACT_MATCH",
+      "expected_needs_ca_review": false,
+      "expected_blocked_itc_sec_17_5": false,
+      "expected_hard_escalation": false,
+      "expected_rule_flags": [],
+      "supplier_gstin": "27AAACK4321M1ZJ",
+      "supplier_name": "Kalyani Precision Metals Pvt Ltd"
+    },
+    {
+      "invoice_id": "INV-02",
+      "scenario": "CLEAN_EXACT",
+      "expected_deterministic_bucket": "EXACT_MATCH",
+      "expected_final_bucket": "EXACT_MATCH",
+      "expected_needs_ca_review": false,
+      "expected_blocked_itc_sec_17_5": false,
+      "expected_hard_escalation": false,
+      "expected_rule_flags": [],
+      "supplier_gstin": "27AABCS2109D1ZV",
+      "supplier_name": "Sahyadri Industrial Hydraulics LLP"
+    },
+    {
+      "invoice_id": "INV-03",
+      "scenario": "CLEAN_EXACT",
+      "expected_deterministic_bucket": "EXACT_MATCH",
+      "expected_final_bucket": "EXACT_MATCH",
+      "expected_needs_ca_review": false,
+      "expected_blocked_itc_sec_17_5": false,
+      "expected_hard_escalation": false,
+      "expected_rule_flags": [],
+      "supplier_gstin": "29AABCD3344E1ZX",
+      "supplier_name": "Deccan CNC Components Pvt Ltd"
+    },
+    {
+      "invoice_id": "INV-04",
+      "scenario": "CLEAN_EXACT",
+      "expected_deterministic_bucket": "EXACT_MATCH",
+      "expected_final_bucket": "EXACT_MATCH",
+      "expected_needs_ca_review": false,
+      "expected_blocked_itc_sec_17_5": false,
+      "expected_hard_escalation": false,
+      "expected_rule_flags": [],
+      "supplier_gstin": "24AABCS5123F1ZT",
+      "supplier_name": "Sabarmati Alloy Castings Ltd"
+    },
+    {
+      "invoice_id": "INV-05",
+      "scenario": "CLEAN_EXACT",
+      "expected_deterministic_bucket": "EXACT_MATCH",
+      "expected_final_bucket": "EXACT_MATCH",
+      "expected_needs_ca_review": false,
+      "expected_blocked_itc_sec_17_5": false,
+      "expected_hard_escalation": false,
+      "expected_rule_flags": [],
+      "supplier_gstin": "27AABCP6677G1Z3",
+      "supplier_name": "Pune Tooling & Dies Pvt Ltd"
+    },
+    {
+      "invoice_id": "INV-06",
+      "scenario": "CLEAN_EXACT",
+      "expected_deterministic_bucket": "EXACT_MATCH",
+      "expected_final_bucket": "EXACT_MATCH",
+      "expected_needs_ca_review": false,
+      "expected_blocked_itc_sec_17_5": false,
+      "expected_hard_escalation": false,
+      "expected_rule_flags": [],
+      "supplier_gstin": "29AAACB7788H1Z6",
+      "supplier_name": "Bengaluru Controls & Drives Pvt Ltd"
+    },
+    {
+      "invoice_id": "INV-07",
+      "scenario": "CLEAN_EXACT",
+      "expected_deterministic_bucket": "EXACT_MATCH",
+      "expected_final_bucket": "EXACT_MATCH",
+      "expected_needs_ca_review": false,
+      "expected_blocked_itc_sec_17_5": false,
+      "expected_hard_escalation": false,
+      "expected_rule_flags": [],
+      "supplier_gstin": "27AAACN8899J1ZN",
+      "supplier_name": "Nashik Polymer Seals Pvt Ltd"
+    },
+    {
+      "invoice_id": "INV-08",
+      "scenario": "CLEAN_EXACT",
+      "expected_deterministic_bucket": "EXACT_MATCH",
+      "expected_final_bucket": "EXACT_MATCH",
+      "expected_needs_ca_review": false,
+      "expected_blocked_itc_sec_17_5": false,
+      "expected_hard_escalation": false,
+      "expected_rule_flags": [],
+      "supplier_gstin": "24AAACS9900K1ZA",
+      "supplier_name": "Surat Industrial Coolants Pvt Ltd"
+    },
+    {
+      "invoice_id": "INV-09",
+      "scenario": "ROUNDING_TOLERANCE_50_PAISE",
+      "expected_deterministic_bucket": "EXACT_MATCH",
+      "expected_final_bucket": "EXACT_MATCH",
+      "expected_needs_ca_review": false,
+      "expected_blocked_itc_sec_17_5": false,
+      "expected_hard_escalation": false,
+      "expected_rule_flags": [],
+      "supplier_gstin": "27AABCM1122L1ZP",
+      "supplier_name": "Maratha Corrugated Packaging LLP"
+    },
+    {
+      "invoice_id": "INV-10",
+      "scenario": "ROUNDING_TOLERANCE_50_PAISE",
+      "expected_deterministic_bucket": "EXACT_MATCH",
+      "expected_final_bucket": "EXACT_MATCH",
+      "expected_needs_ca_review": false,
+      "expected_blocked_itc_sec_17_5": false,
+      "expected_hard_escalation": false,
+      "expected_rule_flags": [],
+      "supplier_gstin": "29AABCM2233M1ZD",
+      "supplier_name": "Mysuru Ferrous Castings Pvt Ltd"
+    },
+    {
+      "invoice_id": "INV-11",
+      "scenario": "FUZZY_TYPO_OR_DATE_SHIFT",
+      "expected_deterministic_bucket": "MISSING_IN_2B",
+      "expected_final_bucket": "PROBABLE_FUZZY_MATCH",
+      "expected_needs_ca_review": true,
+      "expected_blocked_itc_sec_17_5": false,
+      "expected_hard_escalation": false,
+      "expected_rule_flags": [],
+      "supplier_gstin": "27AABCS3344N1Z3",
+      "supplier_name": "Shree Industrial Supplies Pvt Ltd"
+    },
+    {
+      "invoice_id": "INV-12",
+      "scenario": "FUZZY_TYPO_OR_DATE_SHIFT",
+      "expected_deterministic_bucket": "MISSING_IN_2B",
+      "expected_final_bucket": "PROBABLE_FUZZY_MATCH",
+      "expected_needs_ca_review": true,
+      "expected_blocked_itc_sec_17_5": false,
+      "expected_hard_escalation": false,
+      "expected_rule_flags": [],
+      "supplier_gstin": "29AAACK4455P1ZY",
+      "supplier_name": "Karnataka Precision Bearings Ltd"
+    },
+    {
+      "invoice_id": "INV-13",
+      "scenario": "FUZZY_TYPO_OR_DATE_SHIFT",
+      "expected_deterministic_bucket": "MISSING_IN_2B",
+      "expected_final_bucket": "PROBABLE_FUZZY_MATCH",
+      "expected_needs_ca_review": true,
+      "expected_blocked_itc_sec_17_5": false,
+      "expected_hard_escalation": false,
+      "expected_rule_flags": [],
+      "supplier_gstin": "27AAACP5566Q1ZP",
+      "supplier_name": "Precision Surface Coatings LLP"
+    },
+    {
+      "invoice_id": "INV-14",
+      "scenario": "AMOUNT_MISMATCH_360_INR",
+      "expected_deterministic_bucket": "AMOUNT_MISMATCH",
+      "expected_final_bucket": "AMOUNT_MISMATCH",
+      "expected_needs_ca_review": true,
+      "expected_blocked_itc_sec_17_5": false,
+      "expected_hard_escalation": false,
+      "expected_rule_flags": [],
+      "supplier_gstin": "27AAACL6677R1ZL",
+      "supplier_name": "Loha Bright Bars Pvt Ltd"
+    },
+    {
+      "invoice_id": "INV-15",
+      "scenario": "INVALID_GSTIN_AND_TAX_SPLIT",
+      "expected_deterministic_bucket": "INVALID_RECORD",
+      "expected_final_bucket": "INVALID_RECORD",
+      "expected_needs_ca_review": true,
+      "expected_blocked_itc_sec_17_5": false,
+      "expected_hard_escalation": true,
+      "expected_rule_flags": [
+        "INVALID_GSTIN_CHECKSUM",
+        "TAX_SPLIT_STATE_MISMATCH"
+      ],
+      "supplier_gstin": "27AABCB7788S1ZX",
+      "supplier_name": "Bhavani Fabrication Works"
+    },
+    {
+      "invoice_id": "INV-16",
+      "scenario": "SEC_17_5_BLOCKED_ITC",
+      "expected_deterministic_bucket": "EXACT_MATCH",
+      "expected_final_bucket": "EXACT_MATCH",
+      "expected_needs_ca_review": true,
+      "expected_blocked_itc_sec_17_5": true,
+      "expected_hard_escalation": false,
+      "expected_rule_flags": [],
+      "supplier_gstin": "27AABFS7788N1Z9",
+      "supplier_name": "Saffron Spice Hospitality LLP"
+    },
+    {
+      "invoice_id": "INV-17",
+      "scenario": "SEC_17_5_BLOCKED_ITC",
+      "expected_deterministic_bucket": "EXACT_MATCH",
+      "expected_final_bucket": "EXACT_MATCH",
+      "expected_needs_ca_review": true,
+      "expected_blocked_itc_sec_17_5": true,
+      "expected_hard_escalation": false,
+      "expected_rule_flags": [],
+      "supplier_gstin": "27AABCW8899T1ZT",
+      "supplier_name": "Western Auto Care Garage"
+    },
+    {
+      "invoice_id": "INV-18",
+      "scenario": "MISSING_IN_2B_CONSOLIDATED_SUPPLIER",
+      "expected_deterministic_bucket": "MISSING_IN_2B",
+      "expected_final_bucket": "MISSING_IN_2B",
+      "expected_needs_ca_review": true,
+      "expected_blocked_itc_sec_17_5": false,
+      "expected_hard_escalation": false,
+      "expected_rule_flags": [],
+      "supplier_gstin": "27AADCA5555K1ZG",
+      "supplier_name": "Apex Fasteners Pvt Ltd"
+    },
+    {
+      "invoice_id": "INV-19",
+      "scenario": "MISSING_IN_2B_CONSOLIDATED_SUPPLIER",
+      "expected_deterministic_bucket": "MISSING_IN_2B",
+      "expected_final_bucket": "MISSING_IN_2B",
+      "expected_needs_ca_review": true,
+      "expected_blocked_itc_sec_17_5": false,
+      "expected_hard_escalation": false,
+      "expected_rule_flags": [],
+      "supplier_gstin": "27AADCA5555K1ZG",
+      "supplier_name": "Apex Fasteners Pvt Ltd"
+    },
+    {
+      "invoice_id": "INV-20",
+      "scenario": "OVER_SINGLE_INVOICE_CAP_88500_INR",
+      "expected_deterministic_bucket": "EXACT_MATCH",
+      "expected_final_bucket": "EXACT_MATCH",
+      "expected_needs_ca_review": true,
+      "expected_blocked_itc_sec_17_5": false,
+      "expected_hard_escalation": true,
+      "expected_rule_flags": [
+        "OVER_SINGLE_INVOICE_CAP"
+      ],
+      "supplier_gstin": "29AAACB9911U1ZU",
+      "supplier_name": "Bharat Heavy Machining Systems Ltd"
+    }
+  ]
+}
