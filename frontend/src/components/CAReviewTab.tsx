@@ -2,11 +2,16 @@ import {
   AlertCircle,
   AlertTriangle,
   Bot,
+  Check,
   CheckCircle2,
   ClipboardCheck,
+  Copy,
+  ExternalLink,
   Eye,
   EyeOff,
+  HelpCircle,
   Loader2,
+  MessageCircle,
   Quote,
   ShieldCheck,
   XCircle,
@@ -18,6 +23,9 @@ import type {
   CloseDetailResponse,
   IMSAction,
   InvoiceCloseRecord,
+  RiskBand,
+  SupplierRisk,
+  WhatsAppReminder,
 } from '../types/api'
 import {
   FINAL_STATUS_STYLES,
@@ -29,9 +37,26 @@ import {
 
 interface CAReviewTabProps {
   closeDetail: CloseDetailResponse | null
+  suppliers: SupplierRisk[]
   isMutating: boolean
   error: string | null
   onReviewInvoice: (invoiceId: string, payload: CAReviewRequest) => Promise<void>
+  onGetWhatsAppReminder: (gstin: string) => Promise<WhatsAppReminder>
+}
+
+const RISK_BAND_STYLES: Record<RiskBand, { className: string }> = {
+  LOW: {
+    className:
+      'border-[#A7F3D0] bg-[#ECFDF5] text-[#065F46] dark:border-emerald-800/80 dark:bg-emerald-950/70 dark:text-emerald-300',
+  },
+  MEDIUM: {
+    className:
+      'border-[#FDE68A] bg-[#FFFBEB] text-[#92400E] dark:border-amber-800/80 dark:bg-amber-950/70 dark:text-amber-300',
+  },
+  HIGH: {
+    className:
+      'border-[#FECDD3] bg-[#FFF1F2] text-[#9F1239] dark:border-rose-800/80 dark:bg-rose-950/70 dark:text-rose-300',
+  },
 }
 
 const OVERRIDE_ACTIONS: Array<Exclude<IMSAction, 'ESCALATE_TO_CA'>> = [
@@ -63,12 +88,14 @@ const VERDICT_STYLES: Record<
 
 interface ExceptionCardProps {
   record: InvoiceCloseRecord
+  supplierRisk?: SupplierRisk
   isMutating: boolean
   onSubmitReview: (invoiceId: string, payload: CAReviewRequest) => Promise<void>
 }
 
 function ExceptionReviewCard({
   record,
+  supplierRisk,
   isMutating,
   onSubmitReview,
 }: ExceptionCardProps) {
@@ -187,6 +214,13 @@ function ExceptionReviewCard({
           >
             IMS: {finalActionStyle.label}
           </span>
+          {supplierRisk && (
+            <span
+              className={`inline-flex items-center rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-semibold tabular-nums ${RISK_BAND_STYLES[supplierRisk.band].className}`}
+            >
+              Vendor Risk {supplierRisk.risk_score}/100 ({supplierRisk.band})
+            </span>
+          )}
           {displayFlags.map((flag) => {
             const flagStyle = RULE_FLAG_STYLES[flag]
             return (
@@ -433,11 +467,62 @@ function ExceptionReviewCard({
 
 export function CAReviewTab({
   closeDetail,
+  suppliers,
   isMutating,
   error,
   onReviewInvoice,
+  onGetWhatsAppReminder,
 }: CAReviewTabProps) {
   const [showResolved, setShowResolved] = useState(false)
+  const [openWhyGstin, setOpenWhyGstin] = useState<string | null>(null)
+  const [waLoadingGstin, setWaLoadingGstin] = useState<string | null>(null)
+  const [copiedWaGstin, setCopiedWaGstin] = useState<string | null>(null)
+  const [waError, setWaError] = useState<string | null>(null)
+  const [waCache, setWaCache] = useState<Record<string, WhatsAppReminder>>({})
+
+  const supplierByGstin = new Map(
+    suppliers.map((s) => [s.gstin.trim().toUpperCase(), s]),
+  )
+
+  async function handleSendWhatsApp(gstin: string) {
+    setWaError(null)
+    setWaLoadingGstin(gstin)
+    try {
+      const reminder = waCache[gstin] ?? (await onGetWhatsAppReminder(gstin))
+      setWaCache((prev) => ({ ...prev, [gstin]: reminder }))
+      window.open(reminder.wa_link, '_blank', 'noopener,noreferrer')
+    } catch (err) {
+      setWaError(
+        err instanceof Error
+          ? err.message
+          : 'Unable to draft WhatsApp reminder.',
+      )
+    } finally {
+      setWaLoadingGstin(null)
+    }
+  }
+
+  async function handleCopyWhatsApp(gstin: string) {
+    setWaError(null)
+    setWaLoadingGstin(gstin)
+    try {
+      const reminder = waCache[gstin] ?? (await onGetWhatsAppReminder(gstin))
+      setWaCache((prev) => ({ ...prev, [gstin]: reminder }))
+      await navigator.clipboard.writeText(reminder.message)
+      setCopiedWaGstin(gstin)
+      setTimeout(() => {
+        setCopiedWaGstin((prev) => (prev === gstin ? null : prev))
+      }, 2000)
+    } catch (err) {
+      setWaError(
+        err instanceof Error
+          ? err.message
+          : 'Unable to copy WhatsApp reminder.',
+      )
+    } finally {
+      setWaLoadingGstin(null)
+    }
+  }
 
   const invoices = closeDetail?.invoices ?? []
   const pendingRecords = invoices.filter(
@@ -503,6 +588,131 @@ export function CAReviewTab({
         </div>
       )}
 
+      {/* Supplier Risk Scorecard + One-Click WhatsApp Reminder */}
+      {suppliers.length > 0 && (
+        <section className="rounded-xl border border-[#DDD9CE] bg-white dark:border-slate-800 dark:bg-[#101822]">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#DDD9CE] px-5 py-3.5 dark:border-slate-800">
+            <div>
+              <h3 className="text-sm font-bold text-[#111827] dark:text-white">
+                6-Month Supplier Risk Scorecard &amp; WhatsApp Follow-Up
+              </h3>
+              <p className="text-xs text-[#4B5563] dark:text-slate-300">
+                Scores 0–100 from 6-month filing history. Inspect factors or
+                open a pre-filled WhatsApp reminder (human taps Send).
+              </p>
+            </div>
+            <span className="rounded-full bg-[#EFECE4] px-2.5 py-0.5 font-mono text-xs font-semibold text-[#111827] tabular-nums dark:bg-slate-800 dark:text-slate-200">
+              {suppliers.length} suppliers
+            </span>
+          </div>
+
+          {waError && (
+            <div className="mx-5 mt-3 flex items-center gap-2 rounded-lg border border-[#FECDD3] bg-[#FFF1F2] px-3 py-2 text-xs text-[#9F1239] dark:border-rose-800/80 dark:bg-rose-950/60 dark:text-rose-200">
+              <AlertCircle className="h-4 w-4 shrink-0" />
+              <span>{waError}</span>
+            </div>
+          )}
+
+          <div className="divide-y divide-[#EFECE4] dark:divide-slate-800/80">
+            {suppliers.map((sup) => {
+              const isWhyOpen = openWhyGstin === sup.gstin
+              const isBusy = waLoadingGstin === sup.gstin
+              const isCopied = copiedWaGstin === sup.gstin
+              return (
+                <div key={sup.gstin} className="px-5 py-3">
+                  <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <span
+                        className={`inline-flex items-center rounded-full border px-2.5 py-0.5 font-mono text-xs font-bold tabular-nums ${RISK_BAND_STYLES[sup.band].className}`}
+                      >
+                        {sup.risk_score} · {sup.band}
+                      </span>
+                      <div>
+                        <p className="text-xs font-bold text-[#111827] dark:text-white">
+                          {sup.name}
+                        </p>
+                        <p className="font-mono text-[11px] text-[#4B5563] tabular-nums dark:text-slate-300">
+                          {sup.gstin} · {sup.phone} · Missing:{' '}
+                          {sup.missing_bill_count} (
+                          {formatINR(sup.missing_bill_value_paise)})
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setOpenWhyGstin(isWhyOpen ? null : sup.gstin)
+                        }
+                        aria-expanded={isWhyOpen}
+                        className="btn-press inline-flex items-center gap-1 rounded-md border border-[#D6D1C4] bg-[#F7F5F0] px-2 py-1 text-[11px] font-semibold text-[#111827] hover:bg-[#EFECE4] dark:border-slate-700 dark:bg-[#141F2D] dark:text-slate-200 dark:hover:bg-[#1C2A3B]"
+                      >
+                        <HelpCircle className="h-3 w-3" />
+                        Why?
+                      </button>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() => void handleSendWhatsApp(sup.gstin)}
+                        className="btn-press inline-flex items-center gap-1.5 rounded-lg bg-[#047857] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#065F46] disabled:opacity-50 dark:hover:bg-[#059669]"
+                      >
+                        {isBusy ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <MessageCircle className="h-3.5 w-3.5" />
+                        )}
+                        Send on WhatsApp
+                        <ExternalLink className="h-3 w-3" />
+                      </button>
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() => void handleCopyWhatsApp(sup.gstin)}
+                        className="btn-press inline-flex items-center gap-1.5 rounded-lg border border-[#D6D1C4] bg-white px-3 py-1.5 text-xs font-semibold text-[#111827] hover:bg-[#EFECE4] disabled:opacity-50 dark:border-slate-700 dark:bg-[#141F2D] dark:text-slate-200 dark:hover:bg-[#1C2A3B]"
+                      >
+                        {isCopied ? (
+                          <>
+                            <Check className="h-3.5 w-3.5 text-[#047857] dark:text-emerald-400" />
+                            <span>Copied</span>
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="h-3.5 w-3.5" />
+                            <span>Copy Message</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  </div>
+
+                  {isWhyOpen && (
+                    <div className="animate-panel-enter mt-2.5 rounded-lg border border-[#DDD9CE] bg-[#F7F5F0] p-3 text-xs dark:border-slate-800 dark:bg-[#0B1219]">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-bold text-[#111827] dark:text-white">
+                          Risk Factors ({sup.band} · Score {sup.risk_score}/100)
+                        </span>
+                        <span className="font-mono font-semibold text-[#9F1239] tabular-nums dark:text-rose-300">
+                          Missing Bill Value:{' '}
+                          {formatINR(sup.missing_bill_value_paise)}
+                        </span>
+                      </div>
+                      <ul className="mt-1.5 space-y-1 text-[#4B5563] dark:text-slate-300">
+                        {sup.factors.map((factor, idx) => (
+                          <li key={`${sup.gstin}-factor-${idx}`}>
+                            • {factor}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </div>
+              )
+            })}
+          </div>
+        </section>
+      )}
+
       {visibleRecords.length === 0 ? (
         <section className="rounded-xl border border-[#DDD9CE] bg-white p-10 text-center dark:border-slate-800 dark:bg-[#101822]">
           <CheckCircle2 className="mx-auto h-9 w-9 text-[#047857] dark:text-emerald-400" />
@@ -523,6 +733,9 @@ export function CAReviewTab({
             <ExceptionReviewCard
               key={record.input.invoice_id}
               record={record}
+              supplierRisk={supplierByGstin.get(
+                record.input.supplier_gstin.trim().toUpperCase(),
+              )}
               isMutating={isMutating}
               onSubmitReview={onReviewInvoice}
             />

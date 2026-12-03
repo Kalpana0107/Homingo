@@ -20,9 +20,9 @@
 ## Segment 2 (`0:25–0:55`) — Live Monthly Close Execution (`1. Intake & Live Close`)
 
 - **Screen / Click Choreography:**
-  - `0:25`: Click **"Run Monthly Close (Sample 20-Invoice SMB Batch)"**.
-  - `0:32`: Pause on the 4 KPI cards as FastAPI persists the SQLite close (`10` Auto-Approved, `10` Pending CA Review).
-  - `0:40`: Use the status filter (`AUTO_APPROVED` then `PENDING_CA_REVIEW`) to show clean exact matches (`INV-01..INV-10`, including 50-paise rounding tolerance) versus the 10 paused exceptions.
+  - `0:25`: Click **"Run Monthly Close (Sample 20-Invoice SMB Batch)"**, then click **"Upload Bill Photo"** (`JPEG/PNG`) to show extracted `₹` amounts, `GSTIN`/`Arithmetic`/`Auditor` ticks, and `AUTO_OK` vs. `NEEDS_CA_REVIEW`.
+  - `0:35`: Pause on the 4 KPI cards as FastAPI persists the SQLite close (`10` Auto-Approved, `10` Pending CA Review).
+  - `0:42`: Use the status filter (`AUTO_APPROVED` then `PENDING_CA_REVIEW`) to show clean exact matches (`INV-01..INV-10`, including 50-paise rounding tolerance) versus the 10 paused exceptions.
 - **Voiceover (~70 words):**
   > "Watch a real November 2026 close for BharatCraft Components. I click **Run Monthly Close**. Pure Python immediately checks GSTIN Mod-36 checksums, intra- versus inter-state tax splits, arithmetic, and hard financial caps in integer paise—zero floats, zero LLM math. Ten clean bills auto-approve, including two within our one-rupee rounding tolerance. The remaining ten—fuzzy typos, tax mismatches, blocked credits, and cap breaches—pause automatically for CA review."
 

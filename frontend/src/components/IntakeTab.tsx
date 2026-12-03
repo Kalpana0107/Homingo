@@ -1,5 +1,6 @@
 import {
   AlertCircle,
+  Camera,
   CheckCircle2,
   ChevronDown,
   ChevronRight,
@@ -11,9 +12,11 @@ import {
   Play,
   Search,
   Upload,
+  XCircle,
 } from 'lucide-react'
-import { Fragment, useState, type ChangeEvent } from 'react'
+import { Fragment, useRef, useState, type ChangeEvent } from 'react'
 import type {
+  BillReadResult,
   CloseDetailResponse,
   FinalInvoiceStatus,
   GSTR2BEntryInput,
@@ -33,11 +36,13 @@ interface IntakeTabProps {
   closeDetail: CloseDetailResponse | null
   isLoading: boolean
   error: string | null
+  lastBillPhotoResult: BillReadResult | null
   onRunSampleClose: () => Promise<void>
   onRunCustomClose: (
     purchaseRegister: PurchaseInvoiceInput[],
     gstr2b: GSTR2BEntryInput[],
   ) => Promise<void>
+  onUploadBillPhoto: (file: File) => Promise<void>
 }
 
 const ALL_BUCKETS: MatchBucket[] = [
@@ -62,9 +67,12 @@ export function IntakeTab({
   closeDetail,
   isLoading,
   error,
+  lastBillPhotoResult,
   onRunSampleClose,
   onRunCustomClose,
+  onUploadBillPhoto,
 }: IntakeTabProps) {
+  const photoInputRef = useRef<HTMLInputElement | null>(null)
   const [searchQuery, setSearchQuery] = useState('')
   const [bucketFilter, setBucketFilter] = useState<'ALL' | MatchBucket>('ALL')
   const [statusFilter, setStatusFilter] = useState<'ALL' | FinalInvoiceStatus>(
@@ -78,9 +86,24 @@ export function IntakeTab({
   )
   const [gstr2bRows, setGstr2bRows] = useState<GSTR2BEntryInput[] | null>(null)
   const [uploadError, setUploadError] = useState<string | null>(null)
+  const [photoError, setPhotoError] = useState<string | null>(null)
   const [expandedInvoiceId, setExpandedInvoiceId] = useState<string | null>(
     null,
   )
+
+  async function handleBillPhotoChange(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+    setPhotoError(null)
+    try {
+      await onUploadBillPhoto(file)
+    } catch (err) {
+      setPhotoError(
+        err instanceof Error ? err.message : 'Unable to process bill photo.',
+      )
+    }
+  }
 
   async function handleJsonFileChange(
     event: ChangeEvent<HTMLInputElement>,
@@ -176,6 +199,28 @@ export function IntakeTab({
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
+            <input
+              ref={photoInputRef}
+              type="file"
+              accept="image/png,image/jpeg"
+              className="hidden"
+              onChange={(e) => void handleBillPhotoChange(e)}
+            />
+            <button
+              type="button"
+              disabled={isLoading || !closeDetail}
+              onClick={() => photoInputRef.current?.click()}
+              title={
+                closeDetail
+                  ? 'Upload single PNG or JPEG supplier bill photo'
+                  : 'Run or load a close first before uploading a bill photo'
+              }
+              className="btn-press inline-flex items-center gap-2 rounded-lg border border-[#D6D1C4] bg-white px-3.5 py-2.5 text-sm font-semibold text-[#111827] hover:bg-[#EFECE4] disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-[#141F2D] dark:text-slate-200 dark:hover:bg-[#1C2A3B]"
+            >
+              <Camera className="h-4 w-4 text-[#047857] dark:text-emerald-400" />
+              Upload Bill Photo
+            </button>
+
             <button
               type="button"
               aria-expanded={showUploadPanel}
@@ -277,6 +322,125 @@ export function IntakeTab({
                 Run Custom Batch Close
               </button>
             </div>
+          </div>
+        )}
+
+        {photoError && (
+          <div className="mt-4 flex items-start gap-2.5 rounded-lg border border-[#FECDD3] bg-[#FFF1F2] px-4 py-3 text-sm text-[#9F1239] dark:border-rose-800/80 dark:bg-rose-950/60 dark:text-rose-200">
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#BE123C] dark:text-rose-400" />
+            <div>
+              <p className="font-semibold">Bill Photo Extraction Error</p>
+              <p className="text-xs text-[#9F1239] dark:text-rose-200">
+                {photoError}
+              </p>
+            </div>
+          </div>
+        )}
+
+        {lastBillPhotoResult && (
+          <div className="animate-panel-enter mt-4 rounded-xl border border-[#DDD9CE] bg-[#F7F5F0] p-4 dark:border-slate-800 dark:bg-[#0B1219]">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <Camera className="h-4 w-4 text-[#047857] dark:text-emerald-400" />
+                <span className="text-sm font-bold text-[#111827] dark:text-white">
+                  Bill Photo Extraction: {lastBillPhotoResult.invoice_number}
+                </span>
+                <span
+                  className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
+                    lastBillPhotoResult.status === 'AUTO_OK'
+                      ? 'border-[#A7F3D0] bg-[#ECFDF5] text-[#065F46] dark:border-emerald-800/80 dark:bg-emerald-950/70 dark:text-emerald-300'
+                      : 'border-[#FDE68A] bg-[#FFFBEB] text-[#92400E] dark:border-amber-800/80 dark:bg-amber-950/70 dark:text-amber-300'
+                  }`}
+                >
+                  {lastBillPhotoResult.status}
+                </span>
+              </div>
+
+              <span className="rounded-md border border-[#DDD9CE] bg-white px-2.5 py-0.5 font-mono text-xs font-semibold text-[#111827] tabular-nums dark:border-slate-700 dark:bg-[#101822] dark:text-slate-200">
+                Confidence {Math.round(lastBillPhotoResult.confidence * 100)}%
+              </span>
+            </div>
+
+            <div className="mt-3 grid gap-3 text-xs sm:grid-cols-2 lg:grid-cols-4">
+              <div>
+                <p className="text-[#4B5563] dark:text-slate-400">Supplier</p>
+                <p className="font-semibold text-[#111827] dark:text-white">
+                  {lastBillPhotoResult.supplier_name}
+                </p>
+                <p className="font-mono text-[11px] text-[#4B5563] dark:text-slate-300">
+                  {lastBillPhotoResult.supplier_gstin} ·{' '}
+                  {lastBillPhotoResult.invoice_date}
+                </p>
+              </div>
+              <div>
+                <p className="text-[#4B5563] dark:text-slate-400">
+                  Extracted Amounts
+                </p>
+                <p className="font-mono font-bold text-[#111827] tabular-nums dark:text-white">
+                  Total {formatINR(lastBillPhotoResult.total_paise)}
+                </p>
+                <p className="font-mono text-[11px] text-[#4B5563] tabular-nums dark:text-slate-300">
+                  Taxable {formatINR(lastBillPhotoResult.taxable_paise)} · CGST{' '}
+                  {formatINR(lastBillPhotoResult.cgst_paise)} · SGST{' '}
+                  {formatINR(lastBillPhotoResult.sgst_paise)} · IGST{' '}
+                  {formatINR(lastBillPhotoResult.igst_paise)}
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
+                <span
+                  className={`inline-flex items-center gap-1 font-semibold ${
+                    lastBillPhotoResult.gstin_ok
+                      ? 'text-[#065F46] dark:text-emerald-300'
+                      : 'text-[#9F1239] dark:text-rose-300'
+                  }`}
+                >
+                  {lastBillPhotoResult.gstin_ok ? (
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                  ) : (
+                    <XCircle className="h-3.5 w-3.5" />
+                  )}
+                  GSTIN Check
+                </span>
+                <span
+                  className={`inline-flex items-center gap-1 font-semibold ${
+                    lastBillPhotoResult.arithmetic_ok
+                      ? 'text-[#065F46] dark:text-emerald-300'
+                      : 'text-[#9F1239] dark:text-rose-300'
+                  }`}
+                >
+                  {lastBillPhotoResult.arithmetic_ok ? (
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                  ) : (
+                    <XCircle className="h-3.5 w-3.5" />
+                  )}
+                  Arithmetic Check
+                </span>
+                <span
+                  className={`inline-flex items-center gap-1 font-semibold ${
+                    lastBillPhotoResult.auditor_agreed
+                      ? 'text-[#065F46] dark:text-emerald-300'
+                      : 'text-[#92400E] dark:text-amber-300'
+                  }`}
+                >
+                  {lastBillPhotoResult.auditor_agreed ? (
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                  ) : (
+                    <AlertCircle className="h-3.5 w-3.5" />
+                  )}
+                  Auditor Gate
+                </span>
+                {lastBillPhotoResult.status === 'NEEDS_CA_REVIEW' && (
+                  <span className="text-[11px] font-semibold text-[#92400E] dark:text-amber-300">
+                    Routed to Tab 2 (CA Partner Queue)
+                  </span>
+                )}
+              </div>
+            </div>
+            {lastBillPhotoResult.notes && (
+              <p className="mt-2 text-xs text-[#4B5563] dark:text-slate-300">
+                {lastBillPhotoResult.notes}
+              </p>
+            )}
           </div>
         )}
 

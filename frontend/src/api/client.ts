@@ -1,11 +1,16 @@
 import {
+  buildMockWhatsAppReminder,
   DEFAULT_POLICY,
+  MOCK_BILL_READ_RESULT,
   MOCK_CLOSE_DETAIL,
   MOCK_CLOSE_LIST,
   MOCK_EVAL_REPORT,
   MOCK_HEALTH,
+  MOCK_RISK_SIMULATIONS,
+  MOCK_SUPPLIERS,
 } from '../mocks/mockData'
 import type {
+  BillReadResult,
   CAReviewRequest,
   CloseCreateRequest,
   CloseDetailResponse,
@@ -13,6 +18,10 @@ import type {
   EvalReport,
   HealthResponse,
   PolicyConfig,
+  RiskSimulation,
+  RiskSimulationRequest,
+  SupplierRisk,
+  WhatsAppReminder,
 } from '../types/api'
 
 export const API_BASE_URL: string =
@@ -196,4 +205,100 @@ export async function getLatestEval(useMock: boolean): Promise<EvalReport> {
     return { ...MOCK_EVAL_REPORT }
   }
   return requestJson<EvalReport>('/api/evals/latest')
+}
+
+export async function getSuppliers(
+  useMock: boolean,
+  closeId: string,
+): Promise<SupplierRisk[]> {
+  if (useMock) {
+    return MOCK_SUPPLIERS.map((s) => ({ ...s, factors: [...s.factors] }))
+  }
+  return requestJson<SupplierRisk[]>(
+    `/api/closes/${encodeURIComponent(closeId)}/suppliers`,
+  )
+}
+
+export async function uploadBillPhoto(
+  useMock: boolean,
+  closeId: string,
+  file: File,
+): Promise<BillReadResult> {
+  if (useMock) {
+    const isBlurry = file.name.toLowerCase().includes('blurry')
+    return isBlurry
+      ? {
+          ...MOCK_BILL_READ_RESULT,
+          invoice_number: 'PH/2026/BLR',
+          confidence: 0.62,
+          auditor_agreed: false,
+          status: 'NEEDS_CA_REVIEW',
+          notes: 'Blurry image detected; printed tax figures require CA review.',
+        }
+      : { ...MOCK_BILL_READ_RESULT }
+  }
+
+  const formData = new FormData()
+  formData.append('file', file)
+
+  let response: Response
+  try {
+    response = await fetch(
+      `${API_BASE_URL}/api/closes/${encodeURIComponent(closeId)}/bills/photo`,
+      {
+        method: 'POST',
+        body: formData,
+      },
+    )
+  } catch {
+    throw new ApiError(
+      `Cannot reach FastAPI backend at ${API_BASE_URL}. Ensure uvicorn is running on :8000.`,
+      0,
+    )
+  }
+
+  if (!response.ok) {
+    let detail = `Request failed with HTTP ${response.status}`
+    try {
+      const errBody: unknown = await response.json()
+      detail = extractFastApiError(errBody, response.status)
+    } catch {
+      // Keep generic message
+    }
+    throw new ApiError(detail, response.status)
+  }
+
+  return (await response.json()) as BillReadResult
+}
+
+export async function getWhatsAppReminder(
+  useMock: boolean,
+  closeId: string,
+  gstin: string,
+): Promise<WhatsAppReminder> {
+  if (useMock) {
+    const supplier =
+      MOCK_SUPPLIERS.find((s) => s.gstin === gstin) ?? MOCK_SUPPLIERS[0]
+    return buildMockWhatsAppReminder(supplier)
+  }
+  return requestJson<WhatsAppReminder>(
+    `/api/closes/${encodeURIComponent(closeId)}/suppliers/${encodeURIComponent(gstin)}/whatsapp`,
+  )
+}
+
+export async function runRiskSimulation(
+  useMock: boolean,
+  closeId: string,
+  payload: RiskSimulationRequest,
+): Promise<RiskSimulation> {
+  if (useMock) {
+    return { ...MOCK_RISK_SIMULATIONS[payload.claim_mode] }
+  }
+  return requestJson<RiskSimulation>(
+    `/api/closes/${encodeURIComponent(closeId)}/risk-simulation`,
+    {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    },
+  )
 }

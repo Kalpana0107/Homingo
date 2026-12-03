@@ -64,11 +64,11 @@
 
 ## Slide 6 — Live Product Walkthrough
 
-**On-Screen Copy (36 words):**
-- **Headline:** 3-Tab CA Desk for Real Exceptions
-1. **Intake:** 10 auto-approved vs. 10 paused buckets.
-2. **CA Queue:** `INV-16` (Diwali dinner, Sec 17(5)) & `INV-20` (`₹88,500` cap) override with audit note.
-3. **Dossier:** Table 4 + 1-click Revert.
+**On-Screen Copy (38 words):**
+- **Headline:** 3-Tab CA Desk + 4 Autonomous USP Workflows
+1. **Intake:** 20-invoice close + **Bill Photo Reader** (`AUTO_OK` / `NEEDS_CA_REVIEW`).
+2. **CA Queue:** `INV-16`/`INV-20` + **Vendor Risk Badges** + **WhatsApp `wa.me`**.
+3. **Dossier:** Table 4, **Tax Risk Simulator**, 1-click **Revert**.
 
 **Visual Layout Cue:** 3-frame annotated UI strip pasting live React screenshots (`:5173`): Tab 1 KPI strip + filter table, Tab 2 `INV-16`/`INV-20` cards, Tab 3 Table 4 + Audit Log `Revert` button.
 

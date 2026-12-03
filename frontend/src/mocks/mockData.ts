@@ -1,9 +1,14 @@
 import type {
+  BillReadResult,
   CloseDetailResponse,
   CloseListItem,
   EvalReport,
   HealthResponse,
   PolicyConfig,
+  RiskSimulation,
+  SimClaimMode,
+  SupplierRisk,
+  WhatsAppReminder,
 } from '../types/api'
 
 export const DEFAULT_POLICY: PolicyConfig = {
@@ -375,4 +380,130 @@ export const MOCK_EVAL_REPORT: EvalReport = {
   manual_baseline_cost_paise: 750000,
   per_invoice_results: [],
 }
+
+export const MOCK_SUPPLIERS: SupplierRisk[] = [
+  {
+    gstin: '27AADCA5555K1Z2',
+    name: 'Apex Fasteners Pvt Ltd',
+    phone: '+919000000018',
+    risk_score: 80,
+    band: 'HIGH',
+    factors: [
+      '5 late GSTR-1 filing month(s) in last 6 months',
+      '65.0% historical GSTR-2B mismatch rate',
+      '4 historical missing bill(s) over 6 months',
+      '2 missing GSTR-2B bill(s) in current close',
+    ],
+    missing_bill_count: 2,
+    missing_bill_value_paise: 4720000,
+  },
+  {
+    gstin: '27AABFS7788N1Z4',
+    name: 'Saffron Spice Hospitality LLP',
+    phone: '+919000000016',
+    risk_score: 2,
+    band: 'LOW',
+    factors: ['5.0% historical GSTR-2B mismatch rate'],
+    missing_bill_count: 0,
+    missing_bill_value_paise: 0,
+  },
+  {
+    gstin: '27AAACK4321M1Z8',
+    name: 'Kalyani Precision Metals Pvt Ltd',
+    phone: '+919000000001',
+    risk_score: 0,
+    band: 'LOW',
+    factors: ['Consistent on-time GSTR-1 filing over last 6 months'],
+    missing_bill_count: 0,
+    missing_bill_value_paise: 0,
+  },
+]
+
+export const MOCK_BILL_READ_RESULT: BillReadResult = {
+  invoice_number: 'PH/2026/001',
+  supplier_gstin: '27AAACK4321M1ZJ',
+  supplier_name: 'Kalyani Precision Metals Pvt Ltd',
+  invoice_date: '2026-11-24',
+  taxable_paise: 1000000,
+  cgst_paise: 90000,
+  sgst_paise: 90000,
+  igst_paise: 0,
+  total_paise: 1180000,
+  confidence: 0.96,
+  gstin_ok: true,
+  arithmetic_ok: true,
+  auditor_agreed: true,
+  status: 'AUTO_OK',
+  notes: 'Clean printed supplier tax invoice extracted via Vision.',
+}
+
+export function buildMockWhatsAppReminder(supplier: SupplierRisk): WhatsAppReminder {
+  const message =
+    supplier.missing_bill_count > 0
+      ? `Hello ${supplier.name} Accounts Team, missing GSTR-2B invoice(s) detected (Total value: ₹47,200.00). URGENT: Please file GSTR-1 by tomorrow 5:00 PM IST.`
+      : `Hello ${supplier.name} Accounts Team, kindly confirm your GSTR-1 filing status at your earliest convenience.`
+  const digits = supplier.phone.replace(/\D/g, '')
+  return {
+    gstin: supplier.gstin,
+    supplier_name: supplier.name,
+    phone: supplier.phone,
+    message,
+    wa_link: `https://wa.me/${digits}?text=${encodeURIComponent(message)}`,
+    missing_invoice_numbers:
+      supplier.missing_bill_count > 0 ? ['AF/2026/088', 'AF/2026/094'] : [],
+    missing_total_paise: supplier.missing_bill_value_paise,
+  }
+}
+
+export const MOCK_RISK_SIMULATIONS: Record<SimClaimMode, RiskSimulation> = {
+  all: {
+    claim_mode: 'all',
+    itc_total_paise: 960000,
+    itc_safe_paise: 180000,
+    itc_risky_paise: 780000,
+    est_interest_paise: 11539,
+    tax_saved_now_paise: 960000,
+    legal_risk_paise: 1571539,
+    net_benefit_paise: -611539,
+    notice_trigger: true,
+    trigger_reason: 'Risky ITC exceeds 10% of safe ITC (180000 paise).',
+    verdict: 'DANGER',
+    disclaimer:
+      'Estimate only — Chartered Accountant verification required before GSTR-3B filing.',
+    per_invoice_ids: ['INV-01', 'INV-16', 'INV-18', 'INV-19'],
+  },
+  safe_only: {
+    claim_mode: 'safe_only',
+    itc_total_paise: 180000,
+    itc_safe_paise: 180000,
+    itc_risky_paise: 0,
+    est_interest_paise: 0,
+    tax_saved_now_paise: 180000,
+    legal_risk_paise: 0,
+    net_benefit_paise: 180000,
+    notice_trigger: false,
+    trigger_reason: 'Zero risky or blocked ITC claimed; no notice trigger.',
+    verdict: 'SAFE',
+    disclaimer:
+      'Estimate only — Chartered Accountant verification required before GSTR-3B filing.',
+    per_invoice_ids: ['INV-01'],
+  },
+  custom: {
+    claim_mode: 'custom',
+    itc_total_paise: 240000,
+    itc_safe_paise: 180000,
+    itc_risky_paise: 60000,
+    est_interest_paise: 887,
+    tax_saved_now_paise: 240000,
+    legal_risk_paise: 120887,
+    net_benefit_paise: 119113,
+    notice_trigger: true,
+    trigger_reason: 'Risky ITC exceeds 10% of safe ITC (180000 paise).',
+    verdict: 'DANGER',
+    disclaimer:
+      'Estimate only — Chartered Accountant verification required before GSTR-3B filing.',
+    per_invoice_ids: ['INV-01', 'INV-16'],
+  },
+}
+
 

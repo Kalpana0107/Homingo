@@ -22,11 +22,15 @@ import {
   checkHealth,
   getCloseDetail,
   getLatestEval,
+  getSuppliers,
+  getWhatsAppReminder,
   listCloses,
   revertAuditLog,
   runCustomClose,
+  runRiskSimulation,
   runSampleClose,
   submitCAReview,
+  uploadBillPhoto,
 } from './api/client'
 import { CAReviewTab } from './components/CAReviewTab'
 import { DossierTab } from './components/DossierTab'
@@ -37,9 +41,11 @@ import {
   DEFAULT_POLICY,
   MOCK_CLOSE_DETAIL,
   MOCK_CLOSE_LIST,
+  MOCK_SUPPLIERS,
 } from './mocks/mockData'
 import type {
   AuditLogEntry,
+  BillReadResult,
   CAReviewRequest,
   CloseDetailResponse,
   CloseListItem,
@@ -49,6 +55,10 @@ import type {
   HealthResponse,
   IMSAction,
   PurchaseInvoiceInput,
+  RiskSimulation,
+  RiskSimulationRequest,
+  SupplierRisk,
+  WhatsAppReminder,
 } from './types/api'
 import {
   CLOSE_STATUS_STYLES,
@@ -235,6 +245,12 @@ export function App() {
   })
   const [tourStepIndex, setTourStepIndex] = useState(0)
   const [health, setHealth] = useState<HealthResponse | null>(null)
+  const [suppliers, setSuppliers] = useState<SupplierRisk[]>([])
+  const [lastBillPhotoResult, setLastBillPhotoResult] =
+    useState<BillReadResult | null>(null)
+  const [riskSimulation, setRiskSimulation] = useState<RiskSimulation | null>(
+    null,
+  )
 
   useEffect(() => {
     const root = document.documentElement
@@ -292,6 +308,18 @@ export function App() {
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
+  const refreshSuppliers = useCallback(
+    async (closeId: string, mockMode: boolean) => {
+      try {
+        const list = await getSuppliers(mockMode, closeId)
+        setSuppliers(list)
+      } catch {
+        setSuppliers(mockMode ? MOCK_SUPPLIERS : [])
+      }
+    },
+    [],
+  )
+
   useEffect(() => {
     let cancelled = false
 
@@ -326,9 +354,13 @@ export function App() {
           const detail = await getCloseDetail(useMock, closesRes[0].close_id)
           if (!cancelled) {
             setCloseDetail(detail)
+            setLastBillPhotoResult(null)
+            setRiskSimulation(null)
+            await refreshSuppliers(detail.close_id, useMock)
           }
         } else {
           setCloseDetail(null)
+          setSuppliers([])
         }
       } catch (err) {
         if (cancelled) return
@@ -396,6 +428,9 @@ export function App() {
         closeDetail?.policy ?? DEFAULT_POLICY,
       )
       setCloseDetail(detail)
+      setLastBillPhotoResult(null)
+      setRiskSimulation(null)
+      await refreshSuppliers(detail.close_id, useMock)
       if (useMock) {
         syncCloseListFromDetail(detail)
       } else {
@@ -425,6 +460,9 @@ export function App() {
         gstr2b,
       })
       setCloseDetail(detail)
+      setLastBillPhotoResult(null)
+      setRiskSimulation(null)
+      await refreshSuppliers(detail.close_id, useMock)
       if (useMock) {
         syncCloseListFromDetail(detail)
       } else {
@@ -448,6 +486,9 @@ export function App() {
     try {
       const detail = await getCloseDetail(useMock, closeId)
       setCloseDetail(detail)
+      setLastBillPhotoResult(null)
+      setRiskSimulation(null)
+      await refreshSuppliers(detail.close_id, useMock)
     } catch (err) {
       const msg =
         err instanceof Error ? err.message : `Failed to load close ${closeId}.`
@@ -561,6 +602,7 @@ export function App() {
           logId,
         )
         setCloseDetail(updated)
+        await refreshSuppliers(updated.close_id, false)
         const updatedList = await listCloses(false)
         setCloseList(updatedList)
         return
@@ -572,6 +614,27 @@ export function App() {
       )
       if (!targetLog || !targetLog.previous_snapshot_json) {
         throw new Error(`Audit log ${logId} cannot be reverted.`)
+      }
+
+      const nextLogId = `log_${String(closeDetail.audit_logs.length + 1).padStart(3, '0')}`
+      if (targetLog.action === 'RISK_SIMULATED') {
+        setRiskSimulation(null)
+        const revertLog: AuditLogEntry = {
+          log_id: nextLogId,
+          close_id: closeDetail.close_id,
+          invoice_id: targetLog.invoice_id,
+          actor: 'HUMAN_CA',
+          action: 'REVERTED',
+          previous_snapshot_json: targetLog.new_snapshot_json,
+          new_snapshot_json: targetLog.previous_snapshot_json,
+          reason: `Reverted audit log ${targetLog.log_id}`,
+          created_at_utc: new Date().toISOString(),
+        }
+        setCloseDetail({
+          ...closeDetail,
+          audit_logs: [...closeDetail.audit_logs, revertLog],
+        })
+        return
       }
 
       const restored = JSON.parse(
@@ -591,7 +654,6 @@ export function App() {
           : inv,
       )
 
-      const nextLogId = `log_${String(closeDetail.audit_logs.length + 1).padStart(3, '0')}`
       const revertLog: AuditLogEntry = {
         log_id: nextLogId,
         close_id: closeDetail.close_id,
@@ -614,6 +676,77 @@ export function App() {
     } catch (err) {
       const msg =
         err instanceof Error ? err.message : 'Failed to revert audit entry.'
+      setError(msg)
+      throw err
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  async function handleUploadBillPhoto(file: File) {
+    if (!closeDetail) return
+    setIsLoading(true)
+    setError(null)
+    try {
+      const result = await uploadBillPhoto(useMock, closeDetail.close_id, file)
+      setLastBillPhotoResult(result)
+      if (!useMock) {
+        const refreshed = await getCloseDetail(false, closeDetail.close_id)
+        setCloseDetail(refreshed)
+        await refreshSuppliers(refreshed.close_id, false)
+        const updatedList = await listCloses(false)
+        setCloseList(updatedList)
+      }
+    } catch (err) {
+      const msg =
+        err instanceof Error ? err.message : 'Failed to upload bill photo.'
+      setError(msg)
+      throw err
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  async function handleGetWhatsAppReminder(
+    gstin: string,
+  ): Promise<WhatsAppReminder> {
+    if (!closeDetail) {
+      throw new Error('No active close loaded.')
+    }
+    return getWhatsAppReminder(useMock, closeDetail.close_id, gstin)
+  }
+
+  async function handleRunRiskSimulation(payload: RiskSimulationRequest) {
+    if (!closeDetail) return
+    setIsLoading(true)
+    setError(null)
+    try {
+      const sim = await runRiskSimulation(useMock, closeDetail.close_id, payload)
+      setRiskSimulation(sim)
+      if (!useMock) {
+        const refreshed = await getCloseDetail(false, closeDetail.close_id)
+        setCloseDetail(refreshed)
+      } else {
+        const nextLogId = `log_${String(closeDetail.audit_logs.length + 1).padStart(3, '0')}`
+        const simLog: AuditLogEntry = {
+          log_id: nextLogId,
+          close_id: closeDetail.close_id,
+          invoice_id: 'CLOSE_WIDE',
+          actor: 'HUMAN_CA',
+          action: 'RISK_SIMULATED',
+          previous_snapshot_json: JSON.stringify(closeDetail.summary),
+          new_snapshot_json: JSON.stringify(sim),
+          reason: `Risk simulation (${sim.claim_mode}): verdict=${sim.verdict}, net_benefit_paise=${sim.net_benefit_paise}`,
+          created_at_utc: new Date().toISOString(),
+        }
+        setCloseDetail({
+          ...closeDetail,
+          audit_logs: [...closeDetail.audit_logs, simLog],
+        })
+      }
+    } catch (err) {
+      const msg =
+        err instanceof Error ? err.message : 'Failed to run risk simulation.'
       setError(msg)
       throw err
     } finally {
@@ -1023,17 +1156,21 @@ export function App() {
               closeDetail={closeDetail}
               isLoading={isLoading}
               error={health?.ok || useMock ? error : null}
+              lastBillPhotoResult={lastBillPhotoResult}
               onRunSampleClose={handleRunSampleClose}
               onRunCustomClose={handleRunCustomClose}
+              onUploadBillPhoto={handleUploadBillPhoto}
             />
           )}
 
           {activeTab === 'ca_queue' && (
             <CAReviewTab
               closeDetail={closeDetail}
+              suppliers={suppliers}
               isMutating={isLoading}
               error={health?.ok || useMock ? error : null}
               onReviewInvoice={handleReviewInvoice}
+              onGetWhatsAppReminder={handleGetWhatsAppReminder}
             />
           )}
 
@@ -1041,9 +1178,11 @@ export function App() {
             <DossierTab
               closeDetail={closeDetail}
               evalReport={evalReport}
+              riskSimulation={riskSimulation}
               isMutating={isLoading}
               error={health?.ok || useMock ? error : null}
               onRevertAuditLog={handleRevertAuditLog}
+              onRunRiskSimulation={handleRunRiskSimulation}
             />
           )}
         </main>
