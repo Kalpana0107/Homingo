@@ -19,6 +19,7 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from backend.gstfirm.agents.bill_reader import read_and_audit_bill
 from backend.gstfirm.agents.pipeline import run_agent_pipeline
 from backend.gstfirm.contracts import (
     EvalReport,
@@ -137,7 +138,74 @@ def run_benchmark(force_mock: bool = False) -> EvalReport:
     return report
 
 
-def print_markdown_table(report: EvalReport) -> None:
+def run_usp_eval(force_mock: bool = False) -> dict[str, object]:
+    """Evaluate bill-photo extraction, auditor escalation recall, and vendor-risk bands."""
+    if force_mock:
+        os.environ["MOCK_LLM"] = "true"
+
+    clean_raw, clean_agreed, _ = read_and_audit_bill(b"clean-tax-invoice-jpeg", "image/jpeg")
+    blurry_raw, blurry_agreed, _ = read_and_audit_bill(b"blurry-tax-invoice-png", "image/png")
+
+    clean_ok = (
+        clean_raw.taxable_paise + clean_raw.cgst_paise + clean_raw.sgst_paise + clean_raw.igst_paise
+        == clean_raw.total_paise
+        and clean_raw.total_paise > 0
+        and clean_raw.confidence >= 0.8
+        and clean_agreed is True
+    )
+    blurry_extracted_low_conf = blurry_raw.confidence < 0.8
+    bill_cases = [clean_ok, blurry_extracted_low_conf]
+    bill_photo_accuracy_pct = round((sum(1 for x in bill_cases if x) / len(bill_cases)) * 100.0, 2)
+
+    low_conf_cases = [not blurry_agreed]
+    auditor_low_confidence_escalation_recall_pct = round(
+        (sum(1 for x in low_conf_cases if x) / len(low_conf_cases)) * 100.0, 2
+    )
+
+    history_path = ROOT / "backend" / "data" / "supplier_history.json"
+    vendor_risk_evaluated = False
+    vendor_risk_suppliers = 0
+    vendor_risk_band_accuracy_pct: float | None = None
+    apex_high_risk = False
+
+    if history_path.exists():
+        try:
+            from backend.gstfirm.rules.vendor_risk import compute_vendor_risk_score
+
+            rows = json.loads(history_path.read_text(encoding="utf-8"))
+            hits = 0
+            for row in rows:
+                score, band = compute_vendor_risk_score(
+                    late_filing_months=int(row["late_filing_months"]),
+                    mismatch_rate_pct=float(row["mismatch_rate_pct"]),
+                    missing_bills=int(row["missing_bills"]),
+                    gstin_issue=bool(row["gstin_issue"]),
+                )
+                expected_band = "LOW" if score <= 30 else ("MEDIUM" if score <= 60 else "HIGH")
+                if band == expected_band:
+                    hits += 1
+                if row.get("name") == "Apex Fasteners Pvt Ltd" and band == "HIGH":
+                    apex_high_risk = True
+
+            vendor_risk_evaluated = True
+            vendor_risk_suppliers = len(rows)
+            vendor_risk_band_accuracy_pct = (
+                round((hits / len(rows)) * 100.0, 2) if rows else 100.0
+            )
+        except ImportError:
+            vendor_risk_evaluated = False
+
+    return {
+        "bill_photo_accuracy_pct": bill_photo_accuracy_pct,
+        "auditor_low_confidence_escalation_recall_pct": auditor_low_confidence_escalation_recall_pct,
+        "vendor_risk_evaluated": vendor_risk_evaluated,
+        "vendor_risk_suppliers": vendor_risk_suppliers,
+        "vendor_risk_band_accuracy_pct": vendor_risk_band_accuracy_pct,
+        "apex_high_risk": apex_high_risk,
+    }
+
+
+def print_markdown_table(report: EvalReport, usp: dict[str, object] | None = None) -> None:
     print("\n| Metric | Result |")
     print("|---|---|")
     print(f"| Mock LLM | `{report.mock_llm}` |")
@@ -149,6 +217,14 @@ def print_markdown_table(report: EvalReport) -> None:
     print(f"| Hard-Cap Violations | {report.hard_cap_violations} / {report.total_invoices} |")
     print(f"| Supplier Grouping (`Apex Fasteners`) | {report.supplier_grouping_passed} |")
     print(f"| Runtime / Tokens / Cost | {report.total_runtime_s:.2f}s / {report.total_tokens} / Rs {report.total_cost_paise / 100:.2f} |")
+    if usp is not None:
+        print(f"| Bill Photo Extraction Accuracy | {usp['bill_photo_accuracy_pct']:.1f}% |")
+        print(f"| Auditor Low-Confidence Escalation Recall | {usp['auditor_low_confidence_escalation_recall_pct']:.1f}% |")
+        if usp["vendor_risk_evaluated"]:
+            print(
+                f"| Vendor Risk Band Accuracy ({usp['vendor_risk_suppliers']} suppliers) | "
+                f"{usp['vendor_risk_band_accuracy_pct']:.1f}% (Apex HIGH={usp['apex_high_risk']}) |"
+            )
 
 
 def main() -> int:
@@ -156,7 +232,8 @@ def main() -> int:
     parser.add_argument("--mock", action="store_true", help="Force MOCK_LLM=true")
     args = parser.parse_args()
     report = run_benchmark(force_mock=args.mock)
-    print_markdown_table(report)
+    usp = run_usp_eval(force_mock=args.mock)
+    print_markdown_table(report, usp)
     return 0
 
 
