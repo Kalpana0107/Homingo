@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import sqlite3
 import threading
@@ -21,6 +22,7 @@ from backend.gstfirm.contracts import (
     IMSAction,
     InvoiceCloseRecord,
     PolicyConfig,
+    RiskSimulation,
     UsageMetrics,
 )
 from backend.gstfirm.rules.summary import build_gstr3b_summary
@@ -413,7 +415,7 @@ def revert_audit_log(close_id: str, log_id: str) -> CloseDetailResponse:
 
             log_row = conn.execute(
                 """
-                SELECT invoice_id, previous_snapshot_json
+                SELECT invoice_id, action, previous_snapshot_json, new_snapshot_json
                 FROM audit_logs
                 WHERE close_id = ? AND log_id = ?
                 """,
@@ -428,29 +430,175 @@ def revert_audit_log(close_id: str, log_id: str) -> CloseDetailResponse:
                     f"Cannot revert initial audit log '{log_id}' because previous_snapshot_json is null."
                 )
 
-            invoice_id = log_row["invoice_id"]
-            target_idx: int | None = None
-            for idx, rec in enumerate(detail.invoices):
-                if rec.input.invoice_id == invoice_id:
-                    target_idx = idx
-                    break
-            if target_idx is None:
-                raise RecordNotFoundError(f"Invoice '{invoice_id}' not found in close '{close_id}'.")
+            now_utc = _utc_now_iso()
+            revert_log_id = _next_log_id(conn, close_id)
+            log_action = log_row["action"]
 
-            current_snapshot_json = detail.invoices[target_idx].model_dump_json()
-            restored_record = InvoiceCloseRecord.model_validate_json(prev_json)
+            if log_action == "BILL_PHOTO_ADDED" or prev_json.lstrip().startswith("["):
+                restored_records = [
+                    InvoiceCloseRecord.model_validate(item)
+                    for item in json.loads(prev_json)
+                ]
+                current_snapshot_json = json.dumps(
+                    [rec.model_dump(mode="json") for rec in detail.invoices]
+                )
+                updated_summary, new_status = _recompute_summary_and_status(
+                    detail.summary, restored_records
+                )
+                conn.execute("DELETE FROM invoices WHERE close_id = ?", (close_id,))
+                for pos, rec in enumerate(restored_records):
+                    conn.execute(
+                        """
+                        INSERT INTO invoices (close_id, invoice_id, record_json, position)
+                        VALUES (?, ?, ?, ?)
+                        """,
+                        (close_id, rec.input.invoice_id, rec.model_dump_json(), pos),
+                    )
+                conn.execute(
+                    """
+                    UPDATE monthly_closes
+                    SET status = ?, summary_json = ?, updated_at_utc = ?
+                    WHERE close_id = ?
+                    """,
+                    (new_status, updated_summary.model_dump_json(), now_utc, close_id),
+                )
+                conn.execute(
+                    """
+                    INSERT INTO audit_logs (
+                        log_id, close_id, invoice_id, actor, action,
+                        previous_snapshot_json, new_snapshot_json, reason, created_at_utc
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        revert_log_id,
+                        close_id,
+                        log_row["invoice_id"],
+                        "HUMAN_CA",
+                        "REVERTED",
+                        current_snapshot_json,
+                        prev_json,
+                        f"Reverted audit log {log_id}",
+                        now_utc,
+                    ),
+                )
+            elif log_action == "RISK_SIMULATED":
+                conn.execute(
+                    "UPDATE monthly_closes SET updated_at_utc = ? WHERE close_id = ?",
+                    (now_utc, close_id),
+                )
+                conn.execute(
+                    """
+                    INSERT INTO audit_logs (
+                        log_id, close_id, invoice_id, actor, action,
+                        previous_snapshot_json, new_snapshot_json, reason, created_at_utc
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        revert_log_id,
+                        close_id,
+                        log_row["invoice_id"],
+                        "HUMAN_CA",
+                        "REVERTED",
+                        log_row["new_snapshot_json"],
+                        prev_json,
+                        f"Reverted audit log {log_id}",
+                        now_utc,
+                    ),
+                )
+            else:
+                invoice_id = log_row["invoice_id"]
+                target_idx: int | None = None
+                for idx, rec in enumerate(detail.invoices):
+                    if rec.input.invoice_id == invoice_id:
+                        target_idx = idx
+                        break
+                if target_idx is None:
+                    raise RecordNotFoundError(
+                        f"Invoice '{invoice_id}' not found in close '{close_id}'."
+                    )
 
-            updated_records = list(detail.invoices)
-            updated_records[target_idx] = restored_record
+                current_snapshot_json = detail.invoices[target_idx].model_dump_json()
+                restored_record = InvoiceCloseRecord.model_validate_json(prev_json)
+
+                updated_records = list(detail.invoices)
+                updated_records[target_idx] = restored_record
+                updated_summary, new_status = _recompute_summary_and_status(
+                    detail.summary, updated_records
+                )
+
+                conn.execute(
+                    "UPDATE invoices SET record_json = ? WHERE close_id = ? AND invoice_id = ?",
+                    (restored_record.model_dump_json(), close_id, invoice_id),
+                )
+                conn.execute(
+                    """
+                    UPDATE monthly_closes
+                    SET status = ?, summary_json = ?, updated_at_utc = ?
+                    WHERE close_id = ?
+                    """,
+                    (new_status, updated_summary.model_dump_json(), now_utc, close_id),
+                )
+                conn.execute(
+                    """
+                    INSERT INTO audit_logs (
+                        log_id, close_id, invoice_id, actor, action,
+                        previous_snapshot_json, new_snapshot_json, reason, created_at_utc
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        revert_log_id,
+                        close_id,
+                        invoice_id,
+                        "HUMAN_CA",
+                        "REVERTED",
+                        current_snapshot_json,
+                        restored_record.model_dump_json(),
+                        f"Reverted audit log {log_id}",
+                        now_utc,
+                    ),
+                )
+
+            conn.commit()
+            updated = _load_close_detail_in_conn(conn, close_id)
+            assert updated is not None
+            return updated
+
+
+def add_bill_photo_invoice(
+    close_id: str,
+    new_record: InvoiceCloseRecord,
+    reason: str,
+) -> CloseDetailResponse:
+    """Append an extracted bill-photo invoice and record a revertable audit log."""
+    with DB_LOCK:
+        with _connect() as conn:
+            _ensure_schema(conn)
+            detail = _load_close_detail_in_conn(conn, close_id)
+            if detail is None:
+                raise RecordNotFoundError(f"Close '{close_id}' not found.")
+
+            previous_snapshot_json = json.dumps(
+                [rec.model_dump(mode="json") for rec in detail.invoices]
+            )
+            max_row = conn.execute(
+                "SELECT COALESCE(MAX(position), -1) AS max_pos FROM invoices WHERE close_id = ?",
+                (close_id,),
+            ).fetchone()
+            next_pos = int(max_row["max_pos"]) + 1 if max_row else len(detail.invoices)
+
+            updated_records = [*detail.invoices, new_record]
             updated_summary, new_status = _recompute_summary_and_status(
                 detail.summary, updated_records
             )
             now_utc = _utc_now_iso()
-            revert_log_id = _next_log_id(conn, close_id)
+            log_id = _next_log_id(conn, close_id)
 
             conn.execute(
-                "UPDATE invoices SET record_json = ? WHERE close_id = ? AND invoice_id = ?",
-                (restored_record.model_dump_json(), close_id, invoice_id),
+                """
+                INSERT INTO invoices (close_id, invoice_id, record_json, position)
+                VALUES (?, ?, ?, ?)
+                """,
+                (close_id, new_record.input.invoice_id, new_record.model_dump_json(), next_pos),
             )
             conn.execute(
                 """
@@ -468,14 +616,62 @@ def revert_audit_log(close_id: str, log_id: str) -> CloseDetailResponse:
                 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
-                    revert_log_id,
+                    log_id,
                     close_id,
-                    invoice_id,
+                    new_record.input.invoice_id,
+                    "BILL_PHOTO_UPLOAD",
+                    "BILL_PHOTO_ADDED",
+                    previous_snapshot_json,
+                    new_record.model_dump_json(),
+                    reason,
+                    now_utc,
+                ),
+            )
+
+            conn.commit()
+            updated = _load_close_detail_in_conn(conn, close_id)
+            assert updated is not None
+            return updated
+
+
+def log_risk_simulation(
+    close_id: str,
+    simulation: RiskSimulation,
+) -> CloseDetailResponse:
+    """Append an immutable RISK_SIMULATED audit log row for a close."""
+    with DB_LOCK:
+        with _connect() as conn:
+            _ensure_schema(conn)
+            detail = _load_close_detail_in_conn(conn, close_id)
+            if detail is None:
+                raise RecordNotFoundError(f"Close '{close_id}' not found.")
+
+            now_utc = _utc_now_iso()
+            log_id = _next_log_id(conn, close_id)
+            conn.execute(
+                "UPDATE monthly_closes SET updated_at_utc = ? WHERE close_id = ?",
+                (now_utc, close_id),
+            )
+            conn.execute(
+                """
+                INSERT INTO audit_logs (
+                    log_id, close_id, invoice_id, actor, action,
+                    previous_snapshot_json, new_snapshot_json, reason, created_at_utc
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    log_id,
+                    close_id,
+                    "CLOSE_WIDE",
                     "HUMAN_CA",
-                    "REVERTED",
-                    current_snapshot_json,
-                    restored_record.model_dump_json(),
-                    f"Reverted audit log {log_id}",
+                    "RISK_SIMULATED",
+                    detail.summary.model_dump_json(),
+                    simulation.model_dump_json(),
+                    (
+                        f"Risk simulation ({simulation.claim_mode}): "
+                        f"verdict={simulation.verdict}, "
+                        f"net_benefit_paise={simulation.net_benefit_paise}"
+                    ),
                     now_utc,
                 ),
             )

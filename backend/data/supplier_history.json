@@ -1,0 +1,173 @@
+[
+  {
+    "gstin": "27AAACK4321M1ZJ",
+    "name": "Kalyani Precision Metals Pvt Ltd",
+    "phone": "+919000000001",
+    "late_filing_months": 0,
+    "mismatch_rate_pct": 0.0,
+    "missing_bills": 0,
+    "gstin_issue": false
+  },
+  {
+    "gstin": "27AABCS2109D1ZV",
+    "name": "Sahyadri Industrial Hydraulics LLP",
+    "phone": "+919000000002",
+    "late_filing_months": 0,
+    "mismatch_rate_pct": 2.0,
+    "missing_bills": 0,
+    "gstin_issue": false
+  },
+  {
+    "gstin": "29AABCD3344E1ZX",
+    "name": "Deccan CNC Components Pvt Ltd",
+    "phone": "+919000000003",
+    "late_filing_months": 1,
+    "mismatch_rate_pct": 5.0,
+    "missing_bills": 0,
+    "gstin_issue": false
+  },
+  {
+    "gstin": "24AABCS5123F1ZT",
+    "name": "Sabarmati Alloy Castings Ltd",
+    "phone": "+919000000004",
+    "late_filing_months": 0,
+    "mismatch_rate_pct": 0.0,
+    "missing_bills": 0,
+    "gstin_issue": false
+  },
+  {
+    "gstin": "27AABCP6677G1Z3",
+    "name": "Pune Tooling & Dies Pvt Ltd",
+    "phone": "+919000000005",
+    "late_filing_months": 1,
+    "mismatch_rate_pct": 4.0,
+    "missing_bills": 0,
+    "gstin_issue": false
+  },
+  {
+    "gstin": "29AAACB7788H1Z6",
+    "name": "Bengaluru Controls & Drives Pvt Ltd",
+    "phone": "+919000000006",
+    "late_filing_months": 0,
+    "mismatch_rate_pct": 3.0,
+    "missing_bills": 0,
+    "gstin_issue": false
+  },
+  {
+    "gstin": "27AAACN8899J1ZN",
+    "name": "Nashik Polymer Seals Pvt Ltd",
+    "phone": "+919000000007",
+    "late_filing_months": 1,
+    "mismatch_rate_pct": 6.0,
+    "missing_bills": 0,
+    "gstin_issue": false
+  },
+  {
+    "gstin": "24AAACS9900K1ZA",
+    "name": "Surat Industrial Coolants Pvt Ltd",
+    "phone": "+919000000008",
+    "late_filing_months": 0,
+    "mismatch_rate_pct": 2.5,
+    "missing_bills": 0,
+    "gstin_issue": false
+  },
+  {
+    "gstin": "27AABCM1122L1ZP",
+    "name": "Maratha Corrugated Packaging LLP",
+    "phone": "+919000000009",
+    "late_filing_months": 1,
+    "mismatch_rate_pct": 10.0,
+    "missing_bills": 0,
+    "gstin_issue": false
+  },
+  {
+    "gstin": "29AABCM2233M1ZD",
+    "name": "Mysuru Ferrous Castings Pvt Ltd",
+    "phone": "+919000000010",
+    "late_filing_months": 1,
+    "mismatch_rate_pct": 8.0,
+    "missing_bills": 0,
+    "gstin_issue": false
+  },
+  {
+    "gstin": "27AABCS3344N1Z3",
+    "name": "Shree Industrial Supplies Pvt Ltd",
+    "phone": "+919000000011",
+    "late_filing_months": 2,
+    "mismatch_rate_pct": 40.0,
+    "missing_bills": 1,
+    "gstin_issue": false
+  },
+  {
+    "gstin": "29AAACK4455P1ZY",
+    "name": "Karnataka Precision Bearings Ltd",
+    "phone": "+919000000012",
+    "late_filing_months": 2,
+    "mismatch_rate_pct": 45.0,
+    "missing_bills": 1,
+    "gstin_issue": false
+  },
+  {
+    "gstin": "27AAACP5566Q1ZP",
+    "name": "Precision Surface Coatings LLP",
+    "phone": "+919000000013",
+    "late_filing_months": 2,
+    "mismatch_rate_pct": 35.0,
+    "missing_bills": 1,
+    "gstin_issue": false
+  },
+  {
+    "gstin": "27AAACL6677R1ZL",
+    "name": "Loha Bright Bars Pvt Ltd",
+    "phone": "+919000000014",
+    "late_filing_months": 2,
+    "mismatch_rate_pct": 60.0,
+    "missing_bills": 1,
+    "gstin_issue": false
+  },
+  {
+    "gstin": "27AABCB7788S1ZX",
+    "name": "Bhavani Fabrication Works",
+    "phone": "+919000000015",
+    "late_filing_months": 4,
+    "mismatch_rate_pct": 50.0,
+    "missing_bills": 2,
+    "gstin_issue": true
+  },
+  {
+    "gstin": "27AABFS7788N1Z9",
+    "name": "Saffron Spice Hospitality LLP",
+    "phone": "+919000000016",
+    "late_filing_months": 0,
+    "mismatch_rate_pct": 5.0,
+    "missing_bills": 0,
+    "gstin_issue": false
+  },
+  {
+    "gstin": "27AABCW8899T1ZT",
+    "name": "Western Auto Care Garage",
+    "phone": "+919000000017",
+    "late_filing_months": 1,
+    "mismatch_rate_pct": 10.0,
+    "missing_bills": 0,
+    "gstin_issue": false
+  },
+  {
+    "gstin": "27AADCA5555K1ZG",
+    "name": "Apex Fasteners Pvt Ltd",
+    "phone": "+919000000018",
+    "late_filing_months": 5,
+    "mismatch_rate_pct": 65.0,
+    "missing_bills": 4,
+    "gstin_issue": false
+  },
+  {
+    "gstin": "29AAACB9911U1ZU",
+    "name": "Bharat Heavy Machining Systems Ltd",
+    "phone": "+919000000019",
+    "late_filing_months": 1,
+    "mismatch_rate_pct": 5.0,
+    "missing_bills": 0,
+    "gstin_issue": false
+  }
+]
