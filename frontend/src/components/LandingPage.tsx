@@ -20,7 +20,7 @@ import {
   Terminal,
   Workflow,
 } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { PipelineWorkflow } from './PipelineWorkflow'
 import { ThemeToggle } from './ThemeToggle'
 
@@ -193,6 +193,15 @@ export function LandingPage({
   )
   const activeCase =
     SANDBOX_CASES.find((c) => c.id === selectedCaseId) ?? SANDBOX_CASES[0]
+
+  const [asciiArt, setAsciiArt] = useState<string>('')
+
+  useEffect(() => {
+    fetch('/ascii-art.txt')
+      .then((res) => (res.ok ? res.text() : ''))
+      .then((text) => setAsciiArt(text))
+      .catch(() => {})
+  }, [])
 
   return (
     <div className="min-h-screen bg-[#F7F5F0] text-[#111827] dark:bg-[#0B1219] dark:text-slate-100">
@@ -719,6 +728,19 @@ export function LandingPage({
           </div>
         </div>
       </section>
+
+      {/* ASCII Art Showcase */}
+      {asciiArt && (
+        <section className="border-t border-[#DDD9CE] bg-[#F3F0E8] py-10 dark:border-slate-800 dark:bg-[#0A111A]">
+          <div className="mx-auto max-w-7xl px-6">
+            <div className="overflow-x-auto rounded-xl border border-[#DDD9CE] bg-[#0B121B] p-4 shadow-sm dark:border-slate-800">
+              <pre className="font-mono text-[6px] leading-[1.05] text-emerald-400/90 sm:text-[8px]">
+                {asciiArt}
+              </pre>
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* Final CTA Anchor */}
       <footer className="border-t border-[#DDD9CE] bg-[#EFECE4] py-14 dark:border-slate-800 dark:bg-[#080E15]">
