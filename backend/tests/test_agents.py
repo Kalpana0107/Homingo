@@ -328,3 +328,47 @@ def test_draft_whatsapp_formats_rupees_and_high_risk_urgency() -> None:
     assert "URGENT" not in low_msg
 
 
+
+def test_olostep_grounding_offline_deterministic() -> None:
+    from backend.gstfirm.agents.olostep_grounding import ground_section_17_5_citation
+
+    citation = ground_section_17_5_citation("996331", "Diwali team dinner catering")
+    assert "Sec 17(5)" in citation
+    assert "food and beverages" in citation.lower()
+
+
+def test_olostep_grounding_live_and_not_found_fallback(monkeypatch: pytest.MonkeyPatch) -> None:
+    import io
+    import json
+    from backend.gstfirm.agents.olostep_grounding import ground_section_17_5_citation
+
+    monkeypatch.setenv("MOCK_LLM", "false")
+    monkeypatch.setenv("OLOSTEP_API_KEY", "olostep_test_key")
+
+    class _FakeResponse:
+        def __init__(self, payload: dict) -> None:
+            self._buf = io.BytesIO(json.dumps(payload).encode("utf-8"))
+
+        def read(self) -> bytes:
+            return self._buf.read()
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args) -> None:
+            return None
+
+    monkeypatch.setattr(
+        "urllib.request.urlopen",
+        lambda req, timeout=8: _FakeResponse({"result": {"answer": "Section 17(5)(b)(i) blocks catering ITC."}}),
+    )
+    live_citation = ground_section_17_5_citation("996331", "Diwali team dinner")
+    assert live_citation.startswith("Olostep CBIC Grounding:")
+    assert "Section 17(5)(b)(i)" in live_citation
+
+    monkeypatch.setattr(
+        "urllib.request.urlopen",
+        lambda req, timeout=8: _FakeResponse({"result": {"answer": "NOT_FOUND"}}),
+    )
+    fallback_citation = ground_section_17_5_citation("996331", "Diwali team dinner")
+    assert "CGST Act Sec 17(5)" in fallback_citation

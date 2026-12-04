@@ -6,6 +6,7 @@ from datetime import datetime
 from typing import Any
 
 from backend.gstfirm.agents.llm_client import CallMeta, call_structured
+from backend.gstfirm.agents.olostep_grounding import ground_section_17_5_citation
 from backend.gstfirm.contracts import (
     DeterministicRuleResult,
     DiagnoserOutput,
@@ -103,6 +104,7 @@ def mock_diagnoser(user_payload: dict[str, Any]) -> DiagnoserOutput:
     matched_id = rule_result.matched_gstr2b_entry_id
 
     if blocked:
+        citation = ground_section_17_5_citation(invoice.hsn_sac_code, invoice.line_description)
         return DiagnoserOutput(
             invoice_id=invoice.invoice_id,
             expense_category="Staff Welfare / Blocked Sec 17(5)",
@@ -112,7 +114,7 @@ def mock_diagnoser(user_payload: dict[str, Any]) -> DiagnoserOutput:
             root_cause_group="BLOCKED_ITC_GREY_AREA",
             suggested_ims_action="ESCALATE_TO_CA",
             evidence_quote=invoice.line_description,
-            reasoning="Blocked ITC indicator detected under Section 17(5) despite GSTR-2B status.",
+            reasoning=f"Blocked ITC indicator detected under Section 17(5) despite GSTR-2B status. {citation}",
             supplier_chase_email=None,
         )
 
