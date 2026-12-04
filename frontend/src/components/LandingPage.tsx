@@ -20,7 +20,7 @@ import {
   Terminal,
   Workflow,
 } from 'lucide-react'
-import { type KeyboardEvent, useEffect, useState } from 'react'
+import { type KeyboardEvent, useState } from 'react'
 import { PipelineWorkflow } from './PipelineWorkflow'
 import { ThemeToggle } from './ThemeToggle'
 
@@ -216,15 +216,6 @@ export function LandingPage({
       setSelectedCaseId(prev.id)
     }
   }
-
-  const [asciiArt, setAsciiArt] = useState<string>('')
-
-  useEffect(() => {
-    fetch('/ascii-art.txt')
-      .then((res) => (res.ok ? res.text() : ''))
-      .then((text) => setAsciiArt(text))
-      .catch(() => {})
-  }, [])
 
   return (
     <div className="min-h-screen bg-[#F7F5F0] text-[#111827] dark:bg-[#0B1219] dark:text-slate-100">
@@ -734,99 +725,128 @@ export function LandingPage({
         </div>
       </section>
 
-      {/* Ecosystem & Useful Hackathon Partners */}
+      {/* Ecosystem & Useful Hackathon Partners (Tilted Spotlight + Stacked Deck) */}
       <section
         id="partners"
-        className="border-t border-[#DDD9CE] bg-[#F7F5F0] py-14 dark:border-slate-800 dark:bg-[#0B1219]"
+        className="border-t border-[#DDD9CE] bg-[#F7F5F0] bg-[linear-gradient(to_right,#DDD9CE66_1px,transparent_1px),linear-gradient(to_bottom,#DDD9CE66_1px,transparent_1px)] bg-[size:32px_32px] py-16 dark:border-slate-800 dark:bg-[#0B1219] dark:bg-[linear-gradient(to_right,#1E293B55_1px,transparent_1px),linear-gradient(to_bottom,#1E293B55_1px,transparent_1px)]"
       >
         <div className="mx-auto max-w-7xl px-6">
-          <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
-            <div>
-              <h2 className="text-2xl font-bold tracking-[-0.02em] text-[#111827] dark:text-white">
-                Homingo Hack Days · Useful Ecosystem Partners
-              </h2>
-              <p className="mt-1 text-sm text-[#4B5563] dark:text-slate-300">
-                Built for Track A2 (Agents) with workflows aligned to Edition 01
-                orchestration, automation, and API testing partners.
-              </p>
-            </div>
-            <span className="font-mono text-xs font-semibold text-[#047857] dark:text-emerald-400">
-              Edition 01 · Track A2
-            </span>
-          </div>
+          <div className="grid items-start gap-10 lg:grid-cols-12">
+            {/* Left Column: Header + Image 2/3 Style Spotlight Card */}
+            <div className="space-y-6 lg:col-span-5">
+              <div>
+                <p className="font-mono text-xs font-semibold text-[#047857] dark:text-emerald-400">
+                  — Track A2 Ecosystem
+                </p>
+                <h2 className="mt-2 text-2xl font-bold tracking-[-0.02em] text-[#111827] dark:text-white sm:text-3xl">
+                  Homingo Hack Days · Useful Ecosystem Partners
+                </h2>
+                <p className="mt-2 text-sm leading-relaxed text-[#4B5563] dark:text-slate-300">
+                  Hover or select any card in the stack to inspect how each
+                  partner integrates with our deterministic GST engine and
+                  dual-agent close.
+                </p>
+              </div>
 
-          <div className="mt-7 divide-y divide-[#DDD9CE] border-y border-[#DDD9CE] dark:divide-slate-800 dark:border-slate-800">
-            {USEFUL_PARTNERS.map((partner, idx) => {
-              const Icon = partner.icon
-              const isSelected = activePartnerIdx === idx
-              const indexLabel = String(idx + 1).padStart(2, '0')
-              return (
-                <button
-                  key={partner.name}
-                  type="button"
-                  onMouseEnter={() => setActivePartnerIdx(idx)}
-                  onFocus={() => setActivePartnerIdx(idx)}
-                  onClick={() => setActivePartnerIdx(idx)}
-                  className={`group grid w-full grid-cols-1 items-center gap-3 px-4 py-4 text-left transition-colors duration-150 md:grid-cols-12 ${
-                    isSelected
-                      ? 'bg-white dark:bg-[#101822]'
-                      : 'hover:bg-white/70 dark:hover:bg-[#101822]/60'
-                  }`}
-                >
-                  <div className="flex items-center gap-3 md:col-span-3">
-                    <span
-                      className={`font-mono text-xs font-bold tabular-nums ${
-                        isSelected
-                          ? 'text-[#047857] dark:text-emerald-400'
-                          : 'text-[#6B7280] dark:text-slate-500'
-                      }`}
-                    >
-                      {indexLabel}
-                    </span>
-                    <Icon
-                      className={`h-4 w-4 ${
-                        isSelected
-                          ? 'text-[#047857] dark:text-emerald-400'
-                          : 'text-[#4B5563] dark:text-slate-400'
-                      }`}
-                    />
-                    <span className="text-sm font-bold text-[#111827] dark:text-white">
-                      {partner.name}
-                    </span>
+              {(() => {
+                const activePartner =
+                  USEFUL_PARTNERS[activePartnerIdx] ?? USEFUL_PARTNERS[0]
+                const ActiveIcon = activePartner.icon
+                const activeNum = String(activePartnerIdx + 1).padStart(2, '0')
+                return (
+                  <div className="rounded-2xl border border-[#DDD9CE] bg-white p-6 shadow-md transition-transform duration-200 -rotate-1 hover:rotate-0 dark:border-slate-800 dark:bg-[#101822]">
+                    <div className="h-1 w-10 rounded-full bg-[#047857] dark:bg-emerald-400" />
+                    <div className="mt-4 flex items-center justify-between gap-2">
+                      <span className="font-mono text-[11px] font-semibold tracking-wide text-[#047857] dark:text-emerald-400">
+                        — {activeNum}, PARTNER INTEGRATION
+                      </span>
+                      <ActiveIcon className="h-4 w-4 text-[#047857] dark:text-emerald-400" />
+                    </div>
+                    <h3 className="mt-3 text-2xl font-extrabold tracking-tight text-[#111827] dark:text-white">
+                      {activePartner.name}
+                    </h3>
+                    <p className="mt-2 text-sm leading-relaxed text-[#4B5563] dark:text-slate-300">
+                      {activePartner.fit}
+                    </p>
+                    <div className="mt-5">
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-[#A7F3D0] bg-[#ECFDF5] px-3 py-1 font-mono text-[11px] font-semibold text-[#065F46] dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300">
+                        <span className="h-1.5 w-1.5 rounded-full bg-[#047857] dark:bg-emerald-400" />
+                        {activePartner.role}
+                      </span>
+                    </div>
                   </div>
+                )
+              })()}
+            </div>
 
-                  <div className="md:col-span-3">
-                    <span className="inline-flex rounded-md border border-[#DDD9CE] bg-[#F7F5F0] px-2 py-0.5 font-mono text-[11px] font-semibold text-[#047857] dark:border-slate-800 dark:bg-[#0B1219] dark:text-emerald-400">
+            {/* Right Column: Image 4 Style Stacked Tilted Partner Deck */}
+            <div className="pt-2 lg:col-span-7">
+              {USEFUL_PARTNERS.map((partner, idx) => {
+                const Icon = partner.icon
+                const isSelected = activePartnerIdx === idx
+                const indexLabel = String(idx + 1).padStart(2, '0')
+                const isEven = idx % 2 === 0
+                return (
+                  <button
+                    key={partner.name}
+                    type="button"
+                    onMouseEnter={() => setActivePartnerIdx(idx)}
+                    onFocus={() => setActivePartnerIdx(idx)}
+                    onClick={() => setActivePartnerIdx(idx)}
+                    className={`relative flex w-full items-center justify-between gap-4 overflow-hidden rounded-xl border px-5 py-4 text-left transition-all duration-200 hover:z-30 hover:rotate-0 hover:-translate-y-1 hover:shadow-md focus:z-30 focus:rotate-0 focus:outline-none ${
+                      idx > 0 ? '-mt-2' : ''
+                    } ${
+                      isSelected
+                        ? 'z-20 rotate-0 border-[#047857] shadow-md ring-2 ring-[#047857]/20 dark:border-emerald-400 dark:ring-emerald-400/20'
+                        : isEven
+                          ? '-rotate-[0.65deg] border-[#C9C2B4] shadow-sm dark:border-slate-700'
+                          : 'rotate-[0.65deg] border-[#C9C2B4] shadow-sm dark:border-slate-700'
+                    } ${
+                      isEven
+                        ? 'bg-[#FFFFFF] dark:bg-[#101822]'
+                        : 'bg-[#EAE4DA] dark:bg-[#162130]'
+                    }`}
+                  >
+                    <div className="flex items-center gap-4">
+                      <span
+                        aria-hidden="true"
+                        className={`font-mono text-2xl font-black tracking-tighter tabular-nums sm:text-3xl ${
+                          isSelected
+                            ? 'text-[#047857] dark:text-emerald-400'
+                            : 'text-[#111827]/20 dark:text-white/20'
+                        }`}
+                      >
+                        {indexLabel}
+                      </span>
+                      <div className="flex items-center gap-2.5">
+                        <Icon
+                          className={`h-4 w-4 shrink-0 ${
+                            isSelected
+                              ? 'text-[#047857] dark:text-emerald-400'
+                              : 'text-[#4B5563] dark:text-slate-400'
+                          }`}
+                        />
+                        <div>
+                          <p className="text-sm font-bold text-[#111827] dark:text-white sm:text-base">
+                            {partner.name}
+                          </p>
+                          <p className="mt-0.5 line-clamp-1 text-xs text-[#4B5563] dark:text-slate-300">
+                            {partner.fit}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+
+                    <span className="hidden shrink-0 rounded-full border border-[#A7F3D0] bg-[#ECFDF5] px-3 py-1 font-mono text-[11px] font-semibold text-[#065F46] dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300 sm:inline-flex">
                       {partner.role}
                     </span>
-                  </div>
-
-                  <p className="text-xs leading-relaxed text-[#4B5563] dark:text-slate-300 md:col-span-6">
-                    {partner.fit}
-                  </p>
-                </button>
-              )
-            })}
+                  </button>
+                )
+              })}
+            </div>
           </div>
         </div>
       </section>
-
-      {/* ASCII Art Showcase */}
-      {asciiArt && (
-        <section className="border-t border-[#DDD9CE] bg-[#F3F0E8] py-10 dark:border-slate-800 dark:bg-[#0A111A]">
-          <div className="mx-auto max-w-7xl px-6">
-            <div className="mb-3 flex items-center justify-between font-mono text-[11px] text-[#4B5563] dark:text-slate-400">
-              <span>Homingo Audit Instrument · Terminal Schematic</span>
-              <span>ascii-art.txt</span>
-            </div>
-            <div className="overflow-x-auto rounded-xl border border-[#DDD9CE] bg-[#0B121B] p-4 shadow-sm dark:border-slate-800">
-              <pre className="font-mono text-[6px] leading-[1.05] text-emerald-400/90 sm:text-[8px]">
-                {asciiArt}
-              </pre>
-            </div>
-          </div>
-        </section>
-      )}
 
       {/* Final CTA Anchor */}
       <footer className="border-t border-[#DDD9CE] bg-[#EFECE4] py-14 dark:border-slate-800 dark:bg-[#080E15]">
