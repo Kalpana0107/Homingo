@@ -217,7 +217,7 @@ export function LandingPage({
                 Homingo GST Firm
               </p>
               <p className="font-mono text-[11px] text-[#4B5563] dark:text-slate-400">
-                Edition 01 · Track A2
+                CA Close Desk
               </p>
             </div>
           </div>
@@ -270,7 +270,6 @@ export function LandingPage({
               className="btn-press inline-flex items-center gap-1.5 rounded-lg bg-[#047857] px-4 py-2 text-xs font-semibold text-white hover:bg-[#065F46] dark:bg-[#047857] dark:hover:bg-[#059669]"
             >
               Open Close Desk
-              <ArrowRight className="h-3.5 w-3.5" />
             </button>
           </div>
         </div>
@@ -283,7 +282,7 @@ export function LandingPage({
           <div className="space-y-6 lg:col-span-6">
             <div className="inline-flex items-center gap-2 rounded-full border border-[#A7F3D0] bg-[#ECFDF5] px-3 py-1 text-xs font-semibold text-[#065F46] dark:border-emerald-500/35 dark:bg-emerald-500/10 dark:text-emerald-300">
               <span className="h-2 w-2 rounded-full bg-[#047857] dark:bg-emerald-400" />
-              BharatCraft Components Pvt Ltd · Period 2026-11 · 20 Bills
+              BharatCraft Components Pvt Ltd (Nov 2026, 20 bills)
             </div>
 
             <h1 className="text-4xl font-extrabold tracking-[-0.03em] text-[#111827] dark:text-white sm:text-5xl lg:leading-[1.08]">
