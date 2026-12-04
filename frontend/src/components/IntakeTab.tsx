@@ -14,7 +14,7 @@ import {
   Upload,
   XCircle,
 } from 'lucide-react'
-import { Fragment, useRef, useState, type ChangeEvent } from 'react'
+import { Fragment, useEffect, useRef, useState, type ChangeEvent } from 'react'
 import type {
   BillReadResult,
   CloseDetailResponse,
@@ -90,6 +90,7 @@ export function IntakeTab({
   const [expandedInvoiceId, setExpandedInvoiceId] = useState<string | null>(
     null,
   )
+  const [focusedInvoiceId, setFocusedInvoiceId] = useState<string | null>(null)
 
   async function handleBillPhotoChange(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0]
@@ -178,6 +179,53 @@ export function IntakeTab({
   })
 
   const summary = closeDetail?.summary
+
+  useEffect(() => {
+    if (filteredInvoices.length === 0) return
+
+    function handleKeyDown(event: KeyboardEvent) {
+      const target = event.target as HTMLElement | null
+      const tag = target?.tagName
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return
+
+      if (event.key === 'j' || event.key === 'J' || event.key === 'ArrowDown') {
+        event.preventDefault()
+        setFocusedInvoiceId((prev) => {
+          const idx = filteredInvoices.findIndex(
+            (r) => r.input.invoice_id === prev,
+          )
+          const nextIdx =
+            idx === -1 ? 0 : Math.min(filteredInvoices.length - 1, idx + 1)
+          return filteredInvoices[nextIdx].input.invoice_id
+        })
+      } else if (
+        event.key === 'k' ||
+        event.key === 'K' ||
+        event.key === 'ArrowUp'
+      ) {
+        event.preventDefault()
+        setFocusedInvoiceId((prev) => {
+          const idx = filteredInvoices.findIndex(
+            (r) => r.input.invoice_id === prev,
+          )
+          const nextIdx = idx <= 0 ? 0 : idx - 1
+          return filteredInvoices[nextIdx].input.invoice_id
+        })
+      } else if (event.key === 'Enter' && focusedInvoiceId && tag !== 'BUTTON') {
+        const exists = filteredInvoices.some(
+          (r) => r.input.invoice_id === focusedInvoiceId,
+        )
+        if (!exists) return
+        event.preventDefault()
+        setExpandedInvoiceId((prev) =>
+          prev === focusedInvoiceId ? null : focusedInvoiceId,
+        )
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [filteredInvoices, focusedInvoiceId])
 
   return (
     <div className="space-y-6">
@@ -539,7 +587,15 @@ export function IntakeTab({
             <p className="text-xs text-[#4B5563] tabular-nums dark:text-slate-300">
               Showing {filteredInvoices.length} of {invoices.length} invoices
               {closeDetail ? ` · Close ${closeDetail.close_id}` : ''} · Click
-              any row to inspect Agent 1 &amp; Agent 2 trace
+              any row or use{' '}
+              <kbd className="rounded border border-[#D6D1C4] bg-[#F7F5F0] px-1 py-0.5 font-mono text-[10px] font-semibold text-[#111827] dark:border-slate-700 dark:bg-[#0B1219] dark:text-slate-200">
+                J/K
+              </kbd>{' '}
+              +{' '}
+              <kbd className="rounded border border-[#D6D1C4] bg-[#F7F5F0] px-1 py-0.5 font-mono text-[10px] font-semibold text-[#111827] dark:border-slate-700 dark:bg-[#0B1219] dark:text-slate-200">
+                Enter
+              </kbd>{' '}
+              to inspect Agent 1 &amp; Agent 2 trace
             </p>
           </div>
 
@@ -626,18 +682,27 @@ export function IntakeTab({
                   const imsStyle = IMS_ACTION_STYLES[record.final_ims_action]
                   const isExpanded =
                     expandedInvoiceId === record.input.invoice_id
+                  const isFocused =
+                    focusedInvoiceId === record.input.invoice_id
 
                   return (
                     <Fragment key={record.input.invoice_id}>
                       <tr
-                        onClick={() =>
+                        onClick={() => {
+                          setFocusedInvoiceId(record.input.invoice_id)
                           setExpandedInvoiceId(
                             isExpanded ? null : record.input.invoice_id,
                           )
-                        }
+                        }}
                         aria-expanded={isExpanded}
                         className={`cursor-pointer transition-colors duration-150 hover:bg-[#F7F5F0] dark:hover:bg-[#162130] ${
-                          isExpanded ? 'bg-[#F7F5F0] dark:bg-[#162130]' : ''
+                          isExpanded || isFocused
+                            ? 'bg-[#F7F5F0] dark:bg-[#162130]'
+                            : ''
+                        } ${
+                          isFocused
+                            ? 'shadow-[inset_3px_0_0_0_#047857] dark:shadow-[inset_3px_0_0_0_#34d399]'
+                            : ''
                         }`}
                       >
                         <td className="px-4 py-3 font-mono font-semibold whitespace-nowrap text-[#111827] tabular-nums dark:text-white">

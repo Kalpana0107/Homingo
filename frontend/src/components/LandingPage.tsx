@@ -20,7 +20,7 @@ import {
   Terminal,
   Workflow,
 } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { type KeyboardEvent, useEffect, useState } from 'react'
 import { PipelineWorkflow } from './PipelineWorkflow'
 import { ThemeToggle } from './ThemeToggle'
 
@@ -110,37 +110,43 @@ const COMPARISON_ROWS = [
     feature: 'Integer-paise deterministic tax & cap math (zero floats)',
     homingo: true,
     tally: true,
-    chatbot: false,
+    tallyNote: 'Supported',
+    chatbotNote: 'Float hallucination risk',
   },
   {
     feature: 'Intercepts Sec 17(5) blocked ITC on exact GSTR-2B matches',
     homingo: true,
     tally: false,
-    chatbot: false,
+    tallyNote: 'No 17(5) guard',
+    chatbotNote: 'Unreliable prompt guess',
   },
   {
     feature: '2026 IMS-safe routing (Table 4(A)(5) vs Table 4(B)(1))',
     homingo: true,
     tally: false,
-    chatbot: false,
+    tallyNote: 'Manual tagging',
+    chatbotNote: 'No Table 4 schema',
   },
   {
     feature: 'Independent Auditor agent verifying verbatim raw quotes',
     homingo: true,
     tally: false,
-    chatbot: false,
+    tallyNote: 'No AI audit layer',
+    chatbotNote: 'Single-pass unverified',
   },
   {
     feature: 'Consolidated per-vendor GSTR-1 chase emails ranked by ₹ at risk',
     homingo: true,
     tally: false,
-    chatbot: false,
+    tallyNote: 'Manual export',
+    chatbotNote: 'No batch grouping',
   },
   {
     feature: 'Append-only SQLite audit trail with 1-click snapshot rollback',
     homingo: true,
     tally: false,
-    chatbot: false,
+    tallyNote: 'Overwrite edits',
+    chatbotNote: 'Ephemeral chat state',
   },
 ]
 
@@ -191,8 +197,25 @@ export function LandingPage({
   const [selectedCaseId, setSelectedCaseId] = useState<string>(
     SANDBOX_CASES[0].id,
   )
+  const [activePartnerIdx, setActivePartnerIdx] = useState<number>(0)
   const activeCase =
     SANDBOX_CASES.find((c) => c.id === selectedCaseId) ?? SANDBOX_CASES[0]
+
+  function handleTraceKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    const currentIdx = SANDBOX_CASES.findIndex((c) => c.id === selectedCaseId)
+    if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+      event.preventDefault()
+      const next = SANDBOX_CASES[(currentIdx + 1) % SANDBOX_CASES.length]
+      setSelectedCaseId(next.id)
+    } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+      event.preventDefault()
+      const prev =
+        SANDBOX_CASES[
+          (currentIdx - 1 + SANDBOX_CASES.length) % SANDBOX_CASES.length
+        ]
+      setSelectedCaseId(prev.id)
+    }
+  }
 
   const [asciiArt, setAsciiArt] = useState<string>('')
 
@@ -334,7 +357,12 @@ export function LandingPage({
 
           {/* Right Column: Interactive Live Pipeline Trace */}
           <div className="lg:col-span-6">
-            <div className="rounded-xl border border-[#DDD9CE] bg-white p-5 dark:border-slate-800 dark:bg-[#101822]">
+            <div
+              tabIndex={0}
+              aria-label="Live audit trace console. Use arrow keys to switch between sample exception invoices."
+              onKeyDown={handleTraceKeyDown}
+              className="rounded-xl border border-[#DDD9CE] bg-white p-5 focus:border-[#047857] focus:outline-none dark:border-slate-800 dark:bg-[#101822] dark:focus:border-emerald-500"
+            >
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#DDD9CE] pb-3.5 dark:border-slate-800">
                 <div className="flex items-center gap-2">
                   <Terminal className="h-4 w-4 text-[#047857] dark:text-emerald-400" />
@@ -342,9 +370,17 @@ export function LandingPage({
                     27AABCB1234F1Z5 · Live Audit Trace
                   </span>
                 </div>
-                <span className="rounded-md border border-[#A7F3D0] bg-[#ECFDF5] px-2 py-0.5 font-mono text-[11px] font-semibold text-[#065F46] dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300">
-                  4 Real Exceptions
-                </span>
+                <div className="flex items-center gap-2">
+                  <span className="hidden items-center gap-1 font-mono text-[10px] text-[#4B5563] dark:text-slate-400 sm:inline-flex">
+                    <kbd className="rounded border border-[#D6D1C4] bg-[#F7F5F0] px-1 py-0.5 font-semibold text-[#111827] dark:border-slate-700 dark:bg-[#0B1219] dark:text-slate-300">
+                      ↑↓
+                    </kbd>
+                    switch
+                  </span>
+                  <span className="rounded-md border border-[#A7F3D0] bg-[#ECFDF5] px-2 py-0.5 font-mono text-[11px] font-semibold text-[#065F46] dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300">
+                    4 Real Exceptions
+                  </span>
+                </div>
               </div>
 
               {/* Scenario Switcher */}
@@ -569,10 +605,15 @@ export function LandingPage({
           </div>
         </div>
 
-        {/* 3 Focused Operational Pillars */}
-        <div className="mt-5 grid gap-5 md:grid-cols-3">
-          <div className="rounded-xl border border-[#DDD9CE] bg-white p-6 dark:border-slate-800 dark:bg-[#101822]">
-            <Bot className="h-5 w-5 text-[#047857] dark:text-emerald-400" />
+        {/* 3 Numbered Operational Pillars (Editorial Hairline Strip) */}
+        <div className="mt-8 grid divide-y divide-[#DDD9CE] border-y border-[#DDD9CE] dark:divide-slate-800 dark:border-slate-800 md:grid-cols-3 md:divide-x md:divide-y-0">
+          <div className="py-6 md:pr-6">
+            <div className="flex items-center justify-between">
+              <span className="font-mono text-xs font-bold text-[#047857] tabular-nums dark:text-emerald-400">
+                01
+              </span>
+              <Bot className="h-4 w-4 text-[#047857] dark:text-emerald-400" />
+            </div>
             <h3 className="mt-3 text-base font-bold text-[#111827] dark:text-white">
               Anti-Drift Dual-Agent Audit
             </h3>
@@ -583,8 +624,13 @@ export function LandingPage({
             </p>
           </div>
 
-          <div className="rounded-xl border border-[#DDD9CE] bg-white p-6 dark:border-slate-800 dark:bg-[#101822]">
-            <Mail className="h-5 w-5 text-[#047857] dark:text-emerald-400" />
+          <div className="py-6 md:px-6">
+            <div className="flex items-center justify-between">
+              <span className="font-mono text-xs font-bold text-[#047857] tabular-nums dark:text-emerald-400">
+                02
+              </span>
+              <Mail className="h-4 w-4 text-[#047857] dark:text-emerald-400" />
+            </div>
             <h3 className="mt-3 text-base font-bold text-[#111827] dark:text-white">
               Consolidated Supplier Chasing
             </h3>
@@ -595,8 +641,13 @@ export function LandingPage({
             </p>
           </div>
 
-          <div className="rounded-xl border border-[#DDD9CE] bg-white p-6 dark:border-slate-800 dark:bg-[#101822]">
-            <History className="h-5 w-5 text-[#047857] dark:text-emerald-400" />
+          <div className="py-6 md:pl-6">
+            <div className="flex items-center justify-between">
+              <span className="font-mono text-xs font-bold text-[#047857] tabular-nums dark:text-emerald-400">
+                03
+              </span>
+              <History className="h-4 w-4 text-[#047857] dark:text-emerald-400" />
+            </div>
             <h3 className="mt-3 text-base font-bold text-[#111827] dark:text-white">
               Append-Only Log &amp; 1-Click Revert
             </h3>
@@ -643,34 +694,37 @@ export function LandingPage({
               </thead>
               <tbody className="divide-y divide-[#EFECE4] bg-white dark:divide-slate-800/80 dark:bg-[#0B1219]">
                 {COMPARISON_ROWS.map((row) => (
-                  <tr key={row.feature}>
+                  <tr
+                    key={row.feature}
+                    className="transition-colors duration-150 hover:bg-[#F7F5F0] dark:hover:bg-[#141F2D]"
+                  >
                     <td className="px-5 py-3.5 text-xs font-medium text-[#111827] dark:text-slate-200">
                       {row.feature}
                     </td>
                     <td className="bg-[#ECFDF5]/40 px-5 py-3.5 dark:bg-emerald-950/25">
-                      <Check
-                        className="h-4 w-4 text-[#047857] dark:text-emerald-400"
-                        aria-label="Supported"
-                      />
+                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#047857] dark:text-emerald-400">
+                        <Check className="h-4 w-4" aria-hidden="true" />
+                        Automated
+                      </span>
                     </td>
                     <td className="px-5 py-3.5">
                       {row.tally ? (
-                        <Check
-                          className="h-4 w-4 text-[#4B5563] dark:text-slate-400"
-                          aria-label="Supported"
-                        />
+                        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#4B5563] dark:text-slate-300">
+                          <Check className="h-4 w-4" aria-hidden="true" />
+                          {row.tallyNote}
+                        </span>
                       ) : (
-                        <Minus
-                          className="h-4 w-4 text-[#6B7280] dark:text-slate-600"
-                          aria-label="Not supported"
-                        />
+                        <span className="inline-flex items-center gap-1.5 text-xs text-[#6B7280] dark:text-slate-400">
+                          <Minus className="h-3.5 w-3.5" aria-hidden="true" />
+                          {row.tallyNote}
+                        </span>
                       )}
                     </td>
                     <td className="px-5 py-3.5">
-                      <Minus
-                        className="h-4 w-4 text-[#6B7280] dark:text-slate-600"
-                        aria-label="Not supported"
-                      />
+                      <span className="inline-flex items-center gap-1.5 text-xs text-[#6B7280] dark:text-slate-400">
+                        <Minus className="h-3.5 w-3.5" aria-hidden="true" />
+                        {row.chatbotNote}
+                      </span>
                     </td>
                   </tr>
                 ))}
@@ -701,27 +755,56 @@ export function LandingPage({
             </span>
           </div>
 
-          <div className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {USEFUL_PARTNERS.map((partner) => {
+          <div className="mt-7 divide-y divide-[#DDD9CE] border-y border-[#DDD9CE] dark:divide-slate-800 dark:border-slate-800">
+            {USEFUL_PARTNERS.map((partner, idx) => {
               const Icon = partner.icon
+              const isSelected = activePartnerIdx === idx
+              const indexLabel = String(idx + 1).padStart(2, '0')
               return (
-                <div
+                <button
                   key={partner.name}
-                  className="rounded-xl border border-[#DDD9CE] bg-white p-5 dark:border-slate-800 dark:bg-[#101822]"
+                  type="button"
+                  onMouseEnter={() => setActivePartnerIdx(idx)}
+                  onFocus={() => setActivePartnerIdx(idx)}
+                  onClick={() => setActivePartnerIdx(idx)}
+                  className={`group grid w-full grid-cols-1 items-center gap-3 px-4 py-4 text-left transition-colors duration-150 md:grid-cols-12 ${
+                    isSelected
+                      ? 'bg-white dark:bg-[#101822]'
+                      : 'hover:bg-white/70 dark:hover:bg-[#101822]/60'
+                  }`}
                 >
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-3 md:col-span-3">
+                    <span
+                      className={`font-mono text-xs font-bold tabular-nums ${
+                        isSelected
+                          ? 'text-[#047857] dark:text-emerald-400'
+                          : 'text-[#6B7280] dark:text-slate-500'
+                      }`}
+                    >
+                      {indexLabel}
+                    </span>
+                    <Icon
+                      className={`h-4 w-4 ${
+                        isSelected
+                          ? 'text-[#047857] dark:text-emerald-400'
+                          : 'text-[#4B5563] dark:text-slate-400'
+                      }`}
+                    />
                     <span className="text-sm font-bold text-[#111827] dark:text-white">
                       {partner.name}
                     </span>
-                    <Icon className="h-4 w-4 text-[#047857] dark:text-emerald-400" />
                   </div>
-                  <p className="mt-1 font-mono text-[11px] font-semibold text-[#047857] dark:text-emerald-400">
-                    {partner.role}
-                  </p>
-                  <p className="mt-2 text-xs leading-relaxed text-[#4B5563] dark:text-slate-300">
+
+                  <div className="md:col-span-3">
+                    <span className="inline-flex rounded-md border border-[#DDD9CE] bg-[#F7F5F0] px-2 py-0.5 font-mono text-[11px] font-semibold text-[#047857] dark:border-slate-800 dark:bg-[#0B1219] dark:text-emerald-400">
+                      {partner.role}
+                    </span>
+                  </div>
+
+                  <p className="text-xs leading-relaxed text-[#4B5563] dark:text-slate-300 md:col-span-6">
                     {partner.fit}
                   </p>
-                </div>
+                </button>
               )
             })}
           </div>
@@ -732,6 +815,10 @@ export function LandingPage({
       {asciiArt && (
         <section className="border-t border-[#DDD9CE] bg-[#F3F0E8] py-10 dark:border-slate-800 dark:bg-[#0A111A]">
           <div className="mx-auto max-w-7xl px-6">
+            <div className="mb-3 flex items-center justify-between font-mono text-[11px] text-[#4B5563] dark:text-slate-400">
+              <span>Homingo Audit Instrument · Terminal Schematic</span>
+              <span>ascii-art.txt</span>
+            </div>
             <div className="overflow-x-auto rounded-xl border border-[#DDD9CE] bg-[#0B121B] p-4 shadow-sm dark:border-slate-800">
               <pre className="font-mono text-[6px] leading-[1.05] text-emerald-400/90 sm:text-[8px]">
                 {asciiArt}

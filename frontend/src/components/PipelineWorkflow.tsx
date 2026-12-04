@@ -11,7 +11,7 @@ import {
   ShieldAlert,
   ShieldCheck,
 } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { type KeyboardEvent, useEffect, useState } from 'react'
 
 interface PipelineWorkflowProps {
   onOpenDesk: () => void
@@ -327,6 +327,24 @@ export function PipelineWorkflow({ onOpenDesk }: PipelineWorkflowProps) {
     setActiveStageIdx(0)
   }
 
+  function handleCanvasKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.key === 'ArrowRight') {
+      event.preventDefault()
+      setIsPlaying(false)
+      setActiveStageIdx((prev) => Math.min(STAGE_META.length - 1, prev + 1))
+    } else if (event.key === 'ArrowLeft') {
+      event.preventDefault()
+      setIsPlaying(false)
+      setActiveStageIdx((prev) => Math.max(0, prev - 1))
+    } else if (event.key === ' ') {
+      event.preventDefault()
+      handleTogglePlay()
+    } else if (event.key === 'r' || event.key === 'R') {
+      event.preventDefault()
+      handleReset()
+    }
+  }
+
   return (
     <section
       id="pipeline"
@@ -346,6 +364,20 @@ export function PipelineWorkflow({ onOpenDesk }: PipelineWorkflowProps) {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <span className="hidden items-center gap-1.5 rounded-lg border border-[#DDD9CE] bg-[#F7F5F0] px-2.5 py-1.5 font-mono text-[11px] text-[#4B5563] dark:border-slate-800 dark:bg-[#0B1219] dark:text-slate-300 md:inline-flex">
+              <kbd className="rounded border border-[#D6D1C4] bg-white px-1 py-0.5 text-[10px] font-semibold text-[#111827] dark:border-slate-700 dark:bg-[#101822] dark:text-slate-200">
+                ←/→
+              </kbd>
+              step
+              <kbd className="ml-1 rounded border border-[#D6D1C4] bg-white px-1 py-0.5 text-[10px] font-semibold text-[#111827] dark:border-slate-700 dark:bg-[#101822] dark:text-slate-200">
+                Space
+              </kbd>
+              play
+              <kbd className="ml-1 rounded border border-[#D6D1C4] bg-white px-1 py-0.5 text-[10px] font-semibold text-[#111827] dark:border-slate-700 dark:bg-[#101822] dark:text-slate-200">
+                R
+              </kbd>
+              reset
+            </span>
             <span className="rounded-lg border border-[#DDD9CE] bg-[#F7F5F0] px-2.5 py-1.5 font-mono text-[11px] font-semibold text-[#047857] dark:border-slate-800 dark:bg-[#0B1219] dark:text-emerald-400">
               max_hops = 1 · SQLite WAL
             </span>
@@ -379,7 +411,12 @@ export function PipelineWorkflow({ onOpenDesk }: PipelineWorkflowProps) {
         </div>
 
         {/* Interactive Graph Canvas */}
-        <div className="mt-6 rounded-xl border border-[#DDD9CE] bg-[#F7F5F0] p-5 dark:border-slate-800 dark:bg-[#0B1219]">
+        <div
+          tabIndex={0}
+          aria-label="Interactive workflow stage console. Use left and right arrow keys to step stages, Space to play or pause, and R to reset."
+          onKeyDown={handleCanvasKeyDown}
+          className="mt-6 rounded-xl border border-[#DDD9CE] bg-[#F7F5F0] p-5 focus:border-[#047857] focus:outline-none dark:border-slate-800 dark:bg-[#0B1219] dark:focus:border-emerald-500"
+        >
           {/* Scenario Selector Bar */}
           <div className="flex flex-col gap-3 border-b border-[#DDD9CE] pb-4 dark:border-slate-800 md:flex-row md:items-center md:justify-between">
             <div
@@ -533,7 +570,7 @@ export function PipelineWorkflow({ onOpenDesk }: PipelineWorkflowProps) {
             >
               <span className="inline-flex items-center gap-2 font-semibold">
                 <CheckCircle2 className="h-4 w-4 text-[#047857] dark:text-emerald-400" />
-                Branch A · Straight-Through (`10 / 20` bills)
+                Branch A · Straight-Through (10 / 20 bills)
               </span>
               <span className="font-mono text-[11px] font-semibold">
                 AUTO_APPROVED → Table 4(A)(5)
@@ -550,7 +587,7 @@ export function PipelineWorkflow({ onOpenDesk }: PipelineWorkflowProps) {
             >
               <span className="inline-flex items-center gap-2 font-semibold">
                 <ShieldAlert className="h-4 w-4 text-[#B45309] dark:text-amber-400" />
-                Branch B · Honesty Gate (`10 / 20` exceptions)
+                Branch B · Honesty Gate (10 / 20 exceptions)
               </span>
               <span className="font-mono text-[11px] font-semibold">
                 PENDING_CA_REVIEW → 1-Click Revert
