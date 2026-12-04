@@ -94,9 +94,9 @@
 
 ## Slide 8 — Company Potential & Roadmap
 
-**On-Screen Copy (36 words):**
+**On-Screen Copy (38 words):**
 - **Headline:** 5× Cheaper SMB Close, 90-Day Scale Path
-- **Unit Economics:** `₹1,499/mo` flat-fee AI firm vs. `₹7,500.00` manual CA close (`80%` SMB savings).
-- **90-Day Roadmap:** Direct GSTN/IMS API connectors, Tally/Zoho sync, and WhatsApp vendor bill capture.
+- **Unit Economics:** `₹1,499/mo` flat-fee AI firm vs. `₹7,500.00` manual CA close (`80%` savings).
+- **Roadmap & Partners:** `n8n` chase automation, `Bitsbee Ops` mobile CA approvals, `Keploy` API tests, and direct GSTN/IMS connectors.
 
-**Visual Layout Cue:** Left: bold pricing comparison bar (`₹1,499/mo` vs. `₹7,500/mo`); Right: 3-step 30/60/90-day horizontal milestone timeline (`GSTN/IMS` → `Tally/Zoho` → `WhatsApp Capture`).
+**Visual Layout Cue:** Left: bold pricing comparison bar (`₹1,499/mo` vs. `₹7,500/mo`); Right: 3-step 30/60/90-day horizontal milestone timeline (`n8n + Bitsbee Ops` → `Keploy CI + GSTN/IMS` → `WhatsApp Capture`).

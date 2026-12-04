@@ -1,0 +1,179 @@
+{
+  "name": "Homingo GST Firm — Monthly Close & Supplier Chase",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "months",
+              "triggerAtDayOfMonth": 12,
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "id": "schedule-monthly-12th",
+      "name": "12th Monthly Pre-IMS Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [220, 220]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "gst-supplier-chase",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "webhook-chase-trigger",
+      "name": "Webhook (UI Copy / Trigger)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [220, 420]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:8000/api/closes/sample",
+        "options": {}
+      },
+      "id": "run-homingo-close",
+      "name": "Run Homingo GST Monthly Close",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 220]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "number": [
+            {
+              "value1": "={{ $json.summary.pending_ca_review_count }}",
+              "operation": "larger",
+              "value2": 0
+            }
+          ]
+        }
+      },
+      "id": "check-pending-ca",
+      "name": "Has Pending Exceptions?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [740, 220]
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "summary.supplier_exposure_groups",
+        "options": {}
+      },
+      "id": "split-suppliers",
+      "name": "Split Grouped Suppliers",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [1000, 200]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "subject",
+              "name": "email_subject",
+              "value": "={{ 'Urgent GSTR-1 Filing Follow-Up: ' + $json.supplier_name + ' (' + $json.supplier_gstin + ')' }}",
+              "type": "string"
+            },
+            {
+              "id": "amount-inr",
+              "name": "at_risk_inr",
+              "value": "={{ ($json.at_risk_itc_paise / 100).toFixed(2) }}",
+              "type": "string"
+            },
+            {
+              "id": "body",
+              "name": "email_body",
+              "value": "={{ $json.draft_email }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "format-chase-payload",
+      "name": "Format Supplier Chase Dispatch",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [1260, 300]
+    }
+  ],
+  "connections": {
+    "12th Monthly Pre-IMS Trigger": {
+      "main": [
+        [
+          {
+            "node": "Run Homingo GST Monthly Close",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook (UI Copy / Trigger)": {
+      "main": [
+        [
+          {
+            "node": "Format Supplier Chase Dispatch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run Homingo GST Monthly Close": {
+      "main": [
+        [
+          {
+            "node": "Has Pending Exceptions?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Pending Exceptions?": {
+      "main": [
+        [
+          {
+            "node": "Split Grouped Suppliers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Grouped Suppliers": {
+      "main": [
+        [
+          {
+            "node": "Format Supplier Chase Dispatch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": [
+    {
+      "name": "homingo-track-a2"
+    },
+    {
+      "name": "gst-monthly-close"
+    }
+  ]
+}
+

@@ -42,3 +42,12 @@ Upgrade both surfaces of the Homingo frontend (`LandingPage.tsx` in **Persuade**
 - `cd frontend && npm run lint` (oxlint check)
 - `python scripts/check_repo.py --role p3`
 - Visual inspection of live dev server (`http://localhost:5173`) across desktop and mobile viewports if browser/preview is available.
+
+---
+
+## 4. Querencia-Inspired Interactive Workflow Upgrade (`ce-brainstorm` + `ce-plan`)
+- **Inspiration (`https://querencia.art/`, `0xque/design`):** `intelligent-connectors` (SVG orthogonal/curved node connections with port markers), `cross-surface-handoff`, `transactional-undo`, and `q-theme-morph` (crescent-mask sun/moon SVG morph).
+- **Research Grounding (`/last30days`):** Interactive explainers (`SessionGraph`, `FAT16`, `How the US Economy Works`) succeed when users can click nodes, step through live execution, and inspect raw input/output contracts rather than reading static boxes.
+- **Target Architecture:**
+  1. `frontend/src/components/PipelineWorkflow.tsx`: Interactive 5-stage (`01 Register Intake` → `02 Python Rules` → `03 Diagnoser Agent` → `04 Auditor Agent` → `05 CA Desk & GSTR-3B`) + 2-branch outcome (`AUTO_APPROVED` vs `PENDING_CA_REVIEW` + `1-Click Revert`) SVG-connected workflow canvas with `Play Flow` auto-stepper, 4 selectable sample invoice scenarios (`INV-01`, `INV-16`, `INV-20`, `INV-18/19`), and an inline stage Inspector showing Input Contract, Deterministic/Agent Logic, and Output State.
+  2. `frontend/src/components/ThemeToggle.tsx`: Morphing SVG sun/crescent button synced with Light/Dark theme state across `LandingPage.tsx` and `App.tsx`.

@@ -6,13 +6,16 @@ import {
   Check,
   CheckCircle2,
   Copy,
+  Download,
   History,
   Loader2,
   Mail,
   RotateCcw,
+  Send,
   ShieldAlert,
   ShieldCheck,
   Sparkles,
+  Workflow,
 } from 'lucide-react'
 import { useState } from 'react'
 import type {
@@ -22,6 +25,7 @@ import type {
   RiskSimulationRequest,
   SimClaimMode,
   SimVerdict,
+  SupplierExposureGroup,
 } from '../types/api'
 import {
   formatDurationMs,
@@ -59,6 +63,16 @@ export function DossierTab({
   const [copiedSupplierGstin, setCopiedSupplierGstin] = useState<string | null>(
     null,
   )
+  const [copiedN8nGstin, setCopiedN8nGstin] = useState<string | null>(null)
+  const [n8nWebhookUrl, setN8nWebhookUrl] = useState<string>(() => {
+    try {
+      return window.localStorage.getItem('homingo_n8n_webhook_url') ?? ''
+    } catch {
+      return ''
+    }
+  })
+  const [sendingN8nGstin, setSendingN8nGstin] = useState<string | null>(null)
+  const [sentN8nGstin, setSentN8nGstin] = useState<string | null>(null)
   const [revertingLogId, setRevertingLogId] = useState<string | null>(null)
   const [localError, setLocalError] = useState<string | null>(null)
   const [claimMode, setClaimMode] = useState<SimClaimMode>('all')
@@ -76,6 +90,81 @@ export function DossierTab({
       }, 2000)
     } catch {
       setLocalError('Clipboard write was blocked by the browser.')
+    }
+  }
+
+  function buildN8nPayload(group: SupplierExposureGroup) {
+    return {
+      event: 'gst_supplier_chase',
+      close_id: closeDetail?.close_id ?? null,
+      client_gstin: closeDetail?.policy.client_gstin ?? null,
+      filing_period: closeDetail?.policy.filing_period ?? null,
+      supplier_name: group.supplier_name,
+      supplier_gstin: group.supplier_gstin,
+      invoice_ids: group.invoice_ids,
+      invoice_numbers: group.invoice_numbers,
+      at_risk_itc_paise: group.at_risk_itc_paise,
+      root_cause: group.root_cause,
+      draft_email: group.draft_email,
+    }
+  }
+
+  async function handleCopyN8nPayload(group: SupplierExposureGroup) {
+    try {
+      await navigator.clipboard.writeText(
+        JSON.stringify(buildN8nPayload(group), null, 2),
+      )
+      setCopiedN8nGstin(group.supplier_gstin)
+      setTimeout(() => {
+        setCopiedN8nGstin((prev) =>
+          prev === group.supplier_gstin ? null : prev,
+        )
+      }, 2000)
+    } catch {
+      setLocalError('Clipboard write was blocked by the browser.')
+    }
+  }
+
+  function handleWebhookUrlChange(nextUrl: string) {
+    setN8nWebhookUrl(nextUrl)
+    try {
+      window.localStorage.setItem('homingo_n8n_webhook_url', nextUrl)
+    } catch {
+      // Ignore storage failures
+    }
+  }
+
+  async function handleTriggerN8nWebhook(group: SupplierExposureGroup) {
+    const trimmed = n8nWebhookUrl.trim()
+    if (!trimmed) {
+      setLocalError('Enter your n8n Webhook URL above before sending.')
+      return
+    }
+    setLocalError(null)
+    setSendingN8nGstin(group.supplier_gstin)
+    try {
+      const response = await fetch(trimmed, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(buildN8nPayload(group)),
+      })
+      if (!response.ok) {
+        throw new Error(`n8n webhook returned HTTP ${response.status}`)
+      }
+      setSentN8nGstin(group.supplier_gstin)
+      setTimeout(() => {
+        setSentN8nGstin((prev) =>
+          prev === group.supplier_gstin ? null : prev,
+        )
+      }, 2500)
+    } catch (err) {
+      setLocalError(
+        err instanceof Error
+          ? `n8n webhook dispatch failed: ${err.message}`
+          : 'Failed to dispatch to n8n webhook.',
+      )
+    } finally {
+      setSendingN8nGstin(null)
     }
   }
 
@@ -454,6 +543,36 @@ export function DossierTab({
         </div>
 
         <div className="p-5">
+          {/* n8n Cloud Pro Automation Bar */}
+          <div className="mb-4 flex flex-col gap-3 rounded-xl border border-[#DDD9CE] bg-[#F7F5F0] p-3.5 dark:border-slate-800 dark:bg-[#0B1219] md:flex-row md:items-center md:justify-between">
+            <div className="flex flex-1 flex-col gap-1.5 sm:flex-row sm:items-center">
+              <label
+                htmlFor="n8n-webhook-url"
+                className="inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold text-[#111827] dark:text-white"
+              >
+                <Workflow className="h-3.5 w-3.5 text-[#047857] dark:text-emerald-400" />
+                n8n Webhook URL
+              </label>
+              <input
+                id="n8n-webhook-url"
+                type="url"
+                value={n8nWebhookUrl}
+                onChange={(e) => handleWebhookUrlChange(e.target.value)}
+                placeholder="https://your-workspace.app.n8n.cloud/webhook/gst-supplier-chase"
+                className="w-full rounded-lg border border-[#D6D1C4] bg-white px-3 py-1.5 font-mono text-xs text-[#111827] placeholder:text-[#6B7280] focus:border-[#047857] focus:outline-none dark:border-slate-700 dark:bg-[#101822] dark:text-slate-100 dark:placeholder:text-slate-400"
+              />
+            </div>
+
+            <a
+              href="/n8n-gst-close-workflow.json"
+              download="homingo-gst-close-n8n-workflow.json"
+              className="btn-press inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg border border-[#D6D1C4] bg-white px-3 py-1.5 text-xs font-semibold text-[#111827] hover:bg-[#EFECE4] dark:border-slate-700 dark:bg-[#141F2D] dark:text-slate-200 dark:hover:bg-[#1C2A3B]"
+            >
+              <Download className="h-3.5 w-3.5 text-[#047857] dark:text-emerald-400" />
+              Download n8n Workflow (.json)
+            </a>
+          </div>
+
           {supplierGroups.length === 0 ? (
             <p className="text-sm text-[#4B5563] dark:text-slate-300">
               No supplier chase drafts required for this close.
@@ -462,6 +581,9 @@ export function DossierTab({
             <div className="space-y-4">
               {supplierGroups.map((group) => {
                 const isCopied = copiedSupplierGstin === group.supplier_gstin
+                const isN8nCopied = copiedN8nGstin === group.supplier_gstin
+                const isSendingN8n = sendingN8nGstin === group.supplier_gstin
+                const isSentN8n = sentN8nGstin === group.supplier_gstin
                 return (
                   <div
                     key={group.supplier_gstin}
@@ -492,30 +614,68 @@ export function DossierTab({
                         </p>
                       </div>
 
-                      <button
-                        type="button"
-                        onClick={() =>
-                          void handleCopyEmail(
-                            group.supplier_gstin,
-                            group.draft_email,
-                          )
-                        }
-                        className="btn-press inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[#D6D1C4] bg-white px-3 py-1.5 text-xs font-semibold text-[#111827] hover:bg-[#EFECE4] dark:border-slate-700 dark:bg-[#141F2D] dark:text-slate-200 dark:hover:bg-[#1C2A3B]"
-                      >
-                        {isCopied ? (
-                          <>
-                            <Check className="h-3.5 w-3.5 text-[#047857] dark:text-emerald-400" />
-                            <span className="text-[#065F46] dark:text-emerald-300">
-                              Copied
-                            </span>
-                          </>
-                        ) : (
-                          <>
-                            <Copy className="h-3.5 w-3.5 text-[#4B5563] dark:text-slate-300" />
-                            <span>Copy Email</span>
-                          </>
-                        )}
-                      </button>
+                      <div className="flex shrink-0 flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          disabled={!n8nWebhookUrl.trim() || isSendingN8n}
+                          onClick={() => void handleTriggerN8nWebhook(group)}
+                          className="btn-press inline-flex items-center gap-1.5 rounded-lg bg-[#047857] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#065F46] disabled:cursor-not-allowed disabled:opacity-50 dark:hover:bg-[#059669]"
+                        >
+                          {isSendingN8n ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          ) : isSentN8n ? (
+                            <Check className="h-3.5 w-3.5" />
+                          ) : (
+                            <Send className="h-3.5 w-3.5" />
+                          )}
+                          <span>{isSentN8n ? 'Sent to n8n' : 'Send to n8n'}</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => void handleCopyN8nPayload(group)}
+                          className="btn-press inline-flex items-center gap-1.5 rounded-lg border border-[#D6D1C4] bg-white px-3 py-1.5 text-xs font-semibold text-[#111827] hover:bg-[#EFECE4] dark:border-slate-700 dark:bg-[#141F2D] dark:text-slate-200 dark:hover:bg-[#1C2A3B]"
+                        >
+                          {isN8nCopied ? (
+                            <>
+                              <Check className="h-3.5 w-3.5 text-[#047857] dark:text-emerald-400" />
+                              <span className="text-[#065F46] dark:text-emerald-300">
+                                n8n JSON Copied
+                              </span>
+                            </>
+                          ) : (
+                            <>
+                              <Workflow className="h-3.5 w-3.5 text-[#4B5563] dark:text-slate-300" />
+                              <span>Copy n8n JSON</span>
+                            </>
+                          )}
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void handleCopyEmail(
+                              group.supplier_gstin,
+                              group.draft_email,
+                            )
+                          }
+                          className="btn-press inline-flex items-center gap-1.5 rounded-lg border border-[#D6D1C4] bg-white px-3 py-1.5 text-xs font-semibold text-[#111827] hover:bg-[#EFECE4] dark:border-slate-700 dark:bg-[#141F2D] dark:text-slate-200 dark:hover:bg-[#1C2A3B]"
+                        >
+                          {isCopied ? (
+                            <>
+                              <Check className="h-3.5 w-3.5 text-[#047857] dark:text-emerald-400" />
+                              <span className="text-[#065F46] dark:text-emerald-300">
+                                Copied
+                              </span>
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="h-3.5 w-3.5 text-[#4B5563] dark:text-slate-300" />
+                              <span>Copy Email</span>
+                            </>
+                          )}
+                        </button>
+                      </div>
                     </div>
 
                     <pre className="mt-3 overflow-x-auto rounded-lg border border-[#DDD9CE] bg-white p-3.5 font-sans text-xs leading-relaxed whitespace-pre-wrap text-[#111827] dark:border-slate-800 dark:bg-[#101822] dark:text-slate-200">
