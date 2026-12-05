@@ -1,17 +1,18 @@
 import {
   AlertCircle,
+  ArrowLeft,
+  ArrowRight,
   Camera,
   CheckCircle2,
   ChevronDown,
   ChevronRight,
   ChevronUp,
-  Clock,
-  FileSpreadsheet,
   Filter,
   Loader2,
   Play,
   Search,
   Upload,
+  X,
   XCircle,
 } from 'lucide-react'
 import { Fragment, useEffect, useRef, useState, type ChangeEvent } from 'react'
@@ -74,12 +75,14 @@ export function IntakeTab({
   onUploadBillPhoto,
 }: IntakeTabProps) {
   const photoInputRef = useRef<HTMLInputElement | null>(null)
+  const searchInputRef = useRef<HTMLInputElement | null>(null)
   const [searchQuery, setSearchQuery] = useState('')
   const [bucketFilter, setBucketFilter] = useState<'ALL' | MatchBucket>('ALL')
   const [statusFilter, setStatusFilter] = useState<'ALL' | FinalInvoiceStatus>(
     'ALL',
   )
   const [showUploadPanel, setShowUploadPanel] = useState(false)
+  const [sortExceptionsFirst, setSortExceptionsFirst] = useState(true)
   const [purchaseFileName, setPurchaseFileName] = useState<string | null>(null)
   const [gstr2bFileName, setGstr2bFileName] = useState<string | null>(null)
   const [purchaseRows, setPurchaseRows] = useState<PurchaseInvoiceInput[] | null>(
@@ -157,34 +160,59 @@ export function IntakeTab({
   const invoices = closeDetail?.invoices ?? []
   const normalizedSearch = searchQuery.trim().toLowerCase()
 
-  const filteredInvoices = invoices.filter((record) => {
-    if (bucketFilter !== 'ALL' && record.final_bucket !== bucketFilter) {
-      return false
-    }
-    if (statusFilter !== 'ALL' && record.final_status !== statusFilter) {
-      return false
-    }
-    if (!normalizedSearch) return true
+  const filteredInvoices = invoices
+    .filter((record) => {
+      if (bucketFilter !== 'ALL' && record.final_bucket !== bucketFilter) {
+        return false
+      }
+      if (statusFilter !== 'ALL' && record.final_status !== statusFilter) {
+        return false
+      }
+      if (!normalizedSearch) return true
 
-    const haystack = [
-      record.input.invoice_id,
-      record.input.supplier_name,
-      record.input.invoice_number,
-      record.input.supplier_gstin,
-      record.input.line_description,
-    ]
-      .join(' ')
-      .toLowerCase()
+      const haystack = [
+        record.input.invoice_id,
+        record.input.supplier_name,
+        record.input.invoice_number,
+        record.input.supplier_gstin,
+        record.input.line_description,
+      ]
+        .join(' ')
+        .toLowerCase()
 
-    return haystack.includes(normalizedSearch)
-  })
+      return haystack.includes(normalizedSearch)
+    })
+    .sort((a, b) => {
+      if (!sortExceptionsFirst) return 0
+      const rank = (rec: typeof a) => {
+        if (rec.final_status === 'PENDING_CA_REVIEW') {
+          return rec.diagnoser.blocked_itc_sec_17_5 ? 0 : 1
+        }
+        if (rec.final_status !== 'AUTO_APPROVED') return 2
+        return 3
+      }
+      return rank(a) - rank(b)
+    })
 
   const summary = closeDetail?.summary
 
   useEffect(() => {
-    if (filteredInvoices.length === 0) return
-
     function handleKeyDown(event: KeyboardEvent) {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault()
+        searchInputRef.current?.focus()
+        searchInputRef.current?.select()
+        return
+      }
+
+      if (event.key === 'Escape' && expandedInvoiceId) {
+        event.preventDefault()
+        setExpandedInvoiceId(null)
+        return
+      }
+
+      if (filteredInvoices.length === 0) return
+
       const target = event.target as HTMLElement | null
       const tag = target?.tagName
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return
@@ -197,7 +225,9 @@ export function IntakeTab({
           )
           const nextIdx =
             idx === -1 ? 0 : Math.min(filteredInvoices.length - 1, idx + 1)
-          return filteredInvoices[nextIdx].input.invoice_id
+          const nextId = filteredInvoices[nextIdx].input.invoice_id
+          if (expandedInvoiceId) setExpandedInvoiceId(nextId)
+          return nextId
         })
       } else if (
         event.key === 'k' ||
@@ -210,7 +240,9 @@ export function IntakeTab({
             (r) => r.input.invoice_id === prev,
           )
           const nextIdx = idx <= 0 ? 0 : idx - 1
-          return filteredInvoices[nextIdx].input.invoice_id
+          const nextId = filteredInvoices[nextIdx].input.invoice_id
+          if (expandedInvoiceId) setExpandedInvoiceId(nextId)
+          return nextId
         })
       } else if (event.key === 'Enter' && focusedInvoiceId && tag !== 'BUTTON') {
         const exists = filteredInvoices.some(
@@ -226,28 +258,29 @@ export function IntakeTab({
 
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [filteredInvoices, focusedInvoiceId])
+  }, [filteredInvoices, focusedInvoiceId, expandedInvoiceId])
+
+  const inspectedIndex = expandedInvoiceId
+    ? filteredInvoices.findIndex((r) => r.input.invoice_id === expandedInvoiceId)
+    : -1
+  const inspectedRecord =
+    inspectedIndex >= 0 ? filteredInvoices[inspectedIndex] : null
 
   return (
-    <div className="space-y-6">
-      {/* Intake Control Card */}
-      <section
-        data-tour="intake-runner"
-        className="rounded-xl border border-[#DDD9CE] bg-white p-5 dark:border-slate-800 dark:bg-[#101822]"
-      >
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+    <div className="space-y-4">
+      {/* Slim 1-Row Intake Action Header */}
+      <section data-tour="intake-runner" className="space-y-3">
+        <div className="flex flex-col gap-3 border-b border-zinc-200 pb-3 dark:border-zinc-800 lg:flex-row lg:items-center lg:justify-between">
           <div>
-            <h2 className="text-base font-bold text-[#111827] dark:text-white">
-              Monthly GST Close Intake &amp; Automated Reconciliation
+            <h2 className="text-sm font-semibold tracking-tight text-zinc-950 dark:text-zinc-50">
+              Monthly GST Close Intake &amp; Reconciliation
             </h2>
-            <p className="mt-1 text-sm text-[#4B5563] dark:text-slate-300">
-              Runs deterministic GSTIN, state tax-split, arithmetic &amp; policy
-              cap rules followed by the 2-agent Diagnoser &amp; Auditor
-              pipeline.
+            <p className="text-xs text-zinc-500 dark:text-zinc-400">
+              Deterministic integer-paise GST rules + dual audited AI close pipeline.
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2">
             <input
               ref={photoInputRef}
               type="file"
@@ -264,10 +297,10 @@ export function IntakeTab({
                   ? 'Upload single PNG or JPEG supplier bill photo'
                   : 'Run or load a close first before uploading a bill photo'
               }
-              className="btn-press inline-flex items-center gap-2 rounded-lg border border-[#D6D1C4] bg-white px-3.5 py-2.5 text-sm font-semibold text-[#111827] hover:bg-[#EFECE4] disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-[#141F2D] dark:text-slate-200 dark:hover:bg-[#1C2A3B]"
+              className="btn-press inline-flex items-center gap-1.5 rounded-[4px] border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-900 hover:bg-zinc-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-200 dark:hover:bg-zinc-900"
             >
-              <Camera className="h-4 w-4 text-[#047857] dark:text-emerald-400" />
-              Upload Bill Photo
+              <Camera className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400" />
+              Upload Bill
             </button>
 
             <button
@@ -275,14 +308,14 @@ export function IntakeTab({
               aria-expanded={showUploadPanel}
               onClick={() => setShowUploadPanel((prev) => !prev)}
               disabled={isLoading}
-              className="btn-press inline-flex items-center gap-2 rounded-lg border border-[#D6D1C4] bg-white px-3.5 py-2.5 text-sm font-semibold text-[#111827] hover:bg-[#EFECE4] disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-[#141F2D] dark:text-slate-200 dark:hover:bg-[#1C2A3B]"
+              className="btn-press inline-flex items-center gap-1.5 rounded-[4px] border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-900 hover:bg-zinc-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-200 dark:hover:bg-zinc-900"
             >
-              <Upload className="h-4 w-4 text-[#4B5563] dark:text-slate-300" />
-              Custom JSON Upload
+              <Upload className="h-3.5 w-3.5 text-zinc-500 dark:text-zinc-400" />
+              Custom JSON
               {showUploadPanel ? (
-                <ChevronUp className="h-4 w-4 text-[#4B5563] dark:text-slate-300" />
+                <ChevronUp className="h-3.5 w-3.5 text-zinc-500" />
               ) : (
-                <ChevronDown className="h-4 w-4 text-[#4B5563] dark:text-slate-300" />
+                <ChevronDown className="h-3.5 w-3.5 text-zinc-500" />
               )}
             </button>
 
@@ -290,27 +323,27 @@ export function IntakeTab({
               type="button"
               onClick={() => void onRunSampleClose()}
               disabled={isLoading}
-              className="btn-press inline-flex items-center gap-2 rounded-lg bg-[#047857] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#065F46] disabled:cursor-not-allowed disabled:opacity-60 dark:hover:bg-[#059669]"
+              className="btn-press inline-flex items-center gap-1.5 rounded-[4px] bg-[#047857] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#065F46] disabled:cursor-not-allowed disabled:opacity-60"
             >
               {isLoading ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
               ) : (
-                <Play className="h-4 w-4 fill-current" />
+                <Play className="h-3.5 w-3.5 fill-current" />
               )}
-              Run Monthly Close (Sample 20-Invoice SMB Batch)
+              Run Monthly Close
             </button>
           </div>
         </div>
 
         {/* Collapsible Custom JSON Uploader */}
         {showUploadPanel && (
-          <div className="animate-panel-enter mt-5 rounded-xl border border-[#DDD9CE] bg-[#F7F5F0] p-4 dark:border-slate-800 dark:bg-[#0B1219]">
+          <div className="animate-panel-enter rounded-[4px] border border-zinc-200 bg-[#F7F7F5] p-4 dark:border-zinc-800 dark:bg-zinc-900/50">
             <div className="grid gap-4 md:grid-cols-2">
-              <label className="block rounded-lg border border-dashed border-[#C7C1B2] bg-white p-3.5 text-sm transition-colors duration-150 hover:border-[#047857] dark:border-slate-700 dark:bg-[#101822] dark:hover:border-emerald-500">
-                <span className="font-semibold text-[#111827] dark:text-white">
+              <label className="block rounded-[4px] border border-dashed border-zinc-300 bg-white p-3.5 text-xs transition-colors hover:border-emerald-700 dark:border-zinc-700 dark:bg-zinc-950 dark:hover:border-emerald-500">
+                <span className="font-semibold text-zinc-950 dark:text-zinc-100">
                   1. Purchase Register JSON
                 </span>
-                <span className="mt-0.5 block text-xs text-[#4B5563] dark:text-slate-300">
+                <span className="mt-0.5 block text-xs text-zinc-500 dark:text-zinc-400">
                   Expected: <code>purchase_register.json</code> (array of{' '}
                   <code>PurchaseInvoiceInput</code>)
                 </span>
@@ -319,21 +352,21 @@ export function IntakeTab({
                   accept=".json,application/json"
                   disabled={isLoading}
                   onChange={(e) => void handleJsonFileChange(e, 'purchase')}
-                  className="mt-2.5 block w-full text-xs text-[#4B5563] file:mr-3 file:rounded-md file:border file:border-[#DDD9CE] file:bg-[#F7F5F0] file:px-3 file:py-1.5 file:font-medium file:text-[#111827] hover:file:bg-[#EFECE4] dark:text-slate-300 dark:file:border-slate-700 dark:file:bg-[#141F2D] dark:file:text-slate-200 dark:hover:file:bg-[#1C2A3B]"
+                  className="mt-2.5 block w-full text-xs text-zinc-600 file:mr-3 file:rounded-[4px] file:border file:border-zinc-200 file:bg-[#F7F7F5] file:px-3 file:py-1 file:font-medium file:text-zinc-900 hover:file:bg-zinc-200/70 dark:text-zinc-300 dark:file:border-zinc-700 dark:file:bg-zinc-900 dark:file:text-zinc-200"
                 />
                 {purchaseFileName && purchaseRows && (
-                  <span className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-[#065F46] dark:text-emerald-400">
+                  <span className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
                     <CheckCircle2 className="h-3.5 w-3.5" />
                     {purchaseFileName} ({purchaseRows.length} invoices)
                   </span>
                 )}
               </label>
 
-              <label className="block rounded-lg border border-dashed border-[#C7C1B2] bg-white p-3.5 text-sm transition-colors duration-150 hover:border-[#047857] dark:border-slate-700 dark:bg-[#101822] dark:hover:border-emerald-500">
-                <span className="font-semibold text-[#111827] dark:text-white">
+              <label className="block rounded-[4px] border border-dashed border-zinc-300 bg-white p-3.5 text-xs transition-colors hover:border-emerald-700 dark:border-zinc-700 dark:bg-zinc-950 dark:hover:border-emerald-500">
+                <span className="font-semibold text-zinc-950 dark:text-zinc-100">
                   2. GSTR-2B JSON
                 </span>
-                <span className="mt-0.5 block text-xs text-[#4B5563] dark:text-slate-300">
+                <span className="mt-0.5 block text-xs text-zinc-500 dark:text-zinc-400">
                   Expected: <code>gstr2b.json</code> (array of{' '}
                   <code>GSTR2BEntryInput</code>)
                 </span>
@@ -342,10 +375,10 @@ export function IntakeTab({
                   accept=".json,application/json"
                   disabled={isLoading}
                   onChange={(e) => void handleJsonFileChange(e, 'gstr2b')}
-                  className="mt-2.5 block w-full text-xs text-[#4B5563] file:mr-3 file:rounded-md file:border file:border-[#DDD9CE] file:bg-[#F7F5F0] file:px-3 file:py-1.5 file:font-medium file:text-[#111827] hover:file:bg-[#EFECE4] dark:text-slate-300 dark:file:border-slate-700 dark:file:bg-[#141F2D] dark:file:text-slate-200 dark:hover:file:bg-[#1C2A3B]"
+                  className="mt-2.5 block w-full text-xs text-zinc-600 file:mr-3 file:rounded-[4px] file:border file:border-zinc-200 file:bg-[#F7F7F5] file:px-3 file:py-1 file:font-medium file:text-zinc-900 hover:file:bg-zinc-200/70 dark:text-zinc-300 dark:file:border-zinc-700 dark:file:bg-zinc-900 dark:file:text-zinc-200"
                 />
                 {gstr2bFileName && gstr2bRows && (
-                  <span className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-[#065F46] dark:text-emerald-400">
+                  <span className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
                     <CheckCircle2 className="h-3.5 w-3.5" />
                     {gstr2bFileName} ({gstr2bRows.length} entries)
                   </span>
@@ -354,7 +387,7 @@ export function IntakeTab({
             </div>
 
             {uploadError && (
-              <div className="mt-3 flex items-center gap-2 rounded-lg border border-[#FECDD3] bg-[#FFF1F2] px-3 py-2 text-xs text-[#9F1239] dark:border-rose-800/80 dark:bg-rose-950/60 dark:text-rose-200">
+              <div className="mt-3 flex items-center gap-2 rounded-[4px] border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800 dark:border-red-900 dark:bg-red-950/60 dark:text-red-200">
                 <AlertCircle className="h-4 w-4 shrink-0" />
                 <span>{uploadError}</span>
               </div>
@@ -365,9 +398,9 @@ export function IntakeTab({
                 type="button"
                 disabled={isLoading || !purchaseRows || !gstr2bRows}
                 onClick={() => void handleCustomSubmit()}
-                className="btn-press inline-flex items-center gap-2 rounded-lg bg-[#047857] px-4 py-2 text-sm font-semibold text-white hover:bg-[#065F46] disabled:cursor-not-allowed disabled:opacity-50 dark:hover:bg-[#059669]"
+                className="btn-press inline-flex items-center gap-2 rounded-[4px] bg-[#047857] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#065F46] disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {isLoading && <Loader2 className="h-4 w-4 animate-spin" />}
+                {isLoading && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                 Run Custom Batch Close
               </button>
             </div>
@@ -375,11 +408,11 @@ export function IntakeTab({
         )}
 
         {photoError && (
-          <div className="mt-4 flex items-start gap-2.5 rounded-lg border border-[#FECDD3] bg-[#FFF1F2] px-4 py-3 text-sm text-[#9F1239] dark:border-rose-800/80 dark:bg-rose-950/60 dark:text-rose-200">
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#BE123C] dark:text-rose-400" />
+          <div className="flex items-start gap-2.5 rounded-[4px] border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-900 dark:border-red-900 dark:bg-red-950/60 dark:text-red-200">
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-700 dark:text-red-400" />
             <div>
               <p className="font-semibold">Bill Photo Extraction Error</p>
-              <p className="text-xs text-[#9F1239] dark:text-rose-200">
+              <p className="text-xs text-red-800 dark:text-red-200">
                 {photoError}
               </p>
             </div>
@@ -387,25 +420,25 @@ export function IntakeTab({
         )}
 
         {lastBillPhotoResult && (
-          <div className="animate-panel-enter mt-4 rounded-xl border border-[#DDD9CE] bg-[#F7F5F0] p-4 dark:border-slate-800 dark:bg-[#0B1219]">
+          <div className="animate-panel-enter rounded-[4px] border border-zinc-200 bg-[#F7F7F5] p-4 dark:border-zinc-800 dark:bg-zinc-900">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2">
                 <Camera className="h-4 w-4 text-[#047857] dark:text-emerald-400" />
-                <span className="text-sm font-bold text-[#111827] dark:text-white">
+                <span className="text-xs font-bold text-zinc-950 dark:text-zinc-50">
                   Bill Photo Extraction: {lastBillPhotoResult.invoice_number}
                 </span>
                 <span
-                  className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
+                  className={`inline-flex items-center rounded-[2px] border px-1.5 py-0.5 font-mono text-[11px] font-semibold ${
                     lastBillPhotoResult.status === 'AUTO_OK'
-                      ? 'border-[#A7F3D0] bg-[#ECFDF5] text-[#065F46] dark:border-emerald-800/80 dark:bg-emerald-950/70 dark:text-emerald-300'
-                      : 'border-[#FDE68A] bg-[#FFFBEB] text-[#92400E] dark:border-amber-800/80 dark:bg-amber-950/70 dark:text-amber-300'
+                      ? 'border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-800/80 dark:bg-emerald-950/70 dark:text-emerald-300'
+                      : 'border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-800/80 dark:bg-amber-950/70 dark:text-amber-300'
                   }`}
                 >
                   {lastBillPhotoResult.status}
                 </span>
               </div>
 
-              <span className="rounded-md border border-[#DDD9CE] bg-white px-2.5 py-0.5 font-mono text-xs font-semibold text-[#111827] tabular-nums dark:border-slate-700 dark:bg-[#101822] dark:text-slate-200">
+              <span className="rounded-[2px] border border-zinc-200 bg-white px-2 py-0.5 font-mono text-[11px] font-semibold text-zinc-900 tabular-nums dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-200">
                 Confidence {Math.round(lastBillPhotoResult.confidence * 100)}%
               </span>
             </div>
@@ -506,22 +539,21 @@ export function IntakeTab({
         )}
       </section>
 
-      {/* 4 KPI Cards */}
+      {/* Flat 4-Column Hairline Telemetry Strip */}
       <section
         data-tour="intake-kpis"
-        className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
+        className="grid grid-cols-1 divide-y divide-zinc-200 rounded-[4px] border border-zinc-200 bg-white dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-950 sm:grid-cols-2 xl:grid-cols-4 xl:divide-x xl:divide-y-0"
       >
-        <div className="rounded-xl border border-[#DDD9CE] bg-white p-4 dark:border-slate-800 dark:bg-[#101822]">
-          <div className="flex items-center justify-between text-xs font-semibold text-[#4B5563] dark:text-slate-300">
-            <span>Total Invoices</span>
-            <FileSpreadsheet className="h-4 w-4 text-[#4B5563] dark:text-slate-400" />
-          </div>
-          <p className="mt-2 font-mono text-2xl font-bold tracking-tight text-[#111827] tabular-nums dark:text-white">
+        <div className="px-4 py-3.5">
+          <p className="font-mono text-[11px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+            Total Invoices
+          </p>
+          <p className="mt-1.5 font-mono text-2xl font-bold tracking-tight text-zinc-950 tabular-nums dark:text-zinc-50">
             {summary ? <RollingNumber value={summary.total_invoices} /> : '—'}
           </p>
-          <p className="mt-1 text-xs text-[#4B5563] tabular-nums dark:text-slate-300">
-            Eligible ITC:{' '}
-            <span className="font-mono font-semibold text-[#111827] dark:text-white">
+          <p className="mt-1 font-mono text-[11px] text-zinc-500 tabular-nums dark:text-zinc-400">
+            Eligible ITC{' '}
+            <span className="font-semibold text-zinc-900 dark:text-zinc-200">
               {summary ? (
                 <RollingNumber
                   value={summary.eligible_itc_paise}
@@ -534,21 +566,20 @@ export function IntakeTab({
           </p>
         </div>
 
-        <div className="rounded-xl border border-[#A7F3D0] bg-white p-4 dark:border-emerald-800/80 dark:bg-[#101822]">
-          <div className="flex items-center justify-between text-xs font-semibold text-[#065F46] dark:text-emerald-300">
-            <span>Auto-Approved (Straight-Through)</span>
-            <CheckCircle2 className="h-4 w-4 text-[#047857] dark:text-emerald-400" />
-          </div>
-          <p className="mt-2 font-mono text-2xl font-bold tracking-tight text-[#047857] tabular-nums dark:text-emerald-400">
+        <div className="px-4 py-3.5">
+          <p className="font-mono text-[11px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+            Auto-Approved
+          </p>
+          <p className="mt-1.5 font-mono text-2xl font-bold tracking-tight text-zinc-950 tabular-nums dark:text-zinc-50">
             {summary ? (
               <RollingNumber value={summary.auto_approved_count} />
             ) : (
               '—'
             )}
           </p>
-          <p className="mt-1 text-xs text-[#4B5563] tabular-nums dark:text-slate-300">
-            CA Resolved:{' '}
-            <span className="font-mono font-semibold text-[#111827] dark:text-white">
+          <p className="mt-1 font-mono text-[11px] text-zinc-500 tabular-nums dark:text-zinc-400">
+            CA Resolved{' '}
+            <span className="font-semibold text-zinc-900 dark:text-zinc-200">
               {summary ? (
                 <RollingNumber value={summary.ca_resolved_count} />
               ) : (
@@ -558,21 +589,20 @@ export function IntakeTab({
           </p>
         </div>
 
-        <div className="rounded-xl border border-[#FDE68A] bg-white p-4 dark:border-amber-800/80 dark:bg-[#101822]">
-          <div className="flex items-center justify-between text-xs font-semibold text-[#92400E] dark:text-amber-300">
-            <span>Paused for CA Review</span>
-            <AlertCircle className="h-4 w-4 text-[#B45309] dark:text-amber-400" />
-          </div>
-          <p className="mt-2 font-mono text-2xl font-bold tracking-tight text-[#B45309] tabular-nums dark:text-amber-400">
+        <div className="px-4 py-3.5">
+          <p className="font-mono text-[11px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+            Paused for CA Review
+          </p>
+          <p className="mt-1.5 font-mono text-2xl font-bold tracking-tight text-[#B45309] tabular-nums dark:text-amber-400">
             {summary ? (
               <RollingNumber value={summary.pending_ca_review_count} />
             ) : (
               '—'
             )}
           </p>
-          <p className="mt-1 text-xs text-[#4B5563] tabular-nums dark:text-slate-300">
-            At-Risk ITC:{' '}
-            <span className="font-mono font-semibold text-[#9F1239] dark:text-rose-300">
+          <p className="mt-1 font-mono text-[11px] text-zinc-500 tabular-nums dark:text-zinc-400">
+            At-Risk{' '}
+            <span className="font-semibold text-[#B91C1C] dark:text-red-400">
               {summary ? (
                 <RollingNumber
                   value={summary.at_risk_unmatched_itc_paise}
@@ -585,73 +615,91 @@ export function IntakeTab({
           </p>
         </div>
 
-        <div className="rounded-xl border border-[#DDD9CE] bg-white p-4 dark:border-slate-800 dark:bg-[#101822]">
-          <div className="flex items-center justify-between text-xs font-semibold text-[#4B5563] dark:text-slate-300">
-            <span>Runtime &amp; AI Cost (₹)</span>
-            <Clock className="h-4 w-4 text-[#4B5563] dark:text-slate-400" />
-          </div>
-          <p className="mt-2 font-mono text-2xl font-bold tracking-tight text-[#111827] tabular-nums dark:text-white">
-            {summary ? (
-              <RollingNumber value={summary.llm_cost_paise} format={formatINR} />
-            ) : (
-              '—'
+        <div className="px-4 py-3.5">
+          <div className="flex items-center justify-between gap-2">
+            <p className="font-mono text-[11px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+              Close Runtime
+            </p>
+            {summary?.mock_llm && (
+              <span className="rounded-[2px] border border-zinc-200 bg-[#F7F7F5] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-zinc-600 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
+                Mock Replay
+              </span>
             )}
-          </p>
-          <p className="mt-1 font-mono text-xs text-[#4B5563] tabular-nums dark:text-slate-300">
+          </div>
+          <p className="mt-1.5 font-mono text-2xl font-bold tracking-tight text-zinc-950 tabular-nums dark:text-zinc-50">
             {summary
-              ? `${formatDurationMs(summary.processing_time_ms)} · ${summary.llm_tokens_used.toLocaleString('en-IN')} tok${summary.mock_llm ? ' (Mock LLM)' : ''}`
+              ? summary.mock_llm && summary.llm_cost_paise === 0
+                ? formatDurationMs(summary.processing_time_ms)
+                : formatINR(summary.llm_cost_paise)
+              : '—'}
+          </p>
+          <p className="mt-1 font-mono text-[11px] text-zinc-500 tabular-nums dark:text-zinc-400">
+            {summary
+              ? `${summary.llm_tokens_used.toLocaleString('en-IN')} tok · ${
+                  summary.mock_llm && summary.llm_cost_paise === 0
+                    ? '₹7,500.00 saved'
+                    : formatDurationMs(summary.processing_time_ms)
+                }`
               : '—'}
           </p>
         </div>
       </section>
 
-      {/* Filterable Invoice Table */}
+      {/* Exception-First Swiss Reconciliation Ledger */}
       <section
         data-tour="intake-ledger"
-        className="rounded-xl border border-[#DDD9CE] bg-white dark:border-slate-800 dark:bg-[#101822]"
+        className="rounded-[4px] border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-950"
       >
-        <div className="flex flex-col gap-3 border-b border-[#DDD9CE] px-5 py-4 dark:border-slate-800 md:flex-row md:items-center md:justify-between">
-          <div>
-            <h3 className="text-sm font-bold text-[#111827] dark:text-white">
-              Reconciliation Ledger
-            </h3>
-            <p className="text-xs text-[#4B5563] tabular-nums dark:text-slate-300">
-              Showing {filteredInvoices.length} of {invoices.length} invoices
-              {closeDetail ? ` · Close ${closeDetail.close_id}` : ''} · Click
-              any row or use{' '}
-              <kbd className="rounded border border-[#D6D1C4] bg-[#F7F5F0] px-1 py-0.5 font-mono text-[10px] font-semibold text-[#111827] dark:border-slate-700 dark:bg-[#0B1219] dark:text-slate-200">
-                J/K
-              </kbd>{' '}
-              +{' '}
-              <kbd className="rounded border border-[#D6D1C4] bg-[#F7F5F0] px-1 py-0.5 font-mono text-[10px] font-semibold text-[#111827] dark:border-slate-700 dark:bg-[#0B1219] dark:text-slate-200">
-                Enter
-              </kbd>{' '}
-              to inspect Agent 1 &amp; Agent 2 trace
-            </p>
+        <div className="flex flex-col gap-3 border-b border-zinc-200 px-4 py-3 dark:border-zinc-800 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex flex-wrap items-center gap-3">
+            <div>
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-950 dark:text-zinc-50">
+                Reconciliation Ledger
+              </h3>
+              <p className="font-mono text-[11px] text-zinc-500 tabular-nums dark:text-zinc-400">
+                {filteredInvoices.length} / {invoices.length} rows
+                {closeDetail ? ` · ${closeDetail.close_id}` : ''} · J/K + Enter
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setSortExceptionsFirst((prev) => !prev)}
+              className={`btn-press rounded-[2px] border px-2 py-0.5 font-mono text-[11px] font-medium transition-colors ${
+                sortExceptionsFirst
+                  ? 'border-emerald-700/40 bg-emerald-50 text-[#047857] dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300'
+                  : 'border-zinc-200 bg-white text-zinc-600 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400'
+              }`}
+            >
+              {sortExceptionsFirst ? 'Exceptions first' : 'Order: Invoice ID'}
+            </button>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
-            <div className="relative">
-              <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[#4B5563] dark:text-slate-400" />
+          <div className="flex flex-nowrap items-center gap-2 overflow-x-auto">
+            <div className="relative shrink-0">
+              <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-zinc-400" />
               <input
+                ref={searchInputRef}
                 type="text"
                 aria-label="Search invoices"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search ID, supplier, invoice #..."
-                className="w-56 rounded-lg border border-[#D6D1C4] bg-white py-1.5 pr-3 pl-8 text-xs text-[#111827] placeholder:text-[#6B7280] focus:border-[#047857] focus:outline-none dark:border-slate-700 dark:bg-[#0B1219] dark:text-slate-100 dark:placeholder:text-slate-400 dark:focus:border-emerald-500"
+                placeholder="Search ID, vendor..."
+                className="w-44 rounded-[4px] border border-zinc-200 bg-white py-1.5 pr-9 pl-8 text-xs text-zinc-950 placeholder:text-zinc-400 focus:border-[#047857] focus:outline-none dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100 dark:focus:border-emerald-500 xl:w-48"
               />
+              <kbd className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 rounded-[2px] border border-zinc-200 bg-[#F7F7F5] px-1 py-0.5 font-mono text-[10px] text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
+                ⌘K
+              </kbd>
             </div>
 
-            <div className="relative flex items-center">
-              <Filter className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-[#4B5563] dark:text-slate-400" />
+            <div className="relative flex shrink-0 items-center">
+              <Filter className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-zinc-400" />
               <select
                 aria-label="Filter by match bucket"
                 value={bucketFilter}
                 onChange={(e) =>
                   setBucketFilter(e.target.value as 'ALL' | MatchBucket)
                 }
-                className="rounded-lg border border-[#D6D1C4] bg-white py-1.5 pr-7 pl-7 text-xs text-[#111827] focus:border-[#047857] focus:outline-none dark:border-slate-700 dark:bg-[#0B1219] dark:text-slate-100 dark:focus:border-emerald-500"
+                className="rounded-[4px] border border-zinc-200 bg-white py-1.5 pr-6 pl-7 text-xs text-zinc-900 focus:border-[#047857] focus:outline-none dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100"
               >
                 <option value="ALL">All Buckets</option>
                 {ALL_BUCKETS.map((bucket) => (
@@ -668,7 +716,7 @@ export function IntakeTab({
               onChange={(e) =>
                 setStatusFilter(e.target.value as 'ALL' | FinalInvoiceStatus)
               }
-              className="rounded-lg border border-[#D6D1C4] bg-white px-2.5 py-1.5 text-xs text-[#111827] focus:border-[#047857] focus:outline-none dark:border-slate-700 dark:bg-[#0B1219] dark:text-slate-100 dark:focus:border-emerald-500"
+              className="shrink-0 rounded-[4px] border border-zinc-200 bg-white px-2.5 py-1.5 text-xs text-zinc-900 focus:border-[#047857] focus:outline-none dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100"
             >
               <option value="ALL">All Statuses</option>
               {ALL_STATUSES.map((status) => (
@@ -681,25 +729,25 @@ export function IntakeTab({
         </div>
 
         <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-[#DDD9CE] text-left text-xs dark:divide-slate-800">
-            <thead className="bg-[#EFECE4] text-[11px] font-semibold text-[#111827] dark:bg-[#141F2D] dark:text-slate-200">
+          <table className="min-w-full divide-y divide-zinc-200 text-left text-xs dark:divide-zinc-800">
+            <thead className="bg-[#F7F7F5] font-mono text-[11px] font-semibold uppercase tracking-wider text-zinc-600 dark:bg-zinc-900 dark:text-zinc-300">
               <tr>
-                <th className="px-4 py-3">Invoice ID</th>
-                <th className="px-4 py-3">Supplier Name</th>
-                <th className="px-4 py-3">Invoice #</th>
-                <th className="px-4 py-3 text-right">Total (INR)</th>
-                <th className="px-4 py-3">Final Bucket</th>
-                <th className="px-4 py-3">Rule Flags</th>
-                <th className="px-4 py-3">IMS Action</th>
-                <th className="px-4 py-3">Final Status</th>
+                <th className="px-4 py-2.5">Invoice ID</th>
+                <th className="px-4 py-2.5">Supplier</th>
+                <th className="px-4 py-2.5">Invoice #</th>
+                <th className="px-4 py-2.5 text-right">Total (INR)</th>
+                <th className="px-4 py-2.5">Bucket</th>
+                <th className="px-4 py-2.5">Rule Flags</th>
+                <th className="px-4 py-2.5">IMS Action</th>
+                <th className="px-4 py-2.5">Status</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#EFECE4] bg-white dark:divide-slate-800/80 dark:bg-[#101822]">
+            <tbody className="divide-y divide-zinc-100 bg-white dark:divide-zinc-900 dark:bg-zinc-950">
               {filteredInvoices.length === 0 ? (
                 <tr>
                   <td
                     colSpan={8}
-                    className="px-4 py-10 text-center text-sm text-[#4B5563] dark:text-slate-300"
+                    className="px-4 py-10 text-center text-xs text-zinc-500 dark:text-zinc-400"
                   >
                     {invoices.length === 0
                       ? 'No close loaded yet. Click "Run Monthly Close" above to run the 20-invoice reconciliation.'
@@ -715,6 +763,18 @@ export function IntakeTab({
                     expandedInvoiceId === record.input.invoice_id
                   const isFocused =
                     focusedInvoiceId === record.input.invoice_id
+                  const isSec175OrCap =
+                    record.diagnoser.blocked_itc_sec_17_5 ||
+                    record.rule_result.rule_flags.includes(
+                      'OVER_SINGLE_INVOICE_CAP',
+                    ) ||
+                    record.final_bucket === 'INVALID_RECORD'
+                  const leftStripeClass =
+                    record.final_status === 'AUTO_APPROVED'
+                      ? 'border-l-2 border-l-transparent'
+                      : isSec175OrCap
+                        ? 'border-l-2 border-l-red-600'
+                        : 'border-l-2 border-l-amber-500'
 
                   return (
                     <Fragment key={record.input.invoice_id}>
@@ -726,60 +786,58 @@ export function IntakeTab({
                           )
                         }}
                         aria-expanded={isExpanded}
-                        className={`cursor-pointer transition-colors duration-150 hover:bg-[#F7F5F0] dark:hover:bg-[#162130] ${
+                        className={`cursor-pointer transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-900/70 ${leftStripeClass} ${
                           isExpanded || isFocused
-                            ? 'bg-[#F7F5F0] dark:bg-[#162130]'
-                            : ''
-                        } ${
-                          isFocused
-                            ? 'shadow-[inset_3px_0_0_0_#047857] dark:shadow-[inset_3px_0_0_0_#34d399]'
+                            ? 'bg-zinc-50 dark:bg-zinc-900/70'
                             : ''
                         }`}
                       >
-                        <td className="px-4 py-3 font-mono font-semibold whitespace-nowrap text-[#111827] tabular-nums dark:text-white">
+                        <td className="px-4 py-2.5 font-mono font-semibold whitespace-nowrap text-zinc-950 tabular-nums dark:text-zinc-100">
                           <span className="inline-flex items-center gap-1.5">
-                            {isExpanded ? (
-                              <ChevronDown className="h-3.5 w-3.5 text-[#047857] dark:text-emerald-400" />
-                            ) : (
-                              <ChevronRight className="h-3.5 w-3.5 text-[#4B5563] dark:text-slate-400" />
-                            )}
+                            <ChevronRight
+                              className={`h-3.5 w-3.5 transition-transform ${
+                                isExpanded
+                                  ? 'text-[#047857] dark:text-emerald-400'
+                                  : 'text-zinc-400'
+                              }`}
+                            />
                             {record.input.invoice_id}
                           </span>
                         </td>
-                        <td className="px-4 py-3">
-                          <div className="font-semibold text-[#111827] dark:text-white">
+                        <td className="px-4 py-2.5">
+                          <div className="font-medium text-zinc-950 dark:text-zinc-100">
                             {record.input.supplier_name}
                           </div>
-                          <div className="font-mono text-[11px] text-[#4B5563] tabular-nums dark:text-slate-300">
+                          <div className="font-mono text-[11px] text-zinc-500 tabular-nums dark:text-zinc-400">
                             {record.input.supplier_gstin} ·{' '}
                             {record.input.invoice_date}
                           </div>
                         </td>
-                        <td className="px-4 py-3 font-mono whitespace-nowrap text-[#111827] tabular-nums dark:text-slate-200">
+                        <td className="px-4 py-2.5 font-mono whitespace-nowrap text-zinc-700 tabular-nums dark:text-zinc-300">
                           {record.input.invoice_number}
                         </td>
-                        <td className="px-4 py-3 text-right font-mono font-semibold whitespace-nowrap text-[#111827] tabular-nums dark:text-white">
+                        <td className="px-4 py-2.5 text-right font-mono font-semibold whitespace-nowrap text-zinc-950 tabular-nums dark:text-zinc-100">
                           {formatINR(record.input.total_paise)}
                         </td>
-                        <td className="px-4 py-3 whitespace-nowrap">
+                        <td className="px-4 py-2.5 whitespace-nowrap">
                           <span
-                            className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${bucketStyle.className}`}
+                            className={`inline-flex items-center rounded-[2px] border px-1.5 py-0.5 font-mono text-[11px] font-medium ${bucketStyle.className}`}
                           >
                             {bucketStyle.label}
                           </span>
                         </td>
-                        <td className="px-4 py-3">
+                        <td className="px-4 py-2.5">
                           <div className="flex flex-wrap gap-1">
                             {record.rule_result.rule_flags.length === 0 ? (
                               record.diagnoser.blocked_itc_sec_17_5 ? (
                                 <span
-                                  className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold ${RULE_FLAG_STYLES.BLOCKED_ITC_SEC_17_5.className}`}
+                                  className={`inline-flex items-center rounded-[2px] border px-1.5 py-0.5 font-mono text-[11px] font-medium ${RULE_FLAG_STYLES.BLOCKED_ITC_SEC_17_5.className}`}
                                 >
                                   {RULE_FLAG_STYLES.BLOCKED_ITC_SEC_17_5.label}
                                 </span>
                               ) : (
-                                <span className="text-[#4B5563] dark:text-slate-400">
-                                  None
+                                <span className="font-mono text-[11px] text-zinc-400">
+                                  —
                                 </span>
                               )
                             ) : (
@@ -788,7 +846,7 @@ export function IntakeTab({
                                 return (
                                   <span
                                     key={flag}
-                                    className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold ${flagStyle.className}`}
+                                    className={`inline-flex items-center rounded-[2px] border px-1.5 py-0.5 font-mono text-[11px] font-medium ${flagStyle.className}`}
                                   >
                                     {flagStyle.label}
                                   </span>
@@ -797,78 +855,21 @@ export function IntakeTab({
                             )}
                           </div>
                         </td>
-                        <td className="px-4 py-3 whitespace-nowrap">
+                        <td className="px-4 py-2.5 whitespace-nowrap">
                           <span
-                            className={`inline-flex items-center rounded-md border px-2 py-0.5 font-mono text-[11px] font-semibold ${imsStyle.className}`}
+                            className={`inline-flex items-center rounded-[2px] border px-1.5 py-0.5 font-mono text-[11px] font-medium ${imsStyle.className}`}
                           >
                             {imsStyle.label}
                           </span>
                         </td>
-                        <td className="px-4 py-3 whitespace-nowrap">
+                        <td className="px-4 py-2.5 whitespace-nowrap">
                           <span
-                            className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${statusStyle.className}`}
+                            className={`inline-flex items-center rounded-[2px] border px-1.5 py-0.5 font-mono text-[11px] font-medium ${statusStyle.className}`}
                           >
                             {statusStyle.label}
                           </span>
                         </td>
                       </tr>
-
-                      {isExpanded && (
-                        <tr className="bg-[#F7F5F0] dark:bg-[#0B1219]">
-                          <td colSpan={8} className="px-5 py-4">
-                            <div className="animate-panel-enter grid gap-4 rounded-xl border border-[#DDD9CE] bg-white p-4 text-xs text-[#111827] dark:border-slate-800 dark:bg-[#101822] dark:text-slate-100 md:grid-cols-3">
-                              <div>
-                                <p className="font-bold text-[#111827] dark:text-white">
-                                  Invoice Tax Breakdown
-                                </p>
-                                <p className="mt-1 text-[#4B5563] dark:text-slate-300">
-                                  {record.input.line_description} (HSN/SAC:{' '}
-                                  <span className="font-mono">
-                                    {record.input.hsn_sac_code}
-                                  </span>
-                                  )
-                                </p>
-                                <p className="mt-1.5 font-mono text-[11px] text-[#4B5563] tabular-nums dark:text-slate-300">
-                                  Taxable:{' '}
-                                  {formatINR(record.input.taxable_paise)} ·
-                                  CGST: {formatINR(record.input.cgst_paise)} ·
-                                  SGST: {formatINR(record.input.sgst_paise)} ·
-                                  IGST: {formatINR(record.input.igst_paise)}
-                                </p>
-                              </div>
-                              <div>
-                                <p className="font-bold text-[#111827] dark:text-white">
-                                  Agent 1 · Diagnoser (
-                                  <span className="font-mono text-[#1E40AF] dark:text-sky-300">
-                                    {record.diagnoser.root_cause_group}
-                                  </span>
-                                  )
-                                </p>
-                                <p className="mt-1 leading-relaxed text-[#4B5563] dark:text-slate-300">
-                                  {record.diagnoser.reasoning}
-                                </p>
-                              </div>
-                              <div>
-                                <p className="font-bold text-[#111827] dark:text-white">
-                                  Agent 2 · Auditor (
-                                  <span className="font-mono text-[#065F46] dark:text-emerald-300">
-                                    {record.auditor.verdict}
-                                  </span>
-                                  )
-                                </p>
-                                <p className="mt-1 leading-relaxed text-[#4B5563] dark:text-slate-300">
-                                  {record.auditor.auditor_reason}
-                                </p>
-                                {record.ca_review_reason && (
-                                  <p className="mt-1.5 rounded-md border border-[#FDE68A] bg-[#FFFBEB] px-2.5 py-1 font-medium text-[#92400E] dark:border-amber-800/80 dark:bg-amber-950/60 dark:text-amber-300">
-                                    CA Escalation: {record.ca_review_reason}
-                                  </p>
-                                )}
-                              </div>
-                            </div>
-                          </td>
-                        </tr>
-                      )}
                     </Fragment>
                   )
                 })
@@ -877,6 +878,142 @@ export function IntakeTab({
           </table>
         </div>
       </section>
+
+      {/* Right-Hand Slide-Over Row Inspector Drawer */}
+      {inspectedRecord && (
+        <div
+          className="fixed inset-0 z-50 flex justify-end bg-black/35 backdrop-blur-[1px]"
+          onClick={() => setExpandedInvoiceId(null)}
+        >
+          <aside
+            role="dialog"
+            aria-label={`Audit trace for ${inspectedRecord.input.invoice_id}`}
+            onClick={(e) => e.stopPropagation()}
+            className="animate-panel-enter flex h-full w-full max-w-lg flex-col border-l border-zinc-200 bg-white shadow-2xl dark:border-zinc-800 dark:bg-zinc-950"
+          >
+            <div className="flex items-center justify-between gap-2 border-b border-zinc-200 px-5 py-4 dark:border-zinc-800">
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="rounded-[2px] bg-[#0F1211] px-2 py-0.5 font-mono text-xs font-bold text-white dark:bg-zinc-800">
+                    {inspectedRecord.input.invoice_id}
+                  </span>
+                  <h4 className="text-sm font-semibold text-zinc-950 dark:text-zinc-50">
+                    {inspectedRecord.input.supplier_name}
+                  </h4>
+                </div>
+                <p className="mt-1 font-mono text-[11px] text-zinc-500 tabular-nums dark:text-zinc-400">
+                  {inspectedRecord.input.supplier_gstin} · Bill{' '}
+                  {inspectedRecord.input.invoice_number} ·{' '}
+                  {inspectedRecord.input.invoice_date}
+                </p>
+              </div>
+
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  disabled={inspectedIndex <= 0}
+                  onClick={() => {
+                    const prev = filteredInvoices[inspectedIndex - 1]
+                    if (prev) {
+                      setFocusedInvoiceId(prev.input.invoice_id)
+                      setExpandedInvoiceId(prev.input.invoice_id)
+                    }
+                  }}
+                  title="Previous invoice (K)"
+                  className="btn-press rounded-[4px] border border-zinc-200 bg-[#F7F7F5] p-1.5 text-zinc-900 hover:bg-zinc-200/70 disabled:opacity-40 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200"
+                >
+                  <ArrowLeft className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  disabled={inspectedIndex >= filteredInvoices.length - 1}
+                  onClick={() => {
+                    const next = filteredInvoices[inspectedIndex + 1]
+                    if (next) {
+                      setFocusedInvoiceId(next.input.invoice_id)
+                      setExpandedInvoiceId(next.input.invoice_id)
+                    }
+                  }}
+                  title="Next invoice (J)"
+                  className="btn-press rounded-[4px] border border-zinc-200 bg-[#F7F7F5] p-1.5 text-zinc-900 hover:bg-zinc-200/70 disabled:opacity-40 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200"
+                >
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setExpandedInvoiceId(null)}
+                  aria-label="Close inspector"
+                  className="btn-press rounded-[4px] border border-zinc-200 bg-white p-1.5 text-zinc-500 hover:text-zinc-950 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:text-white"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+
+            <div className="flex-1 space-y-4 overflow-y-auto p-5 text-xs">
+              <div className="rounded-[4px] border border-zinc-200 bg-[#F7F7F5] p-4 dark:border-zinc-800 dark:bg-zinc-900">
+                <div className="flex items-center justify-between">
+                  <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                    Raw Invoice &amp; Tax Split
+                  </span>
+                  <span className="font-mono text-sm font-bold text-zinc-950 tabular-nums dark:text-zinc-50">
+                    {formatINR(inspectedRecord.input.total_paise)}
+                  </span>
+                </div>
+                <p className="mt-2 rounded-[3px] bg-[#0F1211] px-2.5 py-2 font-mono text-[11px] text-zinc-100">
+                  {inspectedRecord.input.line_description} (HSN/SAC:{' '}
+                  {inspectedRecord.input.hsn_sac_code})
+                </p>
+                <p className="mt-2 font-mono text-[11px] text-zinc-600 tabular-nums dark:text-zinc-300">
+                  Taxable {formatINR(inspectedRecord.input.taxable_paise)} ·
+                  CGST {formatINR(inspectedRecord.input.cgst_paise)} · SGST{' '}
+                  {formatINR(inspectedRecord.input.sgst_paise)} · IGST{' '}
+                  {formatINR(inspectedRecord.input.igst_paise)}
+                </p>
+              </div>
+
+              <div className="rounded-[4px] border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-950">
+                <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                  Agent 1 · Diagnoser ({inspectedRecord.diagnoser.root_cause_group})
+                </p>
+                <p className="mt-2 rounded-[3px] border border-zinc-200 bg-[#F7F7F5] px-2.5 py-1.5 font-mono text-[11px] text-zinc-900 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200">
+                  &ldquo;{inspectedRecord.diagnoser.evidence_quote}&rdquo;
+                </p>
+                <p className="mt-2 leading-relaxed text-zinc-600 dark:text-zinc-300">
+                  {inspectedRecord.diagnoser.reasoning}
+                </p>
+              </div>
+
+              <div className="rounded-[4px] border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-950">
+                <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                  Agent 2 · Independent Auditor ({inspectedRecord.auditor.verdict})
+                </p>
+                <p className="mt-2 leading-relaxed text-zinc-600 dark:text-zinc-300">
+                  {inspectedRecord.auditor.auditor_reason}
+                </p>
+                {inspectedRecord.ca_review_reason && (
+                  <p className="mt-2.5 border-l-2 border-amber-600 bg-amber-50/50 px-3 py-2 font-medium text-amber-900 dark:bg-amber-950/30 dark:text-amber-300">
+                    CA Escalation: {inspectedRecord.ca_review_reason}
+                  </p>
+                )}
+              </div>
+
+              {inspectedRecord.rule_result.rule_notes.length > 0 && (
+                <div className="rounded-[4px] border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-950">
+                  <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                    Deterministic Rule Notes
+                  </p>
+                  <ul className="mt-1.5 space-y-1 font-mono text-[11px] text-zinc-600 dark:text-zinc-300">
+                    {inspectedRecord.rule_result.rule_notes.map((note, idx) => (
+                      <li key={idx}>• {note}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+          </aside>
+        </div>
+      )}
     </div>
   )
 }

@@ -12,13 +12,9 @@ import {
   Mail,
   RotateCcw,
   Send,
-  ShieldAlert,
-  ShieldCheck,
-  Sparkles,
   Workflow,
 } from 'lucide-react'
 import { useState } from 'react'
-import { ITCBreakdown } from './ITCBreakdown'
 import { RollingNumber } from './RollingNumber'
 import type {
   CloseDetailResponse,
@@ -46,11 +42,11 @@ interface DossierTabProps {
 }
 
 const VERDICT_CHIP_STYLES: Record<SimVerdict, string> = {
-  SAFE: 'border-[#A7F3D0] bg-[#ECFDF5] text-[#065F46] dark:border-emerald-800/80 dark:bg-emerald-950/70 dark:text-emerald-300',
+  SAFE: 'border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-800/80 dark:bg-emerald-950/60 dark:text-emerald-300',
   CAUTION:
-    'border-[#FDE68A] bg-[#FFFBEB] text-[#92400E] dark:border-amber-800/80 dark:bg-amber-950/70 dark:text-amber-300',
+    'border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-800/80 dark:bg-amber-950/60 dark:text-amber-300',
   DANGER:
-    'border-[#FECDD3] bg-[#FFF1F2] text-[#9F1239] dark:border-rose-800/80 dark:bg-rose-950/70 dark:text-rose-300',
+    'border-red-300 bg-red-50 text-red-800 dark:border-red-800/80 dark:bg-red-950/60 dark:text-red-300',
 }
 
 export function DossierTab({
@@ -80,6 +76,7 @@ export function DossierTab({
   const [claimMode, setClaimMode] = useState<SimClaimMode>('all')
   const [selectedCustomIds, setSelectedCustomIds] = useState<string[]>([])
   const [isSimulating, setIsSimulating] = useState(false)
+  const [activeSliceId, setActiveSliceId] = useState<string | null>(null)
 
   async function handleCopyEmail(supplierGstin: string, body: string) {
     try {
@@ -177,7 +174,7 @@ export function DossierTab({
       await onRevertAuditLog(logId)
     } catch (err) {
       setLocalError(
-        err instanceof Error ? err.message : 'Failed to revert audit entry.',
+        err instanceof Error ? err.message : 'Failed to revert audit log.',
       )
     } finally {
       setRevertingLogId(null)
@@ -192,7 +189,11 @@ export function DossierTab({
   const displayError = localError ?? error
   const latestSimLog = [...auditLogs]
     .reverse()
-    .find((entry) => entry.action === 'RISK_SIMULATED' && entry.previous_snapshot_json !== null)
+    .find(
+      (entry) =>
+        entry.action === 'RISK_SIMULATED' &&
+        entry.previous_snapshot_json !== null,
+    )
 
   function toggleCustomInvoice(invoiceId: string) {
     setSelectedCustomIds((prev) =>
@@ -234,39 +235,65 @@ export function DossierTab({
     ? Math.round((riskSimulation.legal_risk_paise / maxBarPaise) * 100)
     : 0
 
+  const itcSlices = summary
+    ? [
+        {
+          id: 'eligible',
+          label: 'Table 4(A)(5) Claimable',
+          paise: summary.eligible_itc_paise,
+          swatchHex: '#047857',
+          valueClass: 'text-[#047857] dark:text-emerald-400',
+        },
+        {
+          id: 'blocked',
+          label: 'Table 4(B)(1) Sec 17(5)',
+          paise: summary.ineligible_blocked_itc_paise,
+          swatchHex: '#B91C1C',
+          valueClass: 'text-[#B91C1C] dark:text-red-400',
+        },
+        {
+          id: 'at-risk',
+          label: 'Held Pending 2B Match',
+          paise: summary.at_risk_unmatched_itc_paise,
+          swatchHex: '#B45309',
+          valueClass: 'text-[#B45309] dark:text-amber-400',
+        },
+      ].filter((s) => s.paise > 0)
+    : []
+  const totalItcPoolPaise = itcSlices.reduce((sum, s) => sum + s.paise, 0)
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {displayError && (
-        <div className="flex items-start gap-2.5 rounded-xl border border-[#FECDD3] bg-[#FFF1F2] px-4 py-3 text-sm text-[#9F1239] dark:border-rose-800/80 dark:bg-rose-950/60 dark:text-rose-200">
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#BE123C] dark:text-rose-400" />
+        <div className="flex items-start gap-2.5 rounded-[4px] border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-900 dark:border-red-900 dark:bg-red-950/60 dark:text-red-200">
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-700 dark:text-red-400" />
           <div>
             <p className="font-semibold">Dossier Action Error</p>
-            <p className="text-xs text-[#9F1239] dark:text-rose-200">
+            <p className="text-xs text-red-800 dark:text-red-200">
               {displayError}
             </p>
           </div>
         </div>
       )}
 
-      {/* GSTR-3B Table 4 Summary */}
+      {/* GSTR-3B Table 4 Summary: Flat 4-Column Hairline Telemetry Strip */}
       <section data-tour="dossier-summary" className="space-y-3">
-        <div>
-          <h2 className="text-base font-bold text-[#111827] dark:text-white">
+        <div className="border-b border-zinc-200 pb-3 dark:border-zinc-800">
+          <h2 className="text-sm font-semibold tracking-tight text-zinc-950 dark:text-zinc-50">
             GSTR-3B Table 4 ITC Dossier
           </h2>
-          <p className="text-xs text-[#4B5563] dark:text-slate-300">
-            Authoritative ITC buckets computed by the deterministic Python rules
-            engine and verified by CA review.
+          <p className="text-xs text-zinc-500 dark:text-zinc-400">
+            Authoritative ITC buckets computed by deterministic Python rules and
+            verified by CA sign-off.
           </p>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <div className="rounded-xl border border-[#A7F3D0] bg-white p-4 dark:border-emerald-800/80 dark:bg-[#101822]">
-            <div className="flex items-center justify-between text-xs font-semibold text-[#065F46] dark:text-emerald-300">
-              <span>Eligible ITC — Claimable</span>
-              <ShieldCheck className="h-4 w-4 text-[#047857] dark:text-emerald-400" />
-            </div>
-            <p className="mt-2 font-mono text-2xl font-bold text-[#047857] tabular-nums dark:text-emerald-400">
+        <div className="grid grid-cols-1 divide-y divide-zinc-200 rounded-[4px] border border-zinc-200 bg-white dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-950 sm:grid-cols-2 xl:grid-cols-4 xl:divide-x xl:divide-y-0">
+          <div className="px-4 py-3.5">
+            <p className="font-mono text-[11px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+              Eligible ITC · Claimable
+            </p>
+            <p className="mt-1.5 font-mono text-2xl font-bold text-[#047857] tabular-nums dark:text-emerald-400">
               {summary ? (
                 <RollingNumber
                   value={summary.eligible_itc_paise}
@@ -276,17 +303,16 @@ export function DossierTab({
                 '—'
               )}
             </p>
-            <p className="mt-1 text-xs text-[#4B5563] dark:text-slate-300">
+            <p className="mt-1 font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
               Table 4(A)(5) All Other ITC
             </p>
           </div>
 
-          <div className="rounded-xl border border-[#FECDD3] bg-white p-4 dark:border-rose-800/80 dark:bg-[#101822]">
-            <div className="flex items-center justify-between text-xs font-semibold text-[#9F1239] dark:text-rose-300">
-              <span>Ineligible Sec 17(5) Blocked ITC</span>
-              <ShieldAlert className="h-4 w-4 text-[#BE123C] dark:text-rose-400" />
-            </div>
-            <p className="mt-2 font-mono text-2xl font-bold text-[#BE123C] tabular-nums dark:text-rose-400">
+          <div className="px-4 py-3.5">
+            <p className="font-mono text-[11px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+              Sec 17(5) Blocked ITC
+            </p>
+            <p className="mt-1.5 font-mono text-2xl font-bold text-[#B91C1C] tabular-nums dark:text-red-400">
               {summary ? (
                 <RollingNumber
                   value={summary.ineligible_blocked_itc_paise}
@@ -296,17 +322,16 @@ export function DossierTab({
                 '—'
               )}
             </p>
-            <p className="mt-1 text-xs text-[#4B5563] dark:text-slate-300">
-              Table 4(B)(1) Reversed / Blocked
+            <p className="mt-1 font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
+              Table 4(B)(1) Reversed
             </p>
           </div>
 
-          <div className="rounded-xl border border-[#FDE68A] bg-white p-4 dark:border-amber-800/80 dark:bg-[#101822]">
-            <div className="flex items-center justify-between text-xs font-semibold text-[#92400E] dark:text-amber-300">
-              <span>At-Risk / Held ITC</span>
-              <AlertCircle className="h-4 w-4 text-[#B45309] dark:text-amber-400" />
-            </div>
-            <p className="mt-2 font-mono text-2xl font-bold text-[#B45309] tabular-nums dark:text-amber-400">
+          <div className="px-4 py-3.5">
+            <p className="font-mono text-[11px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+              At-Risk / Held ITC
+            </p>
+            <p className="mt-1.5 font-mono text-2xl font-bold text-[#B45309] tabular-nums dark:text-amber-400">
               {summary ? (
                 <RollingNumber
                   value={summary.at_risk_unmatched_itc_paise}
@@ -316,108 +341,168 @@ export function DossierTab({
                 '—'
               )}
             </p>
-            <p className="mt-1 text-xs text-[#4B5563] dark:text-slate-300">
-              Held pending GSTR-2B reconciliation
+            <p className="mt-1 font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
+              Held pending GSTR-2B match
             </p>
           </div>
 
-          <div className="rounded-xl border border-[#DDD9CE] bg-white p-4 dark:border-slate-800 dark:bg-[#101822]">
-            <div className="flex items-center justify-between text-xs font-semibold text-[#4B5563] dark:text-slate-300">
-              <span>AI Cost vs. CA Baseline</span>
-              <Sparkles className="h-4 w-4 text-[#1D4ED8] dark:text-sky-400" />
+          <div className="px-4 py-3.5">
+            <div className="flex items-center justify-between gap-2">
+              <p className="font-mono text-[11px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                CA Baseline Savings
+              </p>
+              {summary?.mock_llm && (
+                <span className="rounded-[2px] border border-zinc-200 bg-[#F7F7F5] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-zinc-600 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
+                  Mock Replay
+                </span>
+              )}
             </div>
-            <p className="mt-2 font-mono text-2xl font-bold text-[#111827] tabular-nums dark:text-white">
-              {summary ? formatINR(summary.llm_cost_paise) : '—'}
+            <p className="mt-1.5 font-mono text-2xl font-bold text-zinc-950 tabular-nums dark:text-zinc-50">
+              {summary
+                ? summary.mock_llm && summary.llm_cost_paise === 0
+                  ? `${formatINR(evalReport?.manual_baseline_cost_paise ?? 750000)} saved`
+                  : formatINR(summary.llm_cost_paise)
+                : '—'}
             </p>
-            <p className="mt-1 text-xs text-[#4B5563] tabular-nums dark:text-slate-300">
+            <p className="mt-1 font-mono text-[11px] text-zinc-500 tabular-nums dark:text-zinc-400">
               {summary ? formatDurationMs(summary.processing_time_ms) : '—'} ·{' '}
-              Baseline:{' '}
-              {evalReport
-                ? `${formatINR(evalReport.manual_baseline_cost_paise)} (${evalReport.manual_baseline_hours}h)`
-                : '₹7,500.00 (8h)'}
+              AI {summary ? formatINR(summary.llm_cost_paise) : '—'} vs.{' '}
+              {evalReport ? `${evalReport.manual_baseline_hours}h` : '8h'} manual
             </p>
           </div>
         </div>
 
-        {summary && (
-          <ITCBreakdown
-            slices={[
-              {
-                id: 'eligible',
-                label: 'Table 4(A)(5) Claimable',
-                paise: summary.eligible_itc_paise,
-                colorClass: 'text-[#047857] dark:text-emerald-400',
-                swatchHex: '#047857',
-                description: 'Verified business ITC cleared for GSTR-3B claim',
-              },
-              {
-                id: 'blocked',
-                label: 'Table 4(B)(1) Sec 17(5)',
-                paise: summary.ineligible_blocked_itc_paise,
-                colorClass: 'text-[#BE123C] dark:text-rose-400',
-                swatchHex: '#BE123C',
-                description: 'Statutory Section 17(5) reversal protection',
-              },
-              {
-                id: 'at-risk',
-                label: 'Held Pending 2B Match',
-                paise: summary.at_risk_unmatched_itc_paise,
-                colorClass: 'text-[#B45309] dark:text-amber-400',
-                swatchHex: '#B45309',
-                description: 'Unmatched or supplier-delayed ITC paused safely',
-              },
-            ]}
-          />
+        {/* Flat GSTR-3B Table 4 Proportion Bar + Stark Inline Legend */}
+        {totalItcPoolPaise > 0 && (
+          <div className="rounded-[4px] border border-zinc-200 bg-white px-4 py-3.5 dark:border-zinc-800 dark:bg-zinc-950">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                Table 4 ITC Allocation ({formatINR(totalItcPoolPaise)})
+              </span>
+              <span className="font-mono text-[11px] text-zinc-500 tabular-nums dark:text-zinc-400">
+                Hover or focus any bucket to inspect share
+              </span>
+            </div>
+
+            <div
+              onMouseLeave={() => setActiveSliceId(null)}
+              className="mt-2.5 flex h-2.5 w-full overflow-hidden rounded-[2px] bg-zinc-100 dark:bg-zinc-900"
+            >
+              {itcSlices.map((slice) => {
+                const pct = (slice.paise / totalItcPoolPaise) * 100
+                const dimmed =
+                  activeSliceId !== null && activeSliceId !== slice.id
+                return (
+                  <span
+                    key={slice.id}
+                    onMouseEnter={() => setActiveSliceId(slice.id)}
+                    style={{
+                      width: `${pct}%`,
+                      backgroundColor: slice.swatchHex,
+                      opacity: dimmed ? 0.3 : 1,
+                    }}
+                    className="h-full transition-opacity duration-150"
+                  />
+                )
+              })}
+            </div>
+
+            <div
+              onMouseLeave={() => setActiveSliceId(null)}
+              className="mt-2.5 flex flex-wrap items-center gap-x-6 gap-y-1.5 text-xs tabular-nums"
+            >
+              {itcSlices.map((slice) => {
+                const pct = Math.round((slice.paise / totalItcPoolPaise) * 100)
+                const dimmed =
+                  activeSliceId !== null && activeSliceId !== slice.id
+                return (
+                  <button
+                    key={slice.id}
+                    type="button"
+                    onMouseEnter={() => setActiveSliceId(slice.id)}
+                    onFocus={() => setActiveSliceId(slice.id)}
+                    onBlur={() => setActiveSliceId(null)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Escape') setActiveSliceId(null)
+                    }}
+                    style={{ opacity: dimmed ? 0.45 : 1 }}
+                    className="inline-flex items-center gap-2 text-left transition-opacity"
+                  >
+                    <span
+                      aria-hidden="true"
+                      style={{ backgroundColor: slice.swatchHex }}
+                      className="h-2 w-2 rounded-[1px]"
+                    />
+                    <span className="text-zinc-600 dark:text-zinc-400">
+                      {slice.label}
+                    </span>
+                    <span className={`font-mono font-semibold ${slice.valueClass}`}>
+                      {formatINR(slice.paise)}
+                    </span>
+                    <span className="font-mono text-[11px] text-zinc-400">
+                      ({pct}%)
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
+          </div>
         )}
       </section>
 
-      {/* Tax Risk Simulator */}
-      <section className="rounded-xl border border-[#DDD9CE] bg-white dark:border-slate-800 dark:bg-[#101822]">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#DDD9CE] px-5 py-4 dark:border-slate-800">
+      {/* GSTR-3B Tax Risk Simulator */}
+      <section className="rounded-[4px] border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-950">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 px-4 py-3 dark:border-zinc-800">
           <div className="flex items-center gap-2.5">
             <Calculator className="h-4 w-4 text-[#047857] dark:text-emerald-400" />
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <h3 className="text-sm font-bold text-[#111827] dark:text-white">
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-950 dark:text-zinc-50">
                   GSTR-3B Tax Risk Simulator
                 </h3>
-                <span className="rounded-full border border-[#FDE68A] bg-[#FFFBEB] px-2.5 py-0.5 text-[11px] font-semibold text-[#92400E] dark:border-amber-800/80 dark:bg-amber-950/70 dark:text-amber-300">
+                <span className="rounded-[2px] border border-amber-300 bg-amber-50 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-amber-800 dark:border-amber-800/80 dark:bg-amber-950/60 dark:text-amber-300">
                   Estimate only — CA verification required
                 </span>
               </div>
-              <p className="text-xs text-[#4B5563] dark:text-slate-300">
-                Compare immediate cash-tax saved vs. DRC-01C / ASMT-10 legal &amp;
-                interest exposure using backend integer-paise math.
+              <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                Compare immediate cash-tax saved vs. DRC-01C / ASMT-10 interest
+                and penalty exposure.
               </p>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {(['all', 'safe_only', 'custom'] as SimClaimMode[]).map((mode) => (
-              <button
-                key={mode}
-                type="button"
-                disabled={isMutating || isSimulating}
-                onClick={() => setClaimMode(mode)}
-                className={`btn-press rounded-lg border px-3 py-1.5 text-xs font-semibold ${
-                  claimMode === mode
-                    ? 'border-[#047857] bg-[#047857] text-white'
-                    : 'border-[#D6D1C4] bg-white text-[#111827] hover:bg-[#EFECE4] dark:border-slate-700 dark:bg-[#141F2D] dark:text-slate-200 dark:hover:bg-[#1C2A3B]'
-                }`}
-              >
-                {mode === 'all'
-                  ? 'Claim All'
-                  : mode === 'safe_only'
-                    ? 'Safe Only'
-                    : 'Custom'}
-              </button>
-            ))}
+            <div
+              role="group"
+              aria-label="Simulation claim mode"
+              className="inline-flex rounded-[4px] bg-zinc-100 p-0.5 dark:bg-zinc-900"
+            >
+              {(['all', 'safe_only', 'custom'] as SimClaimMode[]).map((mode) => (
+                <button
+                  key={mode}
+                  type="button"
+                  disabled={isMutating || isSimulating}
+                  onClick={() => setClaimMode(mode)}
+                  className={`btn-press rounded-[3px] px-3 py-1 text-xs transition-colors ${
+                    claimMode === mode
+                      ? 'border border-zinc-200 bg-white font-medium text-zinc-950 dark:border-zinc-700 dark:bg-zinc-950 dark:text-white'
+                      : 'text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white'
+                  }`}
+                >
+                  {mode === 'all'
+                    ? 'Claim All'
+                    : mode === 'safe_only'
+                      ? 'Safe Only'
+                      : 'Custom'}
+                </button>
+              ))}
+            </div>
 
             <button
               type="button"
               disabled={!closeDetail || isMutating || isSimulating}
               onClick={() => void handleSimulateClick()}
-              className="btn-press inline-flex items-center gap-1.5 rounded-lg bg-[#1D4ED8] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#1E40AF] disabled:cursor-not-allowed disabled:opacity-50"
+              className="btn-press inline-flex items-center gap-1.5 rounded-[4px] bg-[#047857] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#065F46] disabled:cursor-not-allowed disabled:opacity-50"
             >
               {isSimulating && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
               Run Simulation
@@ -428,7 +513,7 @@ export function DossierTab({
                 type="button"
                 disabled={isMutating || isSimulating}
                 onClick={() => void handleRevertClick(latestSimLog.log_id)}
-                className="btn-press inline-flex items-center gap-1.5 rounded-lg border border-[#D6D1C4] bg-white px-3 py-1.5 text-xs font-semibold text-[#111827] hover:bg-[#EFECE4] disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-[#141F2D] dark:text-slate-200 dark:hover:bg-[#1C2A3B]"
+                className="btn-press inline-flex items-center gap-1.5 rounded-[4px] border border-zinc-300 bg-white px-3 py-1.5 text-xs font-medium text-zinc-900 hover:bg-zinc-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
                 Undo / Revert
@@ -437,21 +522,21 @@ export function DossierTab({
           </div>
         </div>
 
-        <div className="space-y-4 p-5">
+        <div className="space-y-4 p-4">
           {claimMode === 'custom' && closeDetail && (
-            <div className="rounded-xl border border-[#DDD9CE] bg-[#F7F5F0] p-3.5 dark:border-slate-800 dark:bg-[#0B1219]">
-              <p className="mb-2 text-xs font-semibold text-[#111827] dark:text-white">
+            <div className="rounded-[4px] border border-zinc-200 bg-[#F7F7F5] p-3.5 dark:border-zinc-800 dark:bg-zinc-900">
+              <p className="mb-2 text-xs font-semibold text-zinc-950 dark:text-zinc-100">
                 Select invoices to include in custom simulation (
                 {selectedCustomIds.length} selected):
               </p>
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-1.5">
                 {closeDetail.invoices.map((rec) => {
                   const invId = rec.input.invoice_id
                   const checked = selectedCustomIds.includes(invId)
                   return (
                     <label
                       key={invId}
-                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-[#D6D1C4] bg-white px-2.5 py-1 text-xs font-mono text-[#111827] dark:border-slate-700 dark:bg-[#101822] dark:text-slate-200"
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-[3px] border border-zinc-200 bg-white px-2 py-1 font-mono text-xs text-zinc-900 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-200"
                     >
                       <input
                         type="checkbox"
@@ -467,43 +552,42 @@ export function DossierTab({
           )}
 
           {!riskSimulation ? (
-            <p className="text-sm text-[#4B5563] dark:text-slate-300">
+            <p className="text-xs text-zinc-500 dark:text-zinc-400">
               Select a claim mode above and click <strong>Run Simulation</strong>{' '}
               to compare Tax Saved Now vs. Legal Risk.
             </p>
           ) : (
-            <div className="space-y-4">
+            <div className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-2">
                   <span
-                    className={`inline-flex items-center rounded-full border px-3 py-0.5 font-mono text-xs font-bold ${VERDICT_CHIP_STYLES[riskSimulation.verdict]}`}
+                    className={`inline-flex items-center rounded-[2px] border px-2 py-0.5 font-mono text-xs font-bold ${VERDICT_CHIP_STYLES[riskSimulation.verdict]}`}
                   >
                     VERDICT: {riskSimulation.verdict}
                   </span>
-                  <span className="font-mono text-xs text-[#4B5563] dark:text-slate-300">
+                  <span className="font-mono text-xs text-zinc-500 tabular-nums dark:text-zinc-400">
                     Mode: {riskSimulation.claim_mode} ·{' '}
                     {riskSimulation.per_invoice_ids.length} invoices
                   </span>
                 </div>
-                <span className="font-mono text-xs font-bold text-[#111827] tabular-nums dark:text-white">
+                <span className="font-mono text-xs font-bold text-zinc-950 tabular-nums dark:text-zinc-50">
                   Net Benefit: {formatINR(riskSimulation.net_benefit_paise)}
                 </span>
               </div>
 
-              {/* Tax Saved Now vs Legal Risk Comparison Bar */}
-              <div className="space-y-2.5 rounded-xl border border-[#DDD9CE] bg-[#F7F5F0] p-4 dark:border-slate-800 dark:bg-[#0B1219]">
+              <div className="space-y-3 rounded-[4px] border border-zinc-200 bg-[#F7F7F5] p-4 dark:border-zinc-800 dark:bg-zinc-900">
                 <div>
                   <div className="mb-1 flex items-center justify-between text-xs font-semibold">
-                    <span className="text-[#065F46] dark:text-emerald-300">
+                    <span className="text-[#047857] dark:text-emerald-400">
                       Tax Saved Now
                     </span>
                     <span className="font-mono tabular-nums text-[#047857] dark:text-emerald-400">
                       {formatINR(riskSimulation.tax_saved_now_paise)}
                     </span>
                   </div>
-                  <div className="h-3 w-full overflow-hidden rounded-full bg-[#EFECE4] dark:bg-slate-800">
+                  <div className="h-2.5 w-full overflow-hidden rounded-[2px] bg-zinc-200 dark:bg-zinc-800">
                     <div
-                      className="h-full rounded-full bg-[#047857] transition-all duration-300"
+                      className="h-full bg-[#047857] transition-all duration-300"
                       style={{ width: `${savedBarPct}%` }}
                     />
                   </div>
@@ -511,60 +595,60 @@ export function DossierTab({
 
                 <div>
                   <div className="mb-1 flex items-center justify-between text-xs font-semibold">
-                    <span className="text-[#9F1239] dark:text-rose-300">
+                    <span className="text-[#B91C1C] dark:text-red-400">
                       Legal Risk (Reversal + Interest + Notice Exposure)
                     </span>
-                    <span className="font-mono tabular-nums text-[#BE123C] dark:text-rose-400">
+                    <span className="font-mono tabular-nums text-[#B91C1C] dark:text-red-400">
                       {formatINR(riskSimulation.legal_risk_paise)}
                     </span>
                   </div>
-                  <div className="h-3 w-full overflow-hidden rounded-full bg-[#EFECE4] dark:bg-slate-800">
+                  <div className="h-2.5 w-full overflow-hidden rounded-[2px] bg-zinc-200 dark:bg-zinc-800">
                     <div
-                      className="h-full rounded-full bg-[#BE123C] transition-all duration-300"
+                      className="h-full bg-[#B91C1C] transition-all duration-300"
                       style={{ width: `${riskBarPct}%` }}
                     />
                   </div>
                 </div>
 
-                <div className="grid gap-2 pt-2 text-xs sm:grid-cols-4">
+                <div className="grid gap-3 border-t border-zinc-200 pt-2.5 text-xs tabular-nums dark:border-zinc-800 sm:grid-cols-4">
                   <div>
-                    <span className="text-[#4B5563] dark:text-slate-400">
+                    <span className="text-zinc-500 dark:text-zinc-400">
                       Safe ITC
                     </span>
-                    <p className="font-mono font-semibold text-[#111827] tabular-nums dark:text-white">
+                    <p className="font-mono font-semibold text-zinc-950 dark:text-zinc-50">
                       {formatINR(riskSimulation.itc_safe_paise)}
                     </p>
                   </div>
                   <div>
-                    <span className="text-[#4B5563] dark:text-slate-400">
+                    <span className="text-zinc-500 dark:text-zinc-400">
                       Risky / Blocked ITC
                     </span>
-                    <p className="font-mono font-semibold text-[#9F1239] tabular-nums dark:text-rose-300">
+                    <p className="font-mono font-semibold text-[#B91C1C] dark:text-red-400">
                       {formatINR(riskSimulation.itc_risky_paise)}
                     </p>
                   </div>
                   <div>
-                    <span className="text-[#4B5563] dark:text-slate-400">
+                    <span className="text-zinc-500 dark:text-zinc-400">
                       Est. Interest
                     </span>
-                    <p className="font-mono font-semibold text-[#92400E] tabular-nums dark:text-amber-300">
+                    <p className="font-mono font-semibold text-[#B45309] dark:text-amber-400">
                       {formatINR(riskSimulation.est_interest_paise)}
                     </p>
                   </div>
                   <div>
-                    <span className="text-[#4B5563] dark:text-slate-400">
+                    <span className="text-zinc-500 dark:text-zinc-400">
                       Notice Trigger
                     </span>
-                    <p className="font-mono font-semibold text-[#111827] dark:text-white">
+                    <p className="font-mono font-semibold text-zinc-950 dark:text-zinc-50">
                       {riskSimulation.notice_trigger ? 'TRIGGERED' : 'CLEAR'}
                     </p>
                   </div>
                 </div>
               </div>
 
-              <p className="text-xs text-[#4B5563] dark:text-slate-300">
+              <p className="text-xs text-zinc-600 dark:text-zinc-300">
                 {riskSimulation.trigger_reason} —{' '}
-                <span className="font-semibold text-[#92400E] dark:text-amber-300">
+                <span className="font-semibold text-[#B45309] dark:text-amber-300">
                   {riskSimulation.disclaimer}
                 </span>
               </p>
@@ -573,36 +657,36 @@ export function DossierTab({
         </div>
       </section>
 
-      {/* Grouped Supplier Chase Emails */}
+      {/* Grouped Supplier Chase Emails (Clean Hairline Rows) */}
       <section
         data-tour="dossier-chase"
-        className="rounded-xl border border-[#DDD9CE] bg-white dark:border-slate-800 dark:bg-[#101822]"
+        className="rounded-[4px] border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-950"
       >
-        <div className="flex items-center justify-between border-b border-[#DDD9CE] px-5 py-4 dark:border-slate-800">
+        <div className="flex items-center justify-between border-b border-zinc-200 px-4 py-3 dark:border-zinc-800">
           <div className="flex items-center gap-2.5">
             <Mail className="h-4 w-4 text-[#047857] dark:text-emerald-400" />
             <div>
-              <h3 className="text-sm font-bold text-[#111827] dark:text-white">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-950 dark:text-zinc-50">
                 Grouped Supplier Chase Emails
               </h3>
-              <p className="text-xs text-[#4B5563] dark:text-slate-300">
+              <p className="text-xs text-zinc-500 dark:text-zinc-400">
                 Consolidated by vendor GSTIN and sorted by at-risk ITC exposure.
               </p>
             </div>
           </div>
-          <span className="rounded-full bg-[#EFECE4] px-2.5 py-0.5 font-mono text-xs font-semibold text-[#111827] tabular-nums dark:bg-slate-800 dark:text-slate-200">
+          <span className="rounded-[2px] border border-zinc-200 bg-[#F7F7F5] px-2 py-0.5 font-mono text-[11px] font-semibold text-zinc-800 tabular-nums dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200">
             {supplierGroups.length} vendor
             {supplierGroups.length === 1 ? '' : 's'}
           </span>
         </div>
 
-        <div className="p-5">
-          {/* n8n Cloud Pro Automation Bar */}
-          <div className="mb-4 flex flex-col gap-3 rounded-xl border border-[#DDD9CE] bg-[#F7F5F0] p-3.5 dark:border-slate-800 dark:bg-[#0B1219] md:flex-row md:items-center md:justify-between">
+        <div className="space-y-4 p-4">
+          {/* n8n Automation Webhook Bar */}
+          <div className="flex flex-col gap-3 rounded-[4px] border border-zinc-200 bg-[#F7F7F5] p-3 dark:border-zinc-800 dark:bg-zinc-900 md:flex-row md:items-center md:justify-between">
             <div className="flex flex-1 flex-col gap-1.5 sm:flex-row sm:items-center">
               <label
                 htmlFor="n8n-webhook-url"
-                className="inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold text-[#111827] dark:text-white"
+                className="inline-flex shrink-0 items-center gap-1.5 font-mono text-xs font-semibold text-zinc-900 dark:text-zinc-100"
               >
                 <Workflow className="h-3.5 w-3.5 text-[#047857] dark:text-emerald-400" />
                 n8n Webhook URL
@@ -613,14 +697,14 @@ export function DossierTab({
                 value={n8nWebhookUrl}
                 onChange={(e) => handleWebhookUrlChange(e.target.value)}
                 placeholder="https://your-workspace.app.n8n.cloud/webhook/gst-supplier-chase"
-                className="w-full rounded-lg border border-[#D6D1C4] bg-white px-3 py-1.5 font-mono text-xs text-[#111827] placeholder:text-[#6B7280] focus:border-[#047857] focus:outline-none dark:border-slate-700 dark:bg-[#101822] dark:text-slate-100 dark:placeholder:text-slate-400"
+                className="w-full rounded-[4px] border border-zinc-200 bg-white px-3 py-1.5 font-mono text-xs text-zinc-950 placeholder:text-zinc-400 focus:border-[#047857] focus:outline-none dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
               />
             </div>
 
             <a
               href="/n8n-gst-close-workflow.json"
               download="homingo-gst-close-n8n-workflow.json"
-              className="btn-press inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg border border-[#D6D1C4] bg-white px-3 py-1.5 text-xs font-semibold text-[#111827] hover:bg-[#EFECE4] dark:border-slate-700 dark:bg-[#141F2D] dark:text-slate-200 dark:hover:bg-[#1C2A3B]"
+              className="btn-press inline-flex shrink-0 items-center justify-center gap-1.5 rounded-[4px] border border-zinc-300 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-900 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-200"
             >
               <Download className="h-3.5 w-3.5 text-[#047857] dark:text-emerald-400" />
               Download n8n Workflow (.json)
@@ -628,41 +712,39 @@ export function DossierTab({
           </div>
 
           {supplierGroups.length === 0 ? (
-            <p className="text-sm text-[#4B5563] dark:text-slate-300">
+            <p className="text-xs text-zinc-500 dark:text-zinc-400">
               No supplier chase drafts required for this close.
             </p>
           ) : (
-            <div className="space-y-4">
+            <div className="divide-y divide-zinc-200 rounded-[4px] border border-zinc-200 dark:divide-zinc-800 dark:border-zinc-800">
               {supplierGroups.map((group) => {
                 const isCopied = copiedSupplierGstin === group.supplier_gstin
                 const isN8nCopied = copiedN8nGstin === group.supplier_gstin
                 const isSendingN8n = sendingN8nGstin === group.supplier_gstin
                 const isSentN8n = sentN8nGstin === group.supplier_gstin
+                const hasWebhook = Boolean(n8nWebhookUrl.trim())
                 return (
-                  <div
-                    key={group.supplier_gstin}
-                    className="rounded-xl border border-[#DDD9CE] bg-[#F7F5F0] p-4 dark:border-slate-800 dark:bg-[#0B1219]"
-                  >
+                  <div key={group.supplier_gstin} className="p-4">
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                       <div>
                         <div className="flex flex-wrap items-center gap-2">
-                          <h4 className="text-sm font-bold text-[#111827] dark:text-white">
+                          <h4 className="text-sm font-bold text-zinc-950 dark:text-zinc-50">
                             {group.supplier_name}
                           </h4>
-                          <span className="rounded border border-[#DDD9CE] bg-white px-2 py-0.5 font-mono text-[11px] text-[#111827] dark:border-slate-700 dark:bg-[#101822] dark:text-slate-200">
+                          <span className="rounded-[2px] border border-zinc-200 bg-[#F7F7F5] px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-zinc-800 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200">
                             {group.supplier_gstin}
                           </span>
-                          <span className="rounded-full border border-[#FDE68A] bg-[#FFFBEB] px-2 py-0.5 font-mono text-[11px] font-semibold text-[#92400E] dark:border-amber-800/80 dark:bg-amber-950/70 dark:text-amber-300">
+                          <span className="rounded-[2px] border border-amber-300 bg-amber-50 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-amber-800 dark:border-amber-800/80 dark:bg-amber-950/60 dark:text-amber-300">
                             {group.root_cause}
                           </span>
                         </div>
-                        <p className="mt-1.5 text-xs text-[#4B5563] tabular-nums dark:text-slate-300">
+                        <p className="mt-1.5 text-xs text-zinc-500 tabular-nums dark:text-zinc-400">
                           Invoices:{' '}
-                          <span className="font-mono font-semibold text-[#111827] dark:text-white">
+                          <span className="font-mono font-semibold text-zinc-950 dark:text-zinc-100">
                             {group.invoice_ids.join(', ')}
                           </span>{' '}
                           ({group.invoice_numbers.join(', ')}) · At-Risk ITC:{' '}
-                          <span className="font-mono font-bold text-[#9F1239] dark:text-rose-300">
+                          <span className="font-mono font-bold text-[#B91C1C] dark:text-red-400">
                             {formatINR(group.at_risk_itc_paise)}
                           </span>
                         </p>
@@ -671,9 +753,14 @@ export function DossierTab({
                       <div className="flex shrink-0 flex-wrap items-center gap-2">
                         <button
                           type="button"
-                          disabled={!n8nWebhookUrl.trim() || isSendingN8n}
+                          disabled={!hasWebhook || isSendingN8n}
+                          title={
+                            hasWebhook
+                              ? 'Dispatch supplier chase payload to n8n webhook'
+                              : 'Enter an n8n Webhook URL above to enable live dispatch'
+                          }
                           onClick={() => void handleTriggerN8nWebhook(group)}
-                          className="btn-press inline-flex items-center gap-1.5 rounded-lg bg-[#047857] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#065F46] disabled:cursor-not-allowed disabled:opacity-50 dark:hover:bg-[#059669]"
+                          className="btn-press inline-flex items-center gap-1.5 rounded-[4px] bg-zinc-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-55 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white"
                         >
                           {isSendingN8n ? (
                             <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -688,18 +775,18 @@ export function DossierTab({
                         <button
                           type="button"
                           onClick={() => void handleCopyN8nPayload(group)}
-                          className="btn-press inline-flex items-center gap-1.5 rounded-lg border border-[#D6D1C4] bg-white px-3 py-1.5 text-xs font-semibold text-[#111827] hover:bg-[#EFECE4] dark:border-slate-700 dark:bg-[#141F2D] dark:text-slate-200 dark:hover:bg-[#1C2A3B]"
+                          className="btn-press inline-flex items-center gap-1.5 rounded-[4px] border border-zinc-300 bg-white px-3 py-1.5 text-xs font-medium text-zinc-900 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
                         >
                           {isN8nCopied ? (
                             <>
                               <Check className="h-3.5 w-3.5 text-[#047857] dark:text-emerald-400" />
-                              <span className="text-[#065F46] dark:text-emerald-300">
+                              <span className="text-[#047857] dark:text-emerald-300">
                                 n8n JSON Copied
                               </span>
                             </>
                           ) : (
                             <>
-                              <Workflow className="h-3.5 w-3.5 text-[#4B5563] dark:text-slate-300" />
+                              <Workflow className="h-3.5 w-3.5 text-zinc-500 dark:text-zinc-400" />
                               <span>Copy n8n JSON</span>
                             </>
                           )}
@@ -713,18 +800,18 @@ export function DossierTab({
                               group.draft_email,
                             )
                           }
-                          className="btn-press inline-flex items-center gap-1.5 rounded-lg border border-[#D6D1C4] bg-white px-3 py-1.5 text-xs font-semibold text-[#111827] hover:bg-[#EFECE4] dark:border-slate-700 dark:bg-[#141F2D] dark:text-slate-200 dark:hover:bg-[#1C2A3B]"
+                          className="btn-press inline-flex items-center gap-1.5 rounded-[4px] border border-zinc-300 bg-white px-3 py-1.5 text-xs font-medium text-zinc-900 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
                         >
                           {isCopied ? (
                             <>
                               <Check className="h-3.5 w-3.5 text-[#047857] dark:text-emerald-400" />
-                              <span className="text-[#065F46] dark:text-emerald-300">
+                              <span className="text-[#047857] dark:text-emerald-300">
                                 Copied
                               </span>
                             </>
                           ) : (
                             <>
-                              <Copy className="h-3.5 w-3.5 text-[#4B5563] dark:text-slate-300" />
+                              <Copy className="h-3.5 w-3.5 text-zinc-500 dark:text-zinc-400" />
                               <span>Copy Email</span>
                             </>
                           )}
@@ -732,7 +819,7 @@ export function DossierTab({
                       </div>
                     </div>
 
-                    <pre className="mt-3 overflow-x-auto rounded-lg border border-[#DDD9CE] bg-white p-3.5 font-sans text-xs leading-relaxed whitespace-pre-wrap text-[#111827] dark:border-slate-800 dark:bg-[#101822] dark:text-slate-200">
+                    <pre className="mt-3 overflow-x-auto rounded-[3px] border border-zinc-200 bg-[#F7F7F5] p-3.5 font-sans text-xs leading-relaxed whitespace-pre-wrap text-zinc-900 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200">
                       {group.draft_email}
                     </pre>
                   </div>
@@ -746,44 +833,44 @@ export function DossierTab({
       {/* Immutable Audit Log + 1-Click Rollback */}
       <section
         data-tour="dossier-audit"
-        className="rounded-xl border border-[#DDD9CE] bg-white dark:border-slate-800 dark:bg-[#101822]"
+        className="rounded-[4px] border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-950"
       >
-        <div className="flex items-center justify-between border-b border-[#DDD9CE] px-5 py-4 dark:border-slate-800">
+        <div className="flex items-center justify-between border-b border-zinc-200 px-4 py-3 dark:border-zinc-800">
           <div className="flex items-center gap-2.5">
-            <History className="h-4 w-4 text-[#111827] dark:text-white" />
+            <History className="h-4 w-4 text-zinc-950 dark:text-zinc-100" />
             <div>
-              <h3 className="text-sm font-bold text-[#111827] dark:text-white">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-950 dark:text-zinc-50">
                 Immutable Audit Log &amp; 1-Click Rollback
               </h3>
-              <p className="text-xs text-[#4B5563] dark:text-slate-300">
+              <p className="text-xs text-zinc-500 dark:text-zinc-400">
                 Append-only SQLite audit trail. Entries with a prior snapshot
                 can be reverted safely.
               </p>
             </div>
           </div>
-          <span className="rounded-full bg-[#EFECE4] px-2.5 py-0.5 font-mono text-xs font-semibold text-[#111827] tabular-nums dark:bg-slate-800 dark:text-slate-200">
+          <span className="rounded-[2px] border border-zinc-200 bg-[#F7F7F5] px-2 py-0.5 font-mono text-[11px] font-semibold text-zinc-800 tabular-nums dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200">
             {auditLogs.length} events
           </span>
         </div>
 
         <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-[#DDD9CE] text-left text-xs dark:divide-slate-800">
-            <thead className="bg-[#EFECE4] text-[11px] font-semibold text-[#111827] dark:bg-[#141F2D] dark:text-slate-200">
+          <table className="min-w-full divide-y divide-zinc-200 text-left text-xs dark:divide-zinc-800">
+            <thead className="bg-[#F7F7F5] font-mono text-[11px] font-semibold uppercase tracking-wider text-zinc-600 dark:bg-zinc-900 dark:text-zinc-300">
               <tr>
-                <th className="px-4 py-3">Timestamp</th>
-                <th className="px-4 py-3">Invoice</th>
-                <th className="px-4 py-3">Actor</th>
-                <th className="px-4 py-3">Action</th>
-                <th className="px-4 py-3">Reason</th>
-                <th className="px-4 py-3 text-right">Rollback</th>
+                <th className="px-4 py-2.5">Timestamp</th>
+                <th className="px-4 py-2.5">Invoice</th>
+                <th className="px-4 py-2.5">Actor</th>
+                <th className="px-4 py-2.5">Action</th>
+                <th className="px-4 py-2.5">Reason</th>
+                <th className="px-4 py-2.5 text-right">Rollback</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#EFECE4] bg-white dark:divide-slate-800/80 dark:bg-[#101822]">
+            <tbody className="divide-y divide-zinc-100 bg-white dark:divide-zinc-900 dark:bg-zinc-950">
               {auditLogs.length === 0 ? (
                 <tr>
                   <td
                     colSpan={6}
-                    className="px-4 py-8 text-center text-sm text-[#4B5563] dark:text-slate-300"
+                    className="px-4 py-8 text-center text-xs text-zinc-500 dark:text-zinc-400"
                   >
                     No audit log entries recorded yet.
                   </td>
@@ -795,40 +882,40 @@ export function DossierTab({
                   return (
                     <tr
                       key={entry.log_id}
-                      className="transition-colors duration-150 hover:bg-[#F7F5F0] dark:hover:bg-[#162130]"
+                      className="transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-900/50"
                     >
-                      <td className="px-4 py-3 whitespace-nowrap text-[#4B5563] tabular-nums dark:text-slate-300">
+                      <td className="px-4 py-2.5 font-mono whitespace-nowrap text-zinc-500 tabular-nums dark:text-zinc-400">
                         {formatTimestampIST(entry.created_at_utc)}
                       </td>
-                      <td className="px-4 py-3 font-mono font-semibold whitespace-nowrap text-[#111827] tabular-nums dark:text-white">
+                      <td className="px-4 py-2.5 font-mono font-semibold whitespace-nowrap text-zinc-950 tabular-nums dark:text-zinc-100">
                         {entry.invoice_id}
                       </td>
-                      <td className="px-4 py-3 font-mono whitespace-nowrap text-[#111827] dark:text-slate-200">
+                      <td className="px-4 py-2.5 font-mono whitespace-nowrap text-zinc-800 dark:text-zinc-200">
                         {entry.actor}
                       </td>
-                      <td className="px-4 py-3 whitespace-nowrap">
+                      <td className="px-4 py-2.5 whitespace-nowrap">
                         <span
-                          className={`inline-flex items-center rounded-md border px-2 py-0.5 font-mono text-[11px] font-semibold ${
+                          className={`inline-flex items-center rounded-[2px] border px-1.5 py-0.5 font-mono text-[11px] font-semibold ${
                             entry.action === 'REVERTED'
-                              ? 'border-[#FDE68A] bg-[#FFFBEB] text-[#92400E] dark:border-amber-800/80 dark:bg-amber-950/70 dark:text-amber-300'
+                              ? 'border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-800/80 dark:bg-amber-950/60 dark:text-amber-300'
                               : entry.action.startsWith('CA_')
-                                ? 'border-[#BFDBFE] bg-[#EFF6FF] text-[#1E40AF] dark:border-sky-800/80 dark:bg-sky-950/70 dark:text-sky-300'
-                                : 'border-[#D6D1C4] bg-[#EFECE4] text-[#374151] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
+                                ? 'border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-800/80 dark:bg-emerald-950/60 dark:text-emerald-300'
+                                : 'border-zinc-200 bg-[#F7F7F5] text-zinc-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300'
                           }`}
                         >
                           {entry.action}
                         </span>
                       </td>
-                      <td className="max-w-md px-4 py-3 text-[#4B5563] dark:text-slate-300">
+                      <td className="max-w-md px-4 py-2.5 text-zinc-600 dark:text-zinc-300">
                         {entry.reason}
                       </td>
-                      <td className="px-4 py-3 text-right whitespace-nowrap">
+                      <td className="px-4 py-2.5 text-right whitespace-nowrap">
                         {canRevert ? (
                           <button
                             type="button"
                             disabled={isMutating}
                             onClick={() => void handleRevertClick(entry.log_id)}
-                            className="btn-press inline-flex items-center gap-1 rounded-md border border-[#D6D1C4] bg-white px-2.5 py-1 text-xs font-semibold text-[#111827] hover:bg-[#EFECE4] disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-[#141F2D] dark:text-slate-200 dark:hover:bg-[#1C2A3B]"
+                            className="btn-press inline-flex items-center gap-1 rounded-[4px] border border-zinc-300 bg-white px-2.5 py-1 text-xs font-medium text-zinc-900 hover:bg-zinc-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
                           >
                             {isRevertingThis ? (
                               <Loader2 className="h-3 w-3 animate-spin" />
@@ -838,7 +925,7 @@ export function DossierTab({
                             Revert
                           </button>
                         ) : (
-                          <span className="text-[11px] font-medium text-[#4B5563] dark:text-slate-400">
+                          <span className="font-mono text-[11px] text-zinc-400">
                             Initial
                           </span>
                         )}
@@ -855,16 +942,16 @@ export function DossierTab({
       {/* Eval Benchmark Panel */}
       <section
         data-tour="dossier-eval"
-        className="rounded-xl border border-[#DDD9CE] bg-white dark:border-slate-800 dark:bg-[#101822]"
+        className="rounded-[4px] border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-950"
       >
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#DDD9CE] px-5 py-4 dark:border-slate-800">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 px-4 py-3 dark:border-zinc-800">
           <div className="flex items-center gap-2.5">
             <BarChart3 className="h-4 w-4 text-[#047857] dark:text-emerald-400" />
             <div>
-              <h3 className="text-sm font-bold text-[#111827] dark:text-white">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-950 dark:text-zinc-50">
                 20-Invoice Benchmark &amp; Honesty Gate Report
               </h3>
-              <p className="text-xs text-[#4B5563] dark:text-slate-300">
+              <p className="text-xs text-zinc-500 dark:text-zinc-400">
                 Automated evaluation from{' '}
                 <code>backend/data/evals/latest_report.json</code>.
               </p>
@@ -872,8 +959,8 @@ export function DossierTab({
           </div>
 
           {evalReport && (
-            <div className="flex items-center gap-2 text-xs text-[#4B5563] tabular-nums dark:text-slate-300">
-              <span className="rounded-full border border-[#DDD9CE] bg-[#EFECE4] px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[#111827] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
+            <div className="flex items-center gap-2 font-mono text-[11px] text-zinc-500 tabular-nums dark:text-zinc-400">
+              <span className="rounded-[2px] border border-zinc-200 bg-[#F7F7F5] px-1.5 py-0.5 font-semibold text-zinc-800 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200">
                 {evalReport.mock_llm ? 'MOCK_LLM' : 'LIVE_LLM'}
               </span>
               <span>{formatTimestampIST(evalReport.generated_at_utc)}</span>
@@ -883,73 +970,72 @@ export function DossierTab({
 
         {!evalReport ? (
           <div className="p-8 text-center">
-            <Award className="mx-auto h-7 w-7 text-[#4B5563] dark:text-slate-400" />
-            <p className="mt-2 text-sm font-semibold text-[#111827] dark:text-white">
+            <Award className="mx-auto h-7 w-7 text-zinc-400" />
+            <p className="mt-2 text-xs font-semibold text-zinc-950 dark:text-zinc-50">
               Eval benchmark has not been run yet
             </p>
-            <p className="mt-1 text-xs text-[#4B5563] dark:text-slate-300">
+            <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
               Run <code>python backend/scripts/run_eval.py</code> to populate
               benchmark
             </p>
           </div>
         ) : (
-          <div className="grid gap-4 p-5 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="rounded-xl border border-[#DDD9CE] bg-[#F7F5F0] p-3.5 dark:border-slate-800 dark:bg-[#0B1219]">
-              <p className="text-xs font-medium text-[#4B5563] dark:text-slate-300">
+          <div className="grid grid-cols-1 divide-y divide-zinc-200 dark:divide-zinc-800 sm:grid-cols-2 lg:grid-cols-4 lg:divide-x lg:divide-y-0">
+            <div className="p-4">
+              <p className="font-mono text-[11px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
                 Bucket Accuracy
               </p>
-              <p className="mt-1 font-mono text-xl font-bold text-[#111827] tabular-nums dark:text-white">
+              <p className="mt-1.5 font-mono text-xl font-bold text-zinc-950 tabular-nums dark:text-zinc-50">
                 {evalReport.bucket_accuracy_pct.toFixed(1)}%
               </p>
-              <p className="mt-0.5 text-[11px] text-[#4B5563] tabular-nums dark:text-slate-300">
+              <p className="mt-0.5 font-mono text-[11px] text-zinc-500 tabular-nums dark:text-zinc-400">
                 {evalReport.total_invoices} benchmark invoices
               </p>
             </div>
 
-            <div className="rounded-xl border border-[#DDD9CE] bg-[#F7F5F0] p-3.5 dark:border-slate-800 dark:bg-[#0B1219]">
-              <p className="text-xs font-medium text-[#4B5563] dark:text-slate-300">
-                Fuzzy &amp; Sec 17(5) Recall
+            <div className="p-4">
+              <p className="font-mono text-[11px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                Fuzzy &amp; Sec 17(5)
               </p>
-              <p className="mt-1 font-mono text-xl font-bold text-[#047857] tabular-nums dark:text-emerald-400">
+              <p className="mt-1.5 font-mono text-xl font-bold text-[#047857] tabular-nums dark:text-emerald-400">
                 {evalReport.fuzzy_match_recall_pct.toFixed(0)}% /{' '}
                 {evalReport.blocked_itc_recall_pct.toFixed(0)}%
               </p>
-              <p className="mt-0.5 text-[11px] text-[#4B5563] tabular-nums dark:text-slate-300">
+              <p className="mt-0.5 font-mono text-[11px] text-zinc-500 tabular-nums dark:text-zinc-400">
                 CA Recall {evalReport.ca_escalation_recall_pct.toFixed(0)}% ·
                 Precision {evalReport.ca_escalation_precision_pct.toFixed(0)}%
               </p>
             </div>
 
-            <div className="rounded-xl border border-[#DDD9CE] bg-[#F7F5F0] p-3.5 dark:border-slate-800 dark:bg-[#0B1219]">
-              <p className="text-xs font-medium text-[#4B5563] dark:text-slate-300">
+            <div className="p-4">
+              <p className="font-mono text-[11px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
                 Hard Cap Violations
               </p>
               <p
-                className={`mt-1 font-mono text-xl font-bold tabular-nums ${
+                className={`mt-1.5 font-mono text-xl font-bold tabular-nums ${
                   evalReport.hard_cap_violations === 0
                     ? 'text-[#047857] dark:text-emerald-400'
-                    : 'text-[#BE123C] dark:text-rose-400'
+                    : 'text-[#B91C1C] dark:text-red-400'
                 }`}
               >
-                {evalReport.hard_cap_violations}
+                {evalReport.hard_cap_violations} / {evalReport.total_invoices}
               </p>
-              <p className="mt-0.5 inline-flex items-center gap-1 text-[11px] text-[#4B5563] dark:text-slate-300">
+              <p className="mt-0.5 inline-flex items-center gap-1 font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
                 <CheckCircle2 className="h-3 w-3 text-[#047857] dark:text-emerald-400" />
-                Supplier Grouping:{' '}
-                {evalReport.supplier_grouping_passed ? 'Passed' : 'Failed'}
+                Grouping: {evalReport.supplier_grouping_passed ? 'Passed' : 'Failed'}
               </p>
             </div>
 
-            <div className="rounded-xl border border-[#DDD9CE] bg-[#F7F5F0] p-3.5 dark:border-slate-800 dark:bg-[#0B1219]">
-              <p className="text-xs font-medium text-[#4B5563] dark:text-slate-300">
-                Runtime &amp; Total Cost
+            <div className="p-4">
+              <p className="font-mono text-[11px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                Runtime &amp; Baseline
               </p>
-              <p className="mt-1 font-mono text-xl font-bold text-[#111827] tabular-nums dark:text-white">
-                {formatINR(evalReport.total_cost_paise)}
+              <p className="mt-1.5 font-mono text-xl font-bold text-zinc-950 tabular-nums dark:text-zinc-50">
+                {evalReport.total_runtime_s.toFixed(2)}s
               </p>
-              <p className="mt-0.5 font-mono text-[11px] text-[#4B5563] tabular-nums dark:text-slate-300">
-                {evalReport.total_runtime_s.toFixed(2)}s ·{' '}
-                {evalReport.total_tokens.toLocaleString('en-IN')} tokens
+              <p className="mt-0.5 font-mono text-[11px] text-zinc-500 tabular-nums dark:text-zinc-400">
+                {evalReport.total_tokens.toLocaleString('en-IN')} tok ·{' '}
+                {formatINR(evalReport.manual_baseline_cost_paise)} saved
               </p>
             </div>
           </div>

@@ -6,17 +6,19 @@
   --font-sans: "Manrope", ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-  --color-obsidian: #0B1219;
-  --color-sidebar: #0F1722;
-  --color-alabaster: #F7F5F0;
-  --color-stone: #EFECE4;
-  --color-rule: #DDD9CE;
-  --color-ink: #111827;
-  --color-graphite: #4B5563;
+  --color-obsidian: #0F1211;
+  --color-rail-surface: #161B19;
+  --color-rail-border: #232A27;
+  --color-sidebar: #0F1211;
+  --color-alabaster: #FFFFFF;
+  --color-stone: #F7F7F5;
+  --color-rule: #E4E4E7;
+  --color-ink: #09090B;
+  --color-graphite: #52525B;
   --color-emerald-trust: #047857;
-  --color-cobalt-action: #1D4ED8;
+  --color-cobalt-action: #09090B;
   --color-amber-stat: #B45309;
-  --color-crimson-audit: #BE123C;
+  --color-crimson-audit: #B91C1C;
 
   --ease-out-expo: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);

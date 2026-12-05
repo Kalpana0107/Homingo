@@ -1,6 +1,8 @@
 import {
   AlertCircle,
   ArrowLeft,
+  ChevronLeft,
+  ChevronRight,
   ClipboardCheck,
   Compass,
   Database,
@@ -60,7 +62,6 @@ import type {
   WhatsAppReminder,
 } from './types/api'
 import {
-  CLOSE_STATUS_STYLES,
   formatINR,
   formatTimestampIST,
 } from './utils/formatters'
@@ -235,6 +236,7 @@ export function App() {
   const [useMock, setUseMock] = useState(false)
   const [activeTab, setActiveTab] = useState<ActiveTab>('intake')
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false)
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false)
   const [isTourOpen, setIsTourOpen] = useState<boolean>(() => {
     try {
       return window.localStorage.getItem(TOUR_STORAGE_KEY) !== '1'
@@ -769,16 +771,16 @@ export function App() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F7F5F0] text-[#111827] dark:bg-[#0B1219] dark:text-slate-100 lg:flex">
+    <div className="min-h-screen bg-white text-zinc-950 dark:bg-zinc-950 dark:text-zinc-100 lg:flex">
       {/* Mobile / Tablet Compact Top Bar */}
-      <div className="flex items-center justify-between border-b border-[#DDD9CE] bg-[#EFECE4] px-4 py-3 dark:border-slate-800 dark:bg-[#080E15] lg:hidden">
+      <div className="flex items-center justify-between border-b border-[#232A27] bg-[#0F1211] px-4 py-2.5 text-[#F4F4F5] lg:hidden">
         <div className="flex items-center gap-2.5">
-          <SplitBrandMark className="h-8 w-8" />
+          <SplitBrandMark className="h-8 w-8 rounded-[4px]" />
           <div>
-            <p className="text-xs font-bold text-[#111827] dark:text-white">
-              Homingo GST Firm
+            <p className="whitespace-nowrap text-xs font-semibold text-zinc-100">
+              Homingo GST
             </p>
-            <p className="font-mono text-[11px] text-[#4B5563] dark:text-slate-300">
+            <p className="font-mono text-[11px] tabular-nums text-[#8B9490]">
               {activePolicy.filing_period} · {activePolicy.client_gstin}
             </p>
           </div>
@@ -790,7 +792,7 @@ export function App() {
             onClick={() => setIsMobileSidebarOpen((prev) => !prev)}
             aria-expanded={isMobileSidebarOpen}
             aria-label="Toggle client and policy sidebar"
-            className="btn-press inline-flex items-center gap-1.5 rounded-lg border border-[#D6D1C4] bg-white px-3 py-1.5 text-xs font-semibold text-[#111827] dark:border-slate-700 dark:bg-[#141F2D] dark:text-slate-200"
+            className="btn-press inline-flex items-center gap-1.5 rounded-[4px] border border-[#232A27] bg-[#161B19] px-3 py-1.5 text-xs font-semibold text-zinc-100"
           >
             {isMobileSidebarOpen ? (
               <>
@@ -807,93 +809,157 @@ export function App() {
         </div>
       </div>
 
-      {/* Left Sidebar (Ledger Stone in Light Mode / Deep Obsidian in Dark Mode) */}
+      {/* Left Sidebar: Matte Obsidian Navigation Rail (264px expanded / 56px collapsed) */}
       <aside
         className={`${
           isMobileSidebarOpen ? 'block' : 'hidden'
-        } w-full shrink-0 border-b border-[#DDD9CE] bg-[#EFECE4] text-[#111827] dark:border-slate-800 dark:bg-[#080E15] dark:text-slate-100 lg:block lg:w-80 lg:border-r lg:border-b-0`}
+        } w-full shrink-0 border-b border-[#232A27] bg-[#0F1211] text-[#F4F4F5] transition-[width] duration-200 lg:block ${
+          isSidebarCollapsed ? 'lg:w-14' : 'lg:w-[264px]'
+        } lg:border-r lg:border-b-0`}
       >
-        <div className="flex h-full flex-col justify-between p-5">
-          <div className="space-y-6">
-            {/* Firm & Client Identity */}
-            <div data-tour="sidebar-client-status" className="space-y-4">
-              <div>
+        {isSidebarCollapsed ? (
+          <div className="hidden h-full flex-col items-center justify-between py-3 lg:flex">
+            <div className="flex flex-col items-center gap-3.5">
+              <button
+                type="button"
+                onClick={() => setIsSidebarCollapsed(false)}
+                aria-label="Expand sidebar"
+                title="Expand sidebar"
+                className="btn-press rounded-[4px] border border-[#232A27] bg-[#161B19] p-1.5 text-zinc-200 hover:border-zinc-600 hover:text-white"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
+              <SplitBrandMark className="h-8 w-8 rounded-[4px]" />
+              <span
+                title={
+                  useMock
+                    ? 'Offline Mock Preview'
+                    : health?.ok
+                      ? 'Backend Connected'
+                      : 'Backend Unreachable'
+                }
+                className={`h-2 w-2 rounded-full ${
+                  useMock
+                    ? 'bg-amber-400'
+                    : health?.ok
+                      ? 'bg-emerald-500'
+                      : 'bg-red-500'
+                }`}
+              />
+            </div>
+            <div className="flex flex-col items-center gap-2.5">
+              <button
+                type="button"
+                onClick={handleStartTour}
+                aria-label="Interactive Product Guide"
+                title="Interactive Product Guide"
+                className="btn-press rounded-[4px] border border-[#232A27] bg-[#161B19] p-1.5 text-emerald-400 hover:border-emerald-600"
+              >
+                <Compass className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('landing')}
+                aria-label="Back to landing page"
+                title="Back to Landing Overview"
+                className="btn-press rounded-[4px] border border-[#232A27] bg-[#161B19] p-1.5 text-zinc-200 hover:border-zinc-600"
+              >
+                <ArrowLeft className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="flex h-full flex-col justify-between">
+            <div>
+              {/* Rail Brand Row (Single-Line Fix) */}
+              <div
+                data-tour="sidebar-client-status"
+                className="border-b border-[#232A27] px-4 py-3.5"
+              >
                 <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2.5">
-                    <SplitBrandMark />
-                    <div>
-                      <p className="text-[11px] font-semibold text-[#4B5563] dark:text-slate-400">
-                        Homingo GST Firm
-                      </p>
-                      <h1 className="text-sm font-bold text-[#111827] dark:text-white">
-                        Monthly Close Desk
-                      </h1>
-                    </div>
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <SplitBrandMark className="h-7 w-7 shrink-0 rounded-[4px]" />
+                    <span className="truncate whitespace-nowrap text-sm font-semibold tracking-tight text-zinc-100">
+                      Homingo GST
+                    </span>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setViewMode('landing')}
-                    className="btn-press inline-flex items-center gap-1 rounded-lg border border-[#D6D1C4] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#111827] hover:bg-[#F7F5F0] dark:border-slate-700 dark:bg-[#141F2D] dark:text-slate-200 dark:hover:border-slate-500 dark:hover:bg-[#1C2A3B]"
-                    title="Back to Landing Overview"
-                  >
-                    <ArrowLeft className="h-3 w-3" />
-                    Home
-                  </button>
+                  <div className="flex shrink-0 items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => setViewMode('landing')}
+                      title="Back to Landing Overview"
+                      aria-label="Back to Landing Overview"
+                      className="btn-press inline-flex items-center gap-1 rounded-[4px] border border-[#232A27] bg-[#161B19] px-2 py-1 text-[11px] font-medium text-zinc-300 hover:border-zinc-600 hover:text-white"
+                    >
+                      <ArrowLeft className="h-3 w-3" />
+                      <span>Home</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setIsSidebarCollapsed(true)}
+                      aria-label="Collapse sidebar"
+                      title="Collapse sidebar"
+                      className="btn-press hidden rounded-[4px] border border-[#232A27] bg-[#161B19] p-1 text-zinc-400 hover:border-zinc-600 hover:text-white lg:inline-flex"
+                    >
+                      <ChevronLeft className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
                 </div>
 
-                <div className="mt-4 rounded-xl border border-[#DDD9CE] bg-white p-3.5 dark:border-slate-800 dark:bg-[#101822]">
-                  <p className="text-xs font-bold text-[#111827] dark:text-white">
+                {/* Entity Info (Flat stacked section) */}
+                <div className="mt-3.5 space-y-1">
+                  <p className="text-[10px] font-mono uppercase tracking-wider text-[#8B9490]">
+                    Active Client Entity
+                  </p>
+                  <p className="truncate text-xs font-semibold text-zinc-100">
                     {activePolicy.client_name}
                   </p>
-                  <p className="mt-0.5 font-mono text-xs text-[#4B5563] dark:text-slate-300">
-                    {activePolicy.client_gstin}
-                  </p>
-                  <div className="mt-2.5 flex items-center justify-between border-t border-[#EFECE4] pt-2 text-[11px] text-[#4B5563] dark:border-slate-800 dark:text-slate-300">
-                    <span>Filing Period</span>
-                    <span className="font-mono font-bold text-[#047857] tabular-nums dark:text-emerald-400">
+                  <div className="flex items-center justify-between font-mono text-[11px] tabular-nums text-[#8B9490]">
+                    <span>{activePolicy.client_gstin}</span>
+                    <span className="font-semibold text-emerald-400">
                       {activePolicy.filing_period}
                     </span>
                   </div>
                 </div>
               </div>
 
-              {/* Backend Connection Status Pill & Toggle */}
-              <div>
+              {/* Backend Telemetry Section */}
+              <div className="border-b border-[#232A27] px-4 py-3.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-[#111827] dark:text-slate-300">
-                    Backend Status
+                  <span className="font-mono text-[11px] uppercase tracking-wider text-[#8B9490]">
+                    Runtime Mode
                   </span>
                   <button
                     type="button"
                     onClick={() => setUseMock((prev) => !prev)}
-                    className="btn-press text-xs font-semibold text-[#047857] hover:text-[#065F46] dark:text-emerald-400 dark:hover:text-emerald-300"
+                    className="btn-press font-mono text-[11px] font-medium text-emerald-400 hover:text-emerald-300"
                   >
-                    {useMock ? 'Switch to Live :8000' : 'Use Offline Mock'}
+                    {useMock ? 'Switch Live' : 'Use Mock'}
                   </button>
                 </div>
 
-                <div className="mt-2 flex items-center justify-between rounded-xl border border-[#DDD9CE] bg-white px-3 py-2.5 dark:border-slate-800 dark:bg-[#101822]">
+                <div className="mt-2 flex items-center justify-between rounded-[4px] border border-[#232A27] bg-[#161B19] px-2.5 py-2">
                   {useMock ? (
-                    <span className="inline-flex items-center gap-2 text-xs font-semibold text-[#92400E] dark:text-amber-300">
-                      <span className="h-2 w-2 rounded-full bg-[#B45309] dark:bg-amber-400" />
-                      <Database className="h-3.5 w-3.5 text-[#B45309] dark:text-amber-400" />
-                      Offline Mock Preview
+                    <span className="inline-flex items-center gap-2 text-xs font-medium text-amber-300">
+                      <span className="h-1.5 w-1.5 rounded-full bg-amber-400" />
+                      <Database className="h-3.5 w-3.5 text-amber-400" />
+                      Offline Mock
                     </span>
                   ) : health?.ok ? (
-                    <span className="inline-flex items-center gap-2 text-xs font-semibold text-[#065F46] dark:text-emerald-300">
-                      <span className="h-2 w-2 rounded-full bg-[#047857] dark:bg-emerald-400" />
-                      <Wifi className="h-3.5 w-3.5 text-[#047857] dark:text-emerald-400" />
-                      Backend Connected
+                    <span className="inline-flex items-center gap-2 text-xs font-medium text-emerald-300">
+                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                      <Wifi className="h-3.5 w-3.5 text-emerald-400" />
+                      Connected
                     </span>
                   ) : (
-                    <span className="inline-flex items-center gap-2 text-xs font-semibold text-[#9F1239] dark:text-rose-300">
-                      <span className="h-2 w-2 rounded-full bg-[#BE123C] dark:bg-rose-400" />
-                      <WifiOff className="h-3.5 w-3.5 text-[#BE123C] dark:text-rose-400" />
-                      Backend Unreachable
+                    <span className="inline-flex items-center gap-2 text-xs font-medium text-red-300">
+                      <span className="h-1.5 w-1.5 rounded-full bg-red-400" />
+                      <WifiOff className="h-3.5 w-3.5 text-red-400" />
+                      Offline
                     </span>
                   )}
 
-                  <span className="rounded border border-[#DDD9CE] bg-[#F7F5F0] px-2 py-0.5 font-mono text-[10px] font-semibold text-[#111827] dark:border-slate-700 dark:bg-[#0B1219] dark:text-slate-300">
+                  <span className="rounded-[2px] border border-[#232A27] bg-[#0F1211] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-zinc-300">
                     {useMock
                       ? 'MOCK'
                       : health?.mock_llm
@@ -904,140 +970,132 @@ export function App() {
                   </span>
                 </div>
               </div>
+
+              {/* Policy Guardrails Section */}
+              <div
+                data-tour="sidebar-guardrails"
+                className="border-b border-[#232A27] px-4 py-3.5"
+              >
+                <div className="flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-wider text-[#8B9490]">
+                  <ShieldAlert className="h-3.5 w-3.5 text-amber-400" />
+                  <span>Policy Guardrails</span>
+                </div>
+                <dl className="mt-2.5 space-y-1.5 text-xs tabular-nums">
+                  <div className="flex items-center justify-between">
+                    <dt className="text-[#8B9490]">Single Bill Cap</dt>
+                    <dd className="font-mono font-semibold text-zinc-100">
+                      {formatINR(activePolicy.single_invoice_cap_paise)}
+                    </dd>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <dt className="text-[#8B9490]">Unmatched ITC Cap</dt>
+                    <dd className="font-mono font-semibold text-zinc-100">
+                      {formatINR(activePolicy.unmatched_itc_cap_paise)}
+                    </dd>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <dt className="text-[#8B9490]">Tolerance</dt>
+                    <dd className="font-mono font-medium text-zinc-300">
+                      {formatINR(activePolicy.rounding_tolerance_paise)}
+                    </dd>
+                  </div>
+                </dl>
+              </div>
+
+              {/* Close History Flat List */}
+              <div className="px-4 py-3.5">
+                <div className="flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-wider text-[#8B9490]">
+                  <History className="h-3.5 w-3.5" />
+                  <span>Close History</span>
+                </div>
+                <div className="mt-2 divide-y divide-[#232A27] border-t border-[#232A27]">
+                  {closeList.length === 0 ? (
+                    <p className="py-3 text-xs text-[#8B9490]">
+                      No persisted closes yet. Run a close to persist.
+                    </p>
+                  ) : (
+                    closeList.map((item) => {
+                      const isSelected = closeDetail?.close_id === item.close_id
+                      return (
+                        <button
+                          key={item.close_id}
+                          type="button"
+                          disabled={isLoading}
+                          onClick={() => void handleSelectClose(item.close_id)}
+                          className={`btn-press w-full border-l-2 px-2.5 py-2.5 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
+                            isSelected
+                              ? 'border-l-emerald-500 bg-[#161B19]'
+                              : 'border-l-transparent hover:bg-[#161B19]/60'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="truncate font-mono text-xs font-semibold tabular-nums text-zinc-100">
+                              {item.close_id}
+                            </span>
+                            <span
+                              aria-hidden="true"
+                              className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                                item.pending_ca_review_count > 0
+                                  ? 'bg-amber-400'
+                                  : 'bg-emerald-400'
+                              }`}
+                            />
+                          </div>
+                          <div className="mt-1 flex items-center justify-between font-mono text-[11px] tabular-nums text-[#8B9490]">
+                            <span>
+                              {item.total_invoices} bills ·{' '}
+                              {item.pending_ca_review_count} pending
+                            </span>
+                            <span>{formatTimestampIST(item.updated_at_utc)}</span>
+                          </div>
+                        </button>
+                      )
+                    })
+                  )}
+                </div>
+              </div>
             </div>
 
-            {/* Policy Caps Summary */}
-            <div data-tour="sidebar-guardrails">
-              <div className="flex items-center gap-1.5 text-xs font-bold text-[#111827] dark:text-slate-300">
-                <ShieldAlert className="h-3.5 w-3.5 text-[#B45309] dark:text-amber-400" />
-                <span>Policy Guardrails</span>
-              </div>
-              <dl className="mt-2 space-y-2 rounded-xl border border-[#DDD9CE] bg-white p-3.5 text-xs tabular-nums dark:border-slate-800 dark:bg-[#101822]">
-                <div className="flex items-center justify-between">
-                  <dt className="text-[#4B5563] dark:text-slate-300">
-                    Single Bill Cap
-                  </dt>
-                  <dd className="font-mono font-bold text-[#111827] dark:text-white">
-                    {formatINR(activePolicy.single_invoice_cap_paise)}
-                  </dd>
-                </div>
-                <div className="flex items-center justify-between">
-                  <dt className="text-[#4B5563] dark:text-slate-300">
-                    Unmatched ITC Cap
-                  </dt>
-                  <dd className="font-mono font-bold text-[#111827] dark:text-white">
-                    {formatINR(activePolicy.unmatched_itc_cap_paise)}
-                  </dd>
-                </div>
-                <div className="flex items-center justify-between">
-                  <dt className="text-[#4B5563] dark:text-slate-300">
-                    Rounding Tolerance
-                  </dt>
-                  <dd className="font-mono font-semibold text-[#111827] dark:text-slate-200">
-                    {formatINR(activePolicy.rounding_tolerance_paise)}
-                  </dd>
-                </div>
-              </dl>
-            </div>
-
-            {/* Close History Selector */}
-            <div>
-              <div className="flex items-center gap-1.5 text-xs font-bold text-[#111827] dark:text-slate-300">
-                <History className="h-3.5 w-3.5 text-[#4B5563] dark:text-slate-400" />
-                <span>Close History</span>
-              </div>
-              <div className="mt-2 space-y-2">
-                {closeList.length === 0 ? (
-                  <p className="rounded-xl border border-dashed border-[#C7C1B2] bg-white p-3 text-xs text-[#4B5563] dark:border-slate-700 dark:bg-[#101822] dark:text-slate-300">
-                    No persisted closes yet. Run a monthly close to persist to
-                    SQLite.
-                  </p>
-                ) : (
-                  closeList.map((item) => {
-                    const isSelected = closeDetail?.close_id === item.close_id
-                    const statusStyle = CLOSE_STATUS_STYLES[item.status]
-                    return (
-                      <button
-                        key={item.close_id}
-                        type="button"
-                        disabled={isLoading}
-                        onClick={() => void handleSelectClose(item.close_id)}
-                        className={`btn-press w-full rounded-xl border p-3 text-left disabled:cursor-not-allowed disabled:opacity-60 ${
-                          isSelected
-                            ? 'border-[#047857] bg-white ring-1 ring-[#047857] dark:border-emerald-500 dark:bg-[#142230] dark:ring-emerald-500'
-                            : 'border-[#DDD9CE] bg-white hover:border-[#9CA3AF] dark:border-slate-800 dark:bg-[#101822] dark:hover:border-slate-600'
-                        }`}
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="truncate font-mono text-xs font-bold text-[#111827] dark:text-white">
-                            {item.close_id}
-                          </span>
-                          <span
-                            className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${statusStyle.className}`}
-                          >
-                            {statusStyle.label}
-                          </span>
-                        </div>
-                        <div className="mt-1.5 flex items-center justify-between text-[11px] text-[#4B5563] tabular-nums dark:text-slate-300">
-                          <span>
-                            {item.total_invoices} bills ·{' '}
-                            {item.pending_ca_review_count} pending
-                          </span>
-                          <span>{formatTimestampIST(item.updated_at_utc)}</span>
-                        </div>
-                      </button>
-                    )
-                  })
-                )}
-              </div>
+            <div className="space-y-2.5 border-t border-[#232A27] px-4 py-3.5">
+              <button
+                type="button"
+                onClick={handleStartTour}
+                className="btn-press inline-flex w-full items-center justify-center gap-2 rounded-[4px] border border-[#232A27] bg-[#161B19] px-3 py-2 text-xs font-medium text-emerald-400 hover:border-emerald-600/60 hover:text-emerald-300"
+              >
+                <Compass className="h-3.5 w-3.5" />
+                Interactive Product Guide
+              </button>
+              <p className="font-mono text-[10px] text-[#8B9490]">
+                Synthetic SMB ledger · Integer paise
+              </p>
             </div>
           </div>
-
-          <div className="mt-6 space-y-3 border-t border-[#DDD9CE] pt-4 dark:border-slate-800">
-            <button
-              type="button"
-              onClick={handleStartTour}
-              className="btn-press inline-flex w-full items-center justify-center gap-2 rounded-lg border border-[#A7F3D0] bg-[#ECFDF5] px-3 py-2 text-xs font-semibold text-[#065F46] hover:bg-[#D1FAE5] dark:border-emerald-500/35 dark:bg-emerald-500/10 dark:text-emerald-300 dark:hover:bg-emerald-500/20"
-            >
-              <Compass className="h-3.5 w-3.5" />
-              Interactive Product Guide
-            </button>
-            <p className="text-[11px] text-[#4B5563] dark:text-slate-400">
-              100% synthetic SMB data · Integer paise precision
-            </p>
-          </div>
-        </div>
+        )}
       </aside>
 
       {/* Main Ledger Workspace */}
-      <div className="min-w-0 flex-1">
-        {/* Top 3-Tab Switcher + Theme Switch */}
-        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[#DDD9CE] bg-white px-6 py-3.5 dark:border-slate-800 dark:bg-[#101822]">
+      <div className="min-w-0 flex-1 bg-white dark:bg-zinc-950">
+        {/* Razor Top Tab Bar (h-12, underline editorial tabs) */}
+        <header className="flex h-12 items-center justify-between gap-3 border-b border-zinc-200 bg-white px-5 dark:border-zinc-800 dark:bg-zinc-950">
           <nav
             role="tablist"
             aria-label="Close workflow tabs"
-            className="flex flex-wrap items-center gap-2"
+            className="flex h-full items-stretch gap-5 overflow-x-auto"
           >
             <button
               role="tab"
               aria-selected={activeTab === 'intake'}
               type="button"
               onClick={() => setActiveTab('intake')}
-              className={`btn-press inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-semibold ${
+              className={`inline-flex shrink-0 items-center gap-2 border-b-2 px-1 text-xs font-semibold transition-colors ${
                 activeTab === 'intake'
-                  ? 'bg-[#047857] text-white'
-                  : 'text-[#4B5563] hover:bg-[#EFECE4] hover:text-[#111827] dark:text-slate-300 dark:hover:bg-[#162130] dark:hover:text-white'
+                  ? 'border-emerald-700 text-zinc-950 dark:border-emerald-400 dark:text-zinc-50'
+                  : 'border-transparent text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100'
               }`}
             >
-              <Layers className="h-4 w-4" />
+              <Layers className="h-3.5 w-3.5" />
               <span>1. Intake &amp; Live Close</span>
-              <span
-                className={`rounded-full px-2 py-0.5 font-mono text-xs tabular-nums ${
-                  activeTab === 'intake'
-                    ? 'bg-emerald-900/40 text-white'
-                    : 'bg-[#EFECE4] text-[#111827] dark:bg-slate-800 dark:text-slate-200'
-                }`}
-              >
+              <span className="rounded-[2px] border border-zinc-200 bg-zinc-100 px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-zinc-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300">
                 {totalInvoices}
               </span>
             </button>
@@ -1047,21 +1105,15 @@ export function App() {
               aria-selected={activeTab === 'ca_queue'}
               type="button"
               onClick={() => setActiveTab('ca_queue')}
-              className={`btn-press inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-semibold ${
+              className={`inline-flex shrink-0 items-center gap-2 border-b-2 px-1 text-xs font-semibold transition-colors ${
                 activeTab === 'ca_queue'
-                  ? 'bg-[#047857] text-white'
-                  : 'text-[#4B5563] hover:bg-[#EFECE4] hover:text-[#111827] dark:text-slate-300 dark:hover:bg-[#162130] dark:hover:text-white'
+                  ? 'border-emerald-700 text-zinc-950 dark:border-emerald-400 dark:text-zinc-50'
+                  : 'border-transparent text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100'
               }`}
             >
-              <ClipboardCheck className="h-4 w-4" />
+              <ClipboardCheck className="h-3.5 w-3.5" />
               <span>2. CA Partner Queue</span>
-              <span
-                className={`rounded-full px-2 py-0.5 font-mono text-xs tabular-nums ${
-                  activeTab === 'ca_queue'
-                    ? 'bg-emerald-900/40 text-white'
-                    : 'border border-[#FDE68A] bg-[#FFFBEB] text-[#92400E] dark:border-amber-800/80 dark:bg-amber-950/70 dark:text-amber-300'
-                }`}
-              >
+              <span className="rounded-[2px] border border-amber-300 bg-amber-50 px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-amber-800 dark:border-amber-800/80 dark:bg-amber-950/60 dark:text-amber-300">
                 {pendingCount} pending
               </span>
             </button>
@@ -1071,21 +1123,15 @@ export function App() {
               aria-selected={activeTab === 'dossier'}
               type="button"
               onClick={() => setActiveTab('dossier')}
-              className={`btn-press inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-semibold ${
+              className={`inline-flex shrink-0 items-center gap-2 border-b-2 px-1 text-xs font-semibold transition-colors ${
                 activeTab === 'dossier'
-                  ? 'bg-[#047857] text-white'
-                  : 'text-[#4B5563] hover:bg-[#EFECE4] hover:text-[#111827] dark:text-slate-300 dark:hover:bg-[#162130] dark:hover:text-white'
+                  ? 'border-emerald-700 text-zinc-950 dark:border-emerald-400 dark:text-zinc-50'
+                  : 'border-transparent text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100'
               }`}
             >
-              <FileText className="h-4 w-4" />
+              <FileText className="h-3.5 w-3.5" />
               <span>3. GSTR-3B Dossier &amp; Audit Log</span>
-              <span
-                className={`rounded-full px-2 py-0.5 font-mono text-xs tabular-nums ${
-                  activeTab === 'dossier'
-                    ? 'bg-emerald-900/40 text-white'
-                    : 'bg-[#EFECE4] text-[#111827] dark:bg-slate-800 dark:text-slate-200'
-                }`}
-              >
+              <span className="rounded-[2px] border border-zinc-200 bg-zinc-100 px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-zinc-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300">
                 {auditCount}
               </span>
             </button>
@@ -1094,18 +1140,19 @@ export function App() {
           <ThemeToggle
             theme={theme}
             onToggle={handleToggleTheme}
+            compact
             className="hidden lg:inline-flex"
           />
         </header>
 
-        <main className="space-y-4 p-6">
+        <main className="space-y-4 p-5">
           {!useMock && !health?.ok && error && (
-            <div className="flex flex-col gap-3 rounded-xl border border-[#FECDD3] bg-[#FFF1F2] px-4 py-3 text-sm text-[#9F1239] dark:border-rose-800/80 dark:bg-rose-950/60 dark:text-rose-200 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col gap-3 rounded-[4px] border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-900 dark:border-red-900 dark:bg-red-950/50 dark:text-red-200 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-start gap-2.5">
-                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#BE123C] dark:text-rose-400" />
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-700 dark:text-red-400" />
                 <div>
                   <p className="font-semibold">FastAPI Backend Unavailable</p>
-                  <p className="text-xs text-[#9F1239] dark:text-rose-200">
+                  <p className="text-xs text-red-800 dark:text-red-200">
                     {error}
                   </p>
                 </div>
@@ -1113,7 +1160,7 @@ export function App() {
               <button
                 type="button"
                 onClick={() => setUseMock(true)}
-                className="btn-press shrink-0 rounded-lg border border-[#FDA4AF] bg-white px-3 py-1.5 text-xs font-semibold text-[#9F1239] hover:bg-[#FFF1F2] dark:border-rose-700 dark:bg-[#101822] dark:text-rose-200 dark:hover:bg-rose-950"
+                className="btn-press shrink-0 rounded-[4px] border border-red-300 bg-white px-3 py-1.5 text-xs font-semibold text-red-800 hover:bg-red-50 dark:border-red-800 dark:bg-zinc-950 dark:text-red-200"
               >
                 Switch to Offline Mock Preview
               </button>

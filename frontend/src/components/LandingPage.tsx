@@ -156,36 +156,42 @@ const USEFUL_PARTNERS = [
     name: 'SurgeLabs',
     role: 'Hackathon Engine · Edition 01',
     icon: ShieldCheck,
+    shortFit: 'Autonomous GST close with CA auditability.',
     fit: 'Track A2 (Agents) showcase delivering verifiable automated accounting with human-in-the-loop auditability.',
   },
   {
     name: 'Bitsbee Ops',
     role: 'AI Orchestration Partner',
     icon: Smartphone,
+    shortFit: 'Mobile one-tap approvals with revert history.',
     fit: 'Mirrors our CA Partner Queue pattern: mobile one-tap approval cards with reversible action history.',
   },
   {
     name: 'n8n',
     role: 'Automation Partner · Live',
     icon: Workflow,
+    shortFit: 'Exportable workflow JSON & webhook trigger.',
     fit: 'Downloadable monthly close workflow JSON + live Webhook dispatch from Tab 3 Supplier Chase.',
   },
   {
     name: 'Keploy',
     role: 'Testing Partner · API Suite',
     icon: FlaskConical,
+    shortFit: 'API regression mocks for close & revert.',
     fit: 'Generates API regression mocks from FastAPI close, CA review, and SQLite revert HTTP traffic.',
   },
   {
     name: 'Olostep',
     role: 'Web Data Partner · CBIC',
     icon: Globe,
+    shortFit: 'Live CBIC Sec 17(5) & HSN circular grounding.',
     fit: 'Live web search & crawl grounding for CBIC Section 17(5) circulars and HSN rate verification.',
   },
   {
     name: 'Crustdata',
     role: 'Agent Data Partner · B2B',
     icon: Database,
+    shortFit: 'B2B supplier enrichment & vendor risk context.',
     fit: 'Company & counterparty enrichment API augmenting vendor onboarding alongside 6-month risk history.',
   },
 ]
@@ -303,10 +309,9 @@ export function LandingPage({
             </h1>
 
             <p className="max-w-xl text-base leading-relaxed text-[#4B5563] dark:text-slate-300">
-              Pure Python enforces integer-paise tax rules and hard policy caps
-              while two audited AI agents catch Section 17(5) traps, pause
-              exceptions for CA sign-off, and log every decision with 1-click
-              SQLite rollback.
+              Catch Section 17(5) traps, missing GSTR-2B credits, and policy cap
+              breaches before filing—with every exception paused for CA Partner
+              sign-off.
             </p>
 
             <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:items-center">
@@ -373,11 +378,11 @@ export function LandingPage({
                 </div>
               </div>
 
-              {/* Scenario Switcher */}
+              {/* Scenario Switcher (Balanced 2x2 Grid) */}
               <div
                 role="tablist"
                 aria-label="Sample invoice trace cases"
-                className="mt-3.5 flex flex-wrap gap-1.5"
+                className="mt-3.5 grid grid-cols-1 gap-1.5 sm:grid-cols-2"
               >
                 {SANDBOX_CASES.map((item) => {
                   const isActive = item.id === activeCase.id
@@ -388,7 +393,7 @@ export function LandingPage({
                       aria-selected={isActive}
                       type="button"
                       onClick={() => setSelectedCaseId(item.id)}
-                      className={`btn-press rounded-lg px-2.5 py-1.5 font-mono text-[11px] font-semibold ${
+                      className={`btn-press truncate rounded-lg px-2.5 py-1.5 text-left font-mono text-[11px] font-semibold ${
                         isActive
                           ? 'bg-[#047857] text-white'
                           : 'border border-[#DDD9CE] bg-[#F7F5F0] text-[#4B5563] hover:text-[#111827] dark:border-slate-800 dark:bg-[#0B1219] dark:text-slate-300 dark:hover:border-slate-700 dark:hover:text-white'
@@ -564,7 +569,7 @@ export function LandingPage({
                   Bucket Accuracy
                 </dt>
                 <dd className="font-mono font-bold text-[#047857] dark:text-emerald-400">
-                  100.0%
+                  100.0% (20 / 20)
                 </dd>
               </div>
               <div className="flex items-center justify-between">
@@ -572,7 +577,7 @@ export function LandingPage({
                   Fuzzy &amp; Sec 17(5) Recall
                 </dt>
                 <dd className="font-mono font-bold text-[#047857] dark:text-emerald-400">
-                  100.0%
+                  100.0% (5 / 5)
                 </dd>
               </div>
               <div className="flex items-center justify-between">
@@ -580,7 +585,7 @@ export function LandingPage({
                   CA Escalation Precision
                 </dt>
                 <dd className="font-mono font-bold text-[#047857] dark:text-emerald-400">
-                  100.0%
+                  100.0% (10 / 10)
                 </dd>
               </div>
               <div className="flex items-center justify-between">
@@ -829,8 +834,8 @@ export function LandingPage({
                           <p className="text-sm font-bold text-[#111827] dark:text-white sm:text-base">
                             {partner.name}
                           </p>
-                          <p className="mt-0.5 line-clamp-1 text-xs text-[#4B5563] dark:text-slate-300">
-                            {partner.fit}
+                          <p className="mt-0.5 text-xs text-[#4B5563] dark:text-slate-300">
+                            {partner.shortFit}
                           </p>
                         </div>
                       </div>
