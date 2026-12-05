@@ -15,6 +15,7 @@ import {
   XCircle,
 } from 'lucide-react'
 import { Fragment, useEffect, useRef, useState, type ChangeEvent } from 'react'
+import { RollingNumber } from './RollingNumber'
 import type {
   BillReadResult,
   CloseDetailResponse,
@@ -516,12 +517,19 @@ export function IntakeTab({
             <FileSpreadsheet className="h-4 w-4 text-[#4B5563] dark:text-slate-400" />
           </div>
           <p className="mt-2 font-mono text-2xl font-bold tracking-tight text-[#111827] tabular-nums dark:text-white">
-            {summary ? summary.total_invoices : '—'}
+            {summary ? <RollingNumber value={summary.total_invoices} /> : '—'}
           </p>
           <p className="mt-1 text-xs text-[#4B5563] tabular-nums dark:text-slate-300">
             Eligible ITC:{' '}
             <span className="font-mono font-semibold text-[#111827] dark:text-white">
-              {summary ? formatINR(summary.eligible_itc_paise) : '—'}
+              {summary ? (
+                <RollingNumber
+                  value={summary.eligible_itc_paise}
+                  format={formatINR}
+                />
+              ) : (
+                '—'
+              )}
             </span>
           </p>
         </div>
@@ -532,12 +540,20 @@ export function IntakeTab({
             <CheckCircle2 className="h-4 w-4 text-[#047857] dark:text-emerald-400" />
           </div>
           <p className="mt-2 font-mono text-2xl font-bold tracking-tight text-[#047857] tabular-nums dark:text-emerald-400">
-            {summary ? summary.auto_approved_count : '—'}
+            {summary ? (
+              <RollingNumber value={summary.auto_approved_count} />
+            ) : (
+              '—'
+            )}
           </p>
           <p className="mt-1 text-xs text-[#4B5563] tabular-nums dark:text-slate-300">
             CA Resolved:{' '}
             <span className="font-mono font-semibold text-[#111827] dark:text-white">
-              {summary ? summary.ca_resolved_count : '—'}
+              {summary ? (
+                <RollingNumber value={summary.ca_resolved_count} />
+              ) : (
+                '—'
+              )}
             </span>
           </p>
         </div>
@@ -548,12 +564,23 @@ export function IntakeTab({
             <AlertCircle className="h-4 w-4 text-[#B45309] dark:text-amber-400" />
           </div>
           <p className="mt-2 font-mono text-2xl font-bold tracking-tight text-[#B45309] tabular-nums dark:text-amber-400">
-            {summary ? summary.pending_ca_review_count : '—'}
+            {summary ? (
+              <RollingNumber value={summary.pending_ca_review_count} />
+            ) : (
+              '—'
+            )}
           </p>
           <p className="mt-1 text-xs text-[#4B5563] tabular-nums dark:text-slate-300">
             At-Risk ITC:{' '}
             <span className="font-mono font-semibold text-[#9F1239] dark:text-rose-300">
-              {summary ? formatINR(summary.at_risk_unmatched_itc_paise) : '—'}
+              {summary ? (
+                <RollingNumber
+                  value={summary.at_risk_unmatched_itc_paise}
+                  format={formatINR}
+                />
+              ) : (
+                '—'
+              )}
             </span>
           </p>
         </div>
@@ -564,7 +591,11 @@ export function IntakeTab({
             <Clock className="h-4 w-4 text-[#4B5563] dark:text-slate-400" />
           </div>
           <p className="mt-2 font-mono text-2xl font-bold tracking-tight text-[#111827] tabular-nums dark:text-white">
-            {summary ? formatINR(summary.llm_cost_paise) : '—'}
+            {summary ? (
+              <RollingNumber value={summary.llm_cost_paise} format={formatINR} />
+            ) : (
+              '—'
+            )}
           </p>
           <p className="mt-1 font-mono text-xs text-[#4B5563] tabular-nums dark:text-slate-300">
             {summary

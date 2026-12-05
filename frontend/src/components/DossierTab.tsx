@@ -18,6 +18,8 @@ import {
   Workflow,
 } from 'lucide-react'
 import { useState } from 'react'
+import { ITCBreakdown } from './ITCBreakdown'
+import { RollingNumber } from './RollingNumber'
 import type {
   CloseDetailResponse,
   EvalReport,
@@ -265,7 +267,14 @@ export function DossierTab({
               <ShieldCheck className="h-4 w-4 text-[#047857] dark:text-emerald-400" />
             </div>
             <p className="mt-2 font-mono text-2xl font-bold text-[#047857] tabular-nums dark:text-emerald-400">
-              {summary ? formatINR(summary.eligible_itc_paise) : '—'}
+              {summary ? (
+                <RollingNumber
+                  value={summary.eligible_itc_paise}
+                  format={formatINR}
+                />
+              ) : (
+                '—'
+              )}
             </p>
             <p className="mt-1 text-xs text-[#4B5563] dark:text-slate-300">
               Table 4(A)(5) All Other ITC
@@ -278,7 +287,14 @@ export function DossierTab({
               <ShieldAlert className="h-4 w-4 text-[#BE123C] dark:text-rose-400" />
             </div>
             <p className="mt-2 font-mono text-2xl font-bold text-[#BE123C] tabular-nums dark:text-rose-400">
-              {summary ? formatINR(summary.ineligible_blocked_itc_paise) : '—'}
+              {summary ? (
+                <RollingNumber
+                  value={summary.ineligible_blocked_itc_paise}
+                  format={formatINR}
+                />
+              ) : (
+                '—'
+              )}
             </p>
             <p className="mt-1 text-xs text-[#4B5563] dark:text-slate-300">
               Table 4(B)(1) Reversed / Blocked
@@ -291,7 +307,14 @@ export function DossierTab({
               <AlertCircle className="h-4 w-4 text-[#B45309] dark:text-amber-400" />
             </div>
             <p className="mt-2 font-mono text-2xl font-bold text-[#B45309] tabular-nums dark:text-amber-400">
-              {summary ? formatINR(summary.at_risk_unmatched_itc_paise) : '—'}
+              {summary ? (
+                <RollingNumber
+                  value={summary.at_risk_unmatched_itc_paise}
+                  format={formatINR}
+                />
+              ) : (
+                '—'
+              )}
             </p>
             <p className="mt-1 text-xs text-[#4B5563] dark:text-slate-300">
               Held pending GSTR-2B reconciliation
@@ -315,6 +338,37 @@ export function DossierTab({
             </p>
           </div>
         </div>
+
+        {summary && (
+          <ITCBreakdown
+            slices={[
+              {
+                id: 'eligible',
+                label: 'Table 4(A)(5) Claimable',
+                paise: summary.eligible_itc_paise,
+                colorClass: 'text-[#047857] dark:text-emerald-400',
+                swatchHex: '#047857',
+                description: 'Verified business ITC cleared for GSTR-3B claim',
+              },
+              {
+                id: 'blocked',
+                label: 'Table 4(B)(1) Sec 17(5)',
+                paise: summary.ineligible_blocked_itc_paise,
+                colorClass: 'text-[#BE123C] dark:text-rose-400',
+                swatchHex: '#BE123C',
+                description: 'Statutory Section 17(5) reversal protection',
+              },
+              {
+                id: 'at-risk',
+                label: 'Held Pending 2B Match',
+                paise: summary.at_risk_unmatched_itc_paise,
+                colorClass: 'text-[#B45309] dark:text-amber-400',
+                swatchHex: '#B45309',
+                description: 'Unmatched or supplier-delayed ITC paused safely',
+              },
+            ]}
+          />
+        )}
       </section>
 
       {/* Tax Risk Simulator */}

@@ -138,6 +138,26 @@ html.dark .q-theme-disc {
   animation: workflowDash 1.1s linear infinite;
 }
 
+/* SplitLayers & RollingNumber & WordmarkReveal mechanics */
+.q-split-layer {
+  transform: translateX(var(--q-shift, 0px));
+  transition: transform 240ms var(--ease-out-expo);
+}
+
+.rolling-digit-strip {
+  transition: transform 420ms var(--ease-out-expo);
+  will-change: transform;
+}
+
+.q-wordmark-reveal {
+  opacity: 0;
+  transition: opacity 220ms var(--ease-out-expo);
+}
+
+.q-wordmark[data-revealing='true'] .q-wordmark-reveal {
+  opacity: 1;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -159,5 +179,10 @@ html.dark .q-theme-disc {
   }
   .workflow-edge-active {
     animation: none !important;
+  }
+  .q-split-layer,
+  .rolling-digit-strip,
+  .q-wordmark-reveal {
+    transition-duration: 0.01ms !important;
   }
 }

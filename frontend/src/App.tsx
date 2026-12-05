@@ -4,7 +4,6 @@ import {
   ClipboardCheck,
   Compass,
   Database,
-  FileCheck2,
   FileText,
   History,
   Layers,
@@ -16,6 +15,7 @@ import {
 } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { ThemeToggle } from './components/ThemeToggle'
+import { SplitBrandMark } from './components/SplitBrandMark'
 import {
   ApiError,
   checkHealth,
@@ -773,9 +773,7 @@ export function App() {
       {/* Mobile / Tablet Compact Top Bar */}
       <div className="flex items-center justify-between border-b border-[#DDD9CE] bg-[#EFECE4] px-4 py-3 dark:border-slate-800 dark:bg-[#080E15] lg:hidden">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#A7F3D0] bg-[#ECFDF5] text-[#047857] dark:border-emerald-500/30 dark:bg-[#101B26] dark:text-emerald-400">
-            <FileCheck2 className="h-4 w-4" />
-          </div>
+          <SplitBrandMark className="h-8 w-8" />
           <div>
             <p className="text-xs font-bold text-[#111827] dark:text-white">
               Homingo GST Firm
@@ -822,9 +820,7 @@ export function App() {
               <div>
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2.5">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#A7F3D0] bg-[#ECFDF5] text-[#047857] dark:border-emerald-500/30 dark:bg-[#101B26] dark:text-emerald-400">
-                      <FileCheck2 className="h-5 w-5" />
-                    </div>
+                    <SplitBrandMark />
                     <div>
                       <p className="text-[11px] font-semibold text-[#4B5563] dark:text-slate-400">
                         Homingo GST Firm

@@ -5,7 +5,6 @@ import {
   CheckCircle2,
   Compass,
   Database,
-  FileCheck2,
   FlaskConical,
   Globe,
   History,
@@ -22,7 +21,9 @@ import {
 } from 'lucide-react'
 import { type KeyboardEvent, useState } from 'react'
 import { PipelineWorkflow } from './PipelineWorkflow'
+import { SplitBrandMark } from './SplitBrandMark'
 import { ThemeToggle } from './ThemeToggle'
+import { WordmarkReveal } from './WordmarkReveal'
 
 interface LandingPageProps {
   theme: 'light' | 'dark'
@@ -223,9 +224,7 @@ export function LandingPage({
       <header className="sticky top-0 z-30 border-b border-[#DDD9CE] bg-[#F7F5F0]/95 backdrop-blur-md dark:border-slate-800 dark:bg-[#0B1219]/95">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-3.5">
           <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#A7F3D0] bg-[#ECFDF5] text-[#047857] dark:border-emerald-500/30 dark:bg-[#101B26] dark:text-emerald-400">
-              <FileCheck2 className="h-5 w-5" />
-            </div>
+            <SplitBrandMark />
             <div>
               <p className="text-sm font-bold tracking-tight text-[#111827] dark:text-white">
                 Homingo GST Firm
@@ -296,7 +295,7 @@ export function LandingPage({
           <div className="space-y-6 lg:col-span-6">
             <div className="inline-flex items-center gap-2 rounded-full border border-[#A7F3D0] bg-[#ECFDF5] px-3 py-1 text-xs font-semibold text-[#065F46] dark:border-emerald-500/35 dark:bg-emerald-500/10 dark:text-emerald-300">
               <span className="h-2 w-2 rounded-full bg-[#047857] dark:bg-emerald-400" />
-              BharatCraft Components Pvt Ltd (Nov 2026, 20 bills)
+              Live Demo Batch · BharatCraft Components Pvt Ltd (20 bills)
             </div>
 
             <h1 className="text-4xl font-extrabold tracking-[-0.03em] text-[#111827] dark:text-white sm:text-5xl lg:leading-[1.08]">
@@ -878,6 +877,9 @@ export function LandingPage({
               Open Close Desk
             </button>
           </div>
+        </div>
+        <div className="mx-auto mt-10 max-w-7xl px-6">
+          <WordmarkReveal text="HOMINGO" />
         </div>
       </footer>
     </div>
