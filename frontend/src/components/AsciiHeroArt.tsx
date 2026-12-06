@@ -1,76 +1,36 @@
 import { useEffect, useRef, useState } from 'react'
-import rawAsciiArt from '../assets/ascii-art.txt?raw'
+import rawAsciiArt from '../assets/ascii-art-hero.txt?raw'
 
-const ASCII_ROWS = rawAsciiArt
-  .replace(/\r\n/g, '\n')
-  .split('\n')
-  .filter((line) => line.length > 0)
+const ALL_LINES = rawAsciiArt.replace(/\r\n/g, '\n').split('\n')
 
-const SRC_ROWS = ASCII_ROWS.length
-const SRC_COLS = ASCII_ROWS.reduce((max, row) => Math.max(max, row.length), 0)
+// Extract the clean isolated cutout panel (rows 47..97, cols 212..381) directly from ascii-art (1).txt
+// at 1:1 native character resolution with zero background noise.
+const CROP_ROWS = ALL_LINES.slice(47, 98).map((line) => line.slice(212, 382))
+const ROWS = CROP_ROWS.length
+const COLS = CROP_ROWS.reduce((max, row) => Math.max(max, row.length), 0)
 
-// 164x62 preserves the ~1.65:1 portrait proportions while keeping every glyph crisp as readable ASCII text.
-const COLS = 164
-const ROWS = 62
-const RAMP = ' .:-=+*#%@'
-
+const RAMP = ' .:-=+*#%'
 const SAMPLED_IDX = new Uint8Array(ROWS * COLS)
 for (let row = 0; row < ROWS; row += 1) {
-  const sy = Math.min(SRC_ROWS - 1, Math.floor((row * SRC_ROWS) / ROWS))
-  const line = ASCII_ROWS[sy] ?? ''
+  const line = CROP_ROWS[row] ?? ''
   for (let col = 0; col < COLS; col += 1) {
-    const sx = Math.min(SRC_COLS - 1, Math.floor((col * SRC_COLS) / COLS))
-    const idx = RAMP.indexOf(line[sx] ?? ' ')
+    const idx = RAMP.indexOf(line[col] ?? ' ')
     SAMPLED_IDX[row * COLS + col] = idx >= 0 ? idx : 0
   }
 }
 
-const radialMaskCache = new Map<number, Float32Array>()
-
-function getRadialMask(fadeStart: number): Float32Array {
-  const clampedStart = Math.max(0, Math.min(0.98, fadeStart))
-  const cached = radialMaskCache.get(clampedStart)
-  if (cached) return cached
-
-  const mask = new Float32Array(ROWS * COLS)
-  const span = Math.max(0.02, 1 - clampedStart)
-  for (let row = 0; row < ROWS; row += 1) {
-    const ny = (row + 0.5) / ROWS - 0.48
-    for (let col = 0; col < COLS; col += 1) {
-      const nx = (col + 0.5) / COLS - 0.5
-      const dist = Math.hypot(nx / 0.5, ny / 0.5)
-      mask[row * COLS + col] = Math.max(
-        0,
-        Math.min(1, 1 - Math.max(0, dist - clampedStart) / span),
-      )
-    }
-  }
-
-  radialMaskCache.set(clampedStart, mask)
-  return mask
-}
-
-// Dark mode palette & curve (locked — do not alter).
-const DARK_ALPHAS = [0, 0.06, 0.12, 0.2, 0.3, 0.42, 0.68, 0.85, 0.94, 1] as const
-
-// Dedicated light-mode gamma/contrast curve (no dark inversion) + higher ink opacity.
-const LIGHT_CHAR_CURVE = [0, 2, 3, 5, 6, 7, 8, 8, 9, 9] as const
-const LIGHT_ALPHAS = [0, 0.42, 0.56, 0.68, 0.78, 0.86, 0.92, 0.96, 0.99, 1] as const
+// Progressive tonal opacity per character rank so inner shading reads crisply while background stays 100% empty.
+const DARK_ALPHAS = [0, 0.36, 0.48, 0.58, 0.68, 0.78, 0.86, 0.94, 1] as const
+const LIGHT_ALPHAS = [0, 0.42, 0.56, 0.66, 0.76, 0.84, 0.9, 0.96, 1] as const
 
 function readCssVars(el: HTMLElement, theme: 'light' | 'dark') {
   const styles = getComputedStyle(el)
   const ink =
     styles.getPropertyValue('--ascii-ink').trim() ||
-    (theme === 'dark' ? '#f4f4f5' : '#141414')
+    (theme === 'dark' ? '#f4f4f5' : '#111111')
   const rawAlpha = Number.parseFloat(styles.getPropertyValue('--ascii-alpha'))
   const alphaScale = Number.isFinite(rawAlpha) ? Math.max(0, rawAlpha) : 1
-  const rawFade = Number.parseFloat(styles.getPropertyValue('--ascii-fade'))
-  const fadeStart = Number.isFinite(rawFade)
-    ? rawFade
-    : theme === 'dark'
-      ? 0.6
-      : 0.78
-  return { ink, alphaScale, fadeStart }
+  return { ink, alphaScale }
 }
 
 function buildGlyphAtlas(
@@ -86,14 +46,14 @@ function buildGlyphAtlas(
   const ctx = atlas.getContext('2d')
   if (!ctx) return atlas
 
-  const fontPx = Math.max(6.5, cellH * 1.08)
+  const fontPx = Math.max(7, cellH * 1.06)
   ctx.font = `600 ${fontPx.toFixed(1)}px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace`
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
   ctx.fillStyle = color
 
   for (let i = 1; i < RAMP.length; i += 1) {
-    ctx.fillText(RAMP[i], i * atlasCellW + atlasCellW * 0.5, atlasCellH * 0.5, cellW * 1.35)
+    ctx.fillText(RAMP[i], i * atlasCellW + atlasCellW * 0.5, atlasCellH * 0.5, cellW * 1.45)
   }
 
   return atlas
@@ -107,7 +67,6 @@ function renderBitmapFromAtlas(
   atlasCellH: number,
   theme: 'light' | 'dark',
   alphaScale: number,
-  fadeStart: number,
   boostHover: boolean,
 ): HTMLCanvasElement {
   const out = document.createElement('canvas')
@@ -120,30 +79,24 @@ function renderBitmapFromAtlas(
   const cellH = heightPx / ROWS
   const offsetX = (atlasCellW - cellW) * 0.5
   const offsetY = (atlasCellH - cellH) * 0.5
-  const radialMask = getRadialMask(fadeStart)
   const alphas = theme === 'dark' ? DARK_ALPHAS : LIGHT_ALPHAS
 
   for (let row = 0; row < ROWS; row += 1) {
     const rowOffset = row * COLS
     const dy = row * cellH - offsetY
     for (let col = 0; col < COLS; col += 1) {
-      const cellIdx = rowOffset + col
-      const rawIdx = SAMPLED_IDX[cellIdx]
-      if (rawIdx === 0) continue
+      const idx = SAMPLED_IDX[rowOffset + col]
+      if (idx === 0) continue
 
-      const mask = radialMask[cellIdx]
-      if (mask <= 0.015) continue
-
-      const mappedIdx = theme === 'light' ? LIGHT_CHAR_CURVE[rawIdx] : rawIdx
       const baseAlpha = boostHover
-        ? Math.min(1, Math.max(alphas[mappedIdx], 0.42 + (mappedIdx / 9) * 0.58))
-        : alphas[mappedIdx]
-      const alpha = Math.min(1, baseAlpha * alphaScale * mask)
-      if (alpha <= 0.015) continue
+        ? Math.min(1, Math.max(alphas[idx], 0.52 + (idx / 8) * 0.48))
+        : alphas[idx]
+      const alpha = Math.min(1, baseAlpha * alphaScale)
+      if (alpha <= 0.01) continue
 
       const glyphIdx = boostHover
-        ? Math.min(RAMP.length - 1, mappedIdx + (mappedIdx >= 3 && mappedIdx <= 7 ? 1 : 0))
-        : mappedIdx
+        ? Math.min(RAMP.length - 1, idx + (idx >= 2 && idx <= 6 ? 1 : 0))
+        : idx
 
       ctx.globalAlpha = alpha
       ctx.drawImage(
@@ -189,7 +142,6 @@ interface BuiltBuffers {
   theme: 'light' | 'dark'
   ink: string
   alphaScale: number
-  fadeStart: number
   base: HTMLCanvasElement
   hover: HTMLCanvasElement
   mask: HTMLCanvasElement
@@ -244,7 +196,7 @@ export function AsciiHeroArt({ theme, className = '' }: AsciiHeroArtProps) {
       const dpr = Math.min(window.devicePixelRatio || 1, 1.5)
       const widthPx = Math.round(cssW * dpr)
       const heightPx = Math.round(cssH * dpr)
-      const { ink, alphaScale, fadeStart } = readCssVars(container, theme)
+      const { ink, alphaScale } = readCssVars(container, theme)
 
       const existing = buffersRef.current
       if (
@@ -253,8 +205,7 @@ export function AsciiHeroArt({ theme, className = '' }: AsciiHeroArtProps) {
         existing.heightPx === heightPx &&
         existing.theme === theme &&
         existing.ink === ink &&
-        existing.alphaScale === alphaScale &&
-        existing.fadeStart === fadeStart
+        existing.alphaScale === alphaScale
       ) {
         return
       }
@@ -279,7 +230,6 @@ export function AsciiHeroArt({ theme, className = '' }: AsciiHeroArtProps) {
         atlasCellH,
         theme,
         alphaScale,
-        fadeStart,
         false,
       )
       const hover = renderBitmapFromAtlas(
@@ -290,7 +240,6 @@ export function AsciiHeroArt({ theme, className = '' }: AsciiHeroArtProps) {
         atlasCellH,
         theme,
         alphaScale,
-        fadeStart,
         true,
       )
 
@@ -307,7 +256,6 @@ export function AsciiHeroArt({ theme, className = '' }: AsciiHeroArtProps) {
         theme,
         ink,
         alphaScale,
-        fadeStart,
         base,
         hover,
         mask,
@@ -397,7 +345,6 @@ export function AsciiHeroArt({ theme, className = '' }: AsciiHeroArtProps) {
     ensureBuffers()
     drawFrame()
 
-    // Re-sync CSS variables immediately after html.dark class toggles on <html>.
     const classObserver = new MutationObserver(() => {
       ensureBuffers()
       drawFrame()
@@ -463,8 +410,8 @@ export function AsciiHeroArt({ theme, className = '' }: AsciiHeroArtProps) {
     <div
       ref={containerRef}
       role="img"
-      aria-label="ASCII text portrait of Lady Justice holding balanced scales"
-      className={`relative aspect-[164/99] w-full select-none bg-transparent ${className}`}
+      aria-label="ASCII text silhouette of Lady Justice holding balanced scales"
+      className={`relative aspect-[170/108] w-full select-none bg-transparent ${className}`}
     >
       <canvas
         ref={canvasRef}
