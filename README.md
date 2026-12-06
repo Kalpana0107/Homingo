@@ -2,7 +2,7 @@
 
 An end-to-end **AI Accounting & GST Monthly Close Firm** for Indian SMBs (Synthetic Client: `BharatCraft Components Pvt Ltd`, GSTIN `27AABCB1234F1Z5`, Filing Period `2026-11`).
 website link : https://homingo-ui.onrender.com/
-> **Demo Video:** `[Dhttps://youtu.be/o38sSlvjed8]`
+> **Demo Video:** `[https://youtu.be/o38sSlvjed8]`
 
 ---
 
