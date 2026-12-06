@@ -23,6 +23,10 @@ for (let row = 0; row < ROWS; row += 1) {
 const DARK_ALPHAS = [0, 0.36, 0.48, 0.58, 0.68, 0.78, 0.86, 0.94, 1] as const
 const LIGHT_ALPHAS = [0, 0.42, 0.56, 0.66, 0.76, 0.84, 0.9, 0.96, 1] as const
 
+// Pre-bake 4 stepped shimmer frames (zero per-frame glyph loops at runtime).
+const FRAME_COUNT = 4
+const STEP_INTERVAL_MS = 280
+
 function readCssVars(el: HTMLElement, theme: 'light' | 'dark') {
   const styles = getComputedStyle(el)
   const ink =
@@ -59,6 +63,16 @@ function buildGlyphAtlas(
   return atlas
 }
 
+// Deterministic hash shimmer inspired by stepped noise grain — restrained to +/-1 rank on ~24% of active cells
+// so the sculpture breathes quietly without turning into static.
+function lowKeyHashDelta(col: number, row: number, framePhase: number): number {
+  const n = Math.sin(col * 127.1 + row * 311.7 + framePhase * 0.7) * 43758.5453
+  const frac = Math.abs(n) % 1
+  if (frac < 0.12) return -1
+  if (frac > 0.88) return 1
+  return 0
+}
+
 function renderBitmapFromAtlas(
   atlas: HTMLCanvasElement,
   widthPx: number,
@@ -67,6 +81,7 @@ function renderBitmapFromAtlas(
   atlasCellH: number,
   theme: 'light' | 'dark',
   alphaScale: number,
+  framePhase: number,
   boostHover: boolean,
 ): HTMLCanvasElement {
   const out = document.createElement('canvas')
@@ -88,15 +103,18 @@ function renderBitmapFromAtlas(
       const idx = SAMPLED_IDX[rowOffset + col]
       if (idx === 0) continue
 
+      const delta = framePhase >= 0 ? lowKeyHashDelta(col, row, framePhase) : 0
+      const shifted = Math.max(1, Math.min(RAMP.length - 1, idx + delta))
+
       const baseAlpha = boostHover
-        ? Math.min(1, Math.max(alphas[idx], 0.52 + (idx / 8) * 0.48))
-        : alphas[idx]
+        ? Math.min(1, Math.max(alphas[shifted], 0.52 + (shifted / 8) * 0.48))
+        : alphas[shifted]
       const alpha = Math.min(1, baseAlpha * alphaScale)
       if (alpha <= 0.01) continue
 
       const glyphIdx = boostHover
-        ? Math.min(RAMP.length - 1, idx + (idx >= 2 && idx <= 6 ? 1 : 0))
-        : idx
+        ? Math.min(RAMP.length - 1, shifted + (shifted >= 2 && shifted <= 6 ? 1 : 0))
+        : shifted
 
       ctx.globalAlpha = alpha
       ctx.drawImage(
@@ -142,8 +160,8 @@ interface BuiltBuffers {
   theme: 'light' | 'dark'
   ink: string
   alphaScale: number
-  base: HTMLCanvasElement
-  hover: HTMLCanvasElement
+  baseFrames: HTMLCanvasElement[]
+  hoverFrames: HTMLCanvasElement[]
   mask: HTMLCanvasElement
   lens: HTMLCanvasElement
   radiusPx: number
@@ -158,6 +176,7 @@ export function AsciiHeroArt({ theme, className = '' }: AsciiHeroArtProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const buffersRef = useRef<BuiltBuffers | null>(null)
+  const frameIdxRef = useRef(0)
 
   const [isVisible, setIsVisible] = useState(true)
 
@@ -222,25 +241,31 @@ export function AsciiHeroArt({ theme, className = '' }: AsciiHeroArtProps) {
       const baseAtlas = buildGlyphAtlas(ink, cellW, cellH, atlasCellW, atlasCellH)
       const hoverAtlas = buildGlyphAtlas(hoverColor, cellW, cellH, atlasCellW, atlasCellH)
 
-      const base = renderBitmapFromAtlas(
-        baseAtlas,
-        widthPx,
-        heightPx,
-        atlasCellW,
-        atlasCellH,
-        theme,
-        alphaScale,
-        false,
+      const baseFrames = Array.from({ length: FRAME_COUNT }, (_, f) =>
+        renderBitmapFromAtlas(
+          baseAtlas,
+          widthPx,
+          heightPx,
+          atlasCellW,
+          atlasCellH,
+          theme,
+          alphaScale,
+          f,
+          false,
+        ),
       )
-      const hover = renderBitmapFromAtlas(
-        hoverAtlas,
-        widthPx,
-        heightPx,
-        atlasCellW,
-        atlasCellH,
-        theme,
-        alphaScale,
-        true,
+      const hoverFrames = Array.from({ length: FRAME_COUNT }, (_, f) =>
+        renderBitmapFromAtlas(
+          hoverAtlas,
+          widthPx,
+          heightPx,
+          atlasCellW,
+          atlasCellH,
+          theme,
+          alphaScale,
+          f,
+          true,
+        ),
       )
 
       const radiusPx = Math.round(Math.max(82, Math.min(cssW * 0.21, 136)) * dpr)
@@ -256,8 +281,8 @@ export function AsciiHeroArt({ theme, className = '' }: AsciiHeroArtProps) {
         theme,
         ink,
         alphaScale,
-        base,
-        hover,
+        baseFrames,
+        hoverFrames,
         mask,
         lens,
         radiusPx,
@@ -269,7 +294,10 @@ export function AsciiHeroArt({ theme, className = '' }: AsciiHeroArtProps) {
       const buf = buffersRef.current
       if (!ctx || !buf) return
 
-      const { widthPx, heightPx, dpr, base, hover, mask, lens, radiusPx } = buf
+      const { widthPx, heightPx, dpr, baseFrames, hoverFrames, mask, lens, radiusPx } = buf
+      const idx = frameIdxRef.current % FRAME_COUNT
+      const base = baseFrames[idx]
+      const hover = hoverFrames[idx]
 
       ctx.setTransform(1, 0, 0, 1, 0, 0)
       ctx.globalCompositeOperation = 'source-over'
@@ -305,7 +333,7 @@ export function AsciiHeroArt({ theme, className = '' }: AsciiHeroArtProps) {
       }
     }
 
-    const stepAnimation = () => {
+    const stepPointerAnimation = () => {
       rafRef.current = null
       const pointer = pointerRef.current
       const targetAlpha = pointer.active && isVisible ? 1 : 0
@@ -321,7 +349,7 @@ export function AsciiHeroArt({ theme, className = '' }: AsciiHeroArtProps) {
         Math.abs(pointer.targetY - pointer.currentY) > 0.35
 
       if (stillSettling && isVisible) {
-        rafRef.current = requestAnimationFrame(stepAnimation)
+        rafRef.current = requestAnimationFrame(stepPointerAnimation)
       } else {
         pointer.alpha = targetAlpha
         pointer.currentX = pointer.targetX
@@ -330,7 +358,7 @@ export function AsciiHeroArt({ theme, className = '' }: AsciiHeroArtProps) {
       }
     }
 
-    const scheduleAnimation = () => {
+    const schedulePointerAnimation = () => {
       if (
         !isVisible ||
         window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -338,12 +366,24 @@ export function AsciiHeroArt({ theme, className = '' }: AsciiHeroArtProps) {
         return
       }
       if (rafRef.current === null) {
-        rafRef.current = requestAnimationFrame(stepAnimation)
+        rafRef.current = requestAnimationFrame(stepPointerAnimation)
       }
     }
 
     ensureBuffers()
     drawFrame()
+
+    // Calm ~3.5 Hz stepped grain tick; only runs while visible and reduced-motion is off.
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const tickTimer =
+      isVisible && !reducedMotion
+        ? window.setInterval(() => {
+            frameIdxRef.current = (frameIdxRef.current + 1) % FRAME_COUNT
+            if (rafRef.current === null) {
+              drawFrame()
+            }
+          }, STEP_INTERVAL_MS)
+        : null
 
     const classObserver = new MutationObserver(() => {
       ensureBuffers()
@@ -379,18 +419,21 @@ export function AsciiHeroArt({ theme, className = '' }: AsciiHeroArtProps) {
       pointer.active = true
       pointer.targetX = x
       pointer.targetY = y
-      scheduleAnimation()
+      schedulePointerAnimation()
     }
 
     const onPointerLeave = () => {
       pointerRef.current.active = false
-      scheduleAnimation()
+      schedulePointerAnimation()
     }
 
     container.addEventListener('pointermove', onPointerMove, { passive: true })
     container.addEventListener('pointerleave', onPointerLeave, { passive: true })
 
     return () => {
+      if (tickTimer !== null) {
+        window.clearInterval(tickTimer)
+      }
       classObserver.disconnect()
       resizeObserver.disconnect()
       if (resizeTimerRef.current !== null) {
