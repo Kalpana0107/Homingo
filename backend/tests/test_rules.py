@@ -64,12 +64,36 @@ def test_exact_and_rounding_matches_inv01_to_inv10() -> None:
     invoices, gstr2b, _ = _load_sample_dataset()
     results = evaluate_deterministic_rules(PolicyConfig(), invoices, gstr2b)
 
-    for idx in range(1, 11):
+    # INV-01..04, INV-09..10 are clean exact matches; INV-05/07/08/16/17/20 are EXACT_MATCH with statutory/policy/agent flags
+    for idx in (1, 2, 3, 4, 9, 10):
         inv_id = f"INV-{idx:02d}"
         res = results[inv_id]
         assert res.deterministic_bucket == "EXACT_MATCH"
         assert res.hard_escalation_required is False
         assert res.rule_flags == []
+
+    # INV-05: CGST Rule 37 (>180 days UNPAID -> Table 4(B)(2))
+    inv05 = results["INV-05"]
+    assert inv05.deterministic_bucket == "EXACT_MATCH"
+    assert "RULE_37_180D_REVERSAL" in inv05.rule_flags
+    assert "Table 4(B)(2)" in inv05.gstr3b_table_route
+    assert inv05.hard_escalation_required is True
+    assert inv05.non_statutory_firm_policy is False
+
+    # INV-06: Inter-state PoS tax split error
+    inv06 = results["INV-06"]
+    assert inv06.deterministic_bucket == "INVALID_RECORD"
+    assert "POS_TAX_SPLIT_ERROR" in inv06.rule_flags
+    assert "TAX_SPLIT_STATE_MISMATCH" in inv06.rule_flags
+    assert inv06.hard_escalation_required is True
+
+    # INV-07: RCM Sec 9(3) GTA freight -> Table 3.1(d) & Table 4(A)(3)
+    inv07 = results["INV-07"]
+    assert inv07.deterministic_bucket == "EXACT_MATCH"
+    assert "RCM_SEC_9_3" in inv07.rule_flags
+    assert "Table 3.1(d)" in inv07.gstr3b_table_route
+    assert "Table 4(A)(3)" in inv07.gstr3b_table_route
+    assert inv07.hard_escalation_required is True
 
     assert abs(results["INV-09"].tax_variance_paise) == 50
     assert abs(results["INV-10"].tax_variance_paise) == 50
@@ -103,6 +127,8 @@ def test_hg1_single_invoice_cap_inv20() -> None:
     assert res.deterministic_bucket == "EXACT_MATCH"
     assert "OVER_SINGLE_INVOICE_CAP" in res.rule_flags
     assert res.hard_escalation_required is True
+    assert res.non_statutory_firm_policy is True
+    assert "OVER_SINGLE_INVOICE_CAP" in res.policy_flags
 
 
 def test_hg1_org_wide_unmatched_itc_cap() -> None:

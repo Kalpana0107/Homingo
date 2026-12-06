@@ -37,22 +37,30 @@ def test_e2e_sample_close_processes_all_20_invoices(pipeline_client: TestClient)
 
     assert detail.status == "AWAITING_CA_REVIEW"
     assert detail.summary.total_invoices == 20
-    assert detail.summary.auto_approved_count == 10
-    assert detail.summary.pending_ca_review_count == 10
+    assert detail.summary.auto_approved_count == 6
+    assert detail.summary.pending_ca_review_count == 14
     assert detail.summary.ca_resolved_count == 0
     assert len(detail.invoices) == 20
     assert len(detail.audit_logs) == 60
 
     by_id = {rec.input.invoice_id: rec for rec in detail.invoices}
-    for idx in range(1, 11):
+    for idx in (1, 2, 3, 4, 9, 10):
         rec = by_id[f"INV-{idx:02d}"]
         assert rec.final_status == "AUTO_APPROVED"
         assert rec.needs_ca_review is False
 
-    for idx in range(11, 21):
+    for idx in (5, 6, 7, 8, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20):
         rec = by_id[f"INV-{idx:02d}"]
         assert rec.final_status == "PENDING_CA_REVIEW"
         assert rec.needs_ca_review is True
+
+    # INV-08: Dual-agent disagreement (mixed supply: safety helmets + snacks)
+    assert by_id["INV-08"].auditor.verdict == "DISAGREE"
+    assert "AGENT_AUDITOR_DISAGREEMENT" in by_id["INV-08"].rule_result.rule_flags
+
+    # INV-16: GSTN IMS routing -> ACCEPT + Table 4(B)(1) reversal
+    assert by_id["INV-16"].final_ims_action == "ACCEPT"
+    assert "Table 4(B)(1)" in (by_id["INV-16"].gstr3b_routing or "")
 
 
 def test_sec_17_5_inv16_inv17_paused_and_counted_ineligible(
@@ -71,8 +79,10 @@ def test_sec_17_5_inv16_inv17_paused_and_counted_ineligible(
         assert rec.diagnoser.blocked_itc_sec_17_5 is True
         assert "BLOCKED_ITC_SEC_17_5" in rec.rule_result.rule_flags
 
-    # INV-16 tax = 60_000 paise, INV-17 tax = 180_000 paise -> 240_000 paise
-    assert detail.summary.ineligible_blocked_itc_paise == 240_000
+    # INV-08 (mixed supply), INV-16 (60_000), INV-17 (180_000) -> 90_000 + 60_000 + 180_000 = 330_000 paise
+    assert detail.summary.ineligible_blocked_itc_paise == 330_000
+    assert detail.summary.rule37_temp_reversal_paise == 144_000
+    assert detail.summary.rcm_itc_paise == 50_000
 
 
 def test_apex_fasteners_inv18_inv19_consolidated_exposure_group(
@@ -125,7 +135,7 @@ def test_e2e_ca_review_and_revert_on_real_pipeline_output(
             },
         ).json()
     )
-    assert reviewed.summary.pending_ca_review_count == 9
+    assert reviewed.summary.pending_ca_review_count == 13
     assert reviewed.summary.ca_resolved_count == 1
     ca_log = reviewed.audit_logs[-1]
     assert ca_log.actor == "HUMAN_CA"
@@ -134,7 +144,7 @@ def test_e2e_ca_review_and_revert_on_real_pipeline_output(
     reverted = CloseDetailResponse.model_validate(
         pipeline_client.post(f"/api/closes/{close_id}/revert/{ca_log.log_id}").json()
     )
-    assert reverted.summary.pending_ca_review_count == 10
+    assert reverted.summary.pending_ca_review_count == 14
     assert reverted.summary.ca_resolved_count == 0
     inv16 = next(rec for rec in reverted.invoices if rec.input.invoice_id == "INV-16")
     assert inv16.final_status == "PENDING_CA_REVIEW"

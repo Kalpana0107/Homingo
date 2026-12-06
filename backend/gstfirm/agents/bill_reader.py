@@ -13,12 +13,13 @@ BILL_EXTRACTOR_SYSTEM_PROMPT = (
     "into flat BillReadRawOutput JSON. "
     "Convert printed rupee amounts to integer paise (1 INR = 100 paise, e.g. Rs 10,000.00 -> 1000000). "
     "NEVER compute, alter, or auto-correct GST math or GSTIN characters—transcribe printed values only. "
-    "Set confidence between 0.0 and 1.0 (below 0.80 if blurry, cropped, or partially illegible)."
+    "Set confidence between 0.0 and 1.0 (below 0.80 if blurry, cropped, or partially illegible) and list "
+    "any blurry/uncertain field names in low_confidence_fields (e.g. ['supplier_gstin', 'total_paise'])."
 )
 
 BILL_EXTRACTOR_USER_PROMPT = (
     "Extract invoice_number, supplier_gstin, supplier_name, invoice_date (YYYY-MM-DD), "
-    "taxable_paise, cgst_paise, sgst_paise, igst_paise, total_paise, confidence, and notes "
+    "taxable_paise, cgst_paise, sgst_paise, igst_paise, total_paise, confidence, low_confidence_fields, and notes "
     "strictly from the attached supplier bill photo."
 )
 
@@ -37,6 +38,7 @@ def _mock_bill_extractor(meta_payload: dict[str, Any]) -> BillReadRawOutput:
             igst_paise=0,
             total_paise=1_180_000,
             confidence=0.62,
+            low_confidence_fields=["invoice_number", "supplier_gstin", "total_paise"],
             notes="Blurry image detected; printed tax figures require CA review.",
         )
 
@@ -51,8 +53,30 @@ def _mock_bill_extractor(meta_payload: dict[str, Any]) -> BillReadRawOutput:
         igst_paise=0,
         total_paise=1_180_000,
         confidence=0.96,
+        low_confidence_fields=[],
         notes="Clean printed supplier tax invoice extracted via Vision.",
     )
+
+
+def compute_field_confidences(raw: BillReadRawOutput) -> dict[str, float]:
+    """Build per-field confidence map flagging low_confidence_fields cleanly."""
+    base = max(0.0, min(1.0, float(raw.confidence)))
+    low_set = {f.strip() for f in raw.low_confidence_fields}
+    fields = (
+        "invoice_number",
+        "supplier_gstin",
+        "supplier_name",
+        "invoice_date",
+        "taxable_paise",
+        "cgst_paise",
+        "sgst_paise",
+        "igst_paise",
+        "total_paise",
+    )
+    return {
+        field: round(min(base, 0.58), 2) if field in low_set else round(base, 2)
+        for field in fields
+    }
 
 
 def read_and_audit_bill(
@@ -81,6 +105,12 @@ def read_and_audit_bill(
             igst_paise=0,
             total_paise=0,
             confidence=0.0,
+            low_confidence_fields=[
+                "invoice_number",
+                "supplier_gstin",
+                "supplier_name",
+                "total_paise",
+            ],
             notes=f"Bill photo extraction fallback: {extract_meta.error or 'failed'}",
         )
         return fallback, False, fallback.notes
@@ -95,5 +125,6 @@ def read_and_audit_bill(
         and auditor_out.verdict == "AGREE"
         and auditor_out.quote_verified
         and raw.confidence >= 0.8
+        and len(raw.low_confidence_fields) == 0
     )
     return raw, auditor_agreed, auditor_out.auditor_reason

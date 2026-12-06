@@ -65,7 +65,7 @@ export const MATCH_BUCKET_STYLES: Record<
   MISSING_IN_BOOKS: {
     label: 'Missing in Books',
     className:
-      'bg-[#EFECE4] text-[#374151] border-[#D6D1C4] dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700',
+      'bg-zinc-100 text-zinc-700 border-zinc-300 dark:bg-zinc-800 dark:text-zinc-200 dark:border-zinc-700',
   },
   INVALID_RECORD: {
     label: 'Invalid Record',
@@ -101,12 +101,12 @@ export const FINAL_STATUS_STYLES: Record<
   CA_OVERRIDDEN: {
     label: 'CA Overridden',
     className:
-      'bg-[#EFF6FF] text-[#1E40AF] border-[#BFDBFE] dark:bg-sky-950/70 dark:text-sky-300 dark:border-sky-800/80',
+      'bg-zinc-100 text-zinc-800 border-zinc-300 dark:bg-zinc-800 dark:text-zinc-100 dark:border-zinc-700',
   },
   REVERTED: {
     label: 'Reverted',
     className:
-      'bg-[#EFECE4] text-[#374151] border-[#D6D1C4] dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700',
+      'bg-zinc-100 text-zinc-700 border-zinc-300 dark:bg-zinc-800 dark:text-zinc-200 dark:border-zinc-700',
   },
 }
 
@@ -126,6 +126,11 @@ export const RULE_FLAG_STYLES: Record<
   },
   TAX_SPLIT_STATE_MISMATCH: {
     label: 'Tax Split State Mismatch',
+    className:
+      'bg-[#FFF1F2] text-[#9F1239] border-[#FECDD3] dark:bg-rose-950/70 dark:text-rose-300 dark:border-rose-800/80',
+  },
+  POS_TAX_SPLIT_ERROR: {
+    label: 'PoS Tax Split Error',
     className:
       'bg-[#FFF1F2] text-[#9F1239] border-[#FECDD3] dark:bg-rose-950/70 dark:text-rose-300 dark:border-rose-800/80',
   },
@@ -154,15 +159,25 @@ export const RULE_FLAG_STYLES: Record<
     className:
       'bg-[#FFFBEB] text-[#92400E] border-[#FDE68A] dark:bg-amber-950/70 dark:text-amber-300 dark:border-amber-800/80',
   },
+  RULE_37_180D_REVERSAL: {
+    label: 'Rule 37 (180d) Reversal',
+    className:
+      'bg-[#FFFBEB] text-[#92400E] border-[#FDE68A] dark:bg-amber-950/70 dark:text-amber-300 dark:border-amber-800/80',
+  },
+  RCM_SEC_9_3: {
+    label: 'RCM Sec 9(3)',
+    className:
+      'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0] dark:bg-emerald-950/70 dark:text-emerald-300 dark:border-emerald-800/80',
+  },
   AGENT_AUDITOR_DISAGREEMENT: {
     label: 'Agent/Auditor Disagreement',
     className:
-      'bg-[#EFF6FF] text-[#1E40AF] border-[#BFDBFE] dark:bg-sky-950/70 dark:text-sky-300 dark:border-sky-800/80',
+      'bg-red-50 text-red-800 border-red-300 dark:bg-red-950/60 dark:text-red-300 dark:border-red-800/80',
   },
   AGENT_SCHEMA_FALLBACK: {
     label: 'Agent Schema Fallback',
     className:
-      'bg-[#EFECE4] text-[#374151] border-[#D6D1C4] dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700',
+      'bg-zinc-100 text-zinc-700 border-zinc-300 dark:bg-zinc-800 dark:text-zinc-200 dark:border-zinc-700',
   },
 }
 
@@ -188,7 +203,7 @@ export const IMS_ACTION_STYLES: Record<
   ESCALATE_TO_CA: {
     label: 'ESCALATE TO CA',
     className:
-      'bg-[#EFF6FF] text-[#1E40AF] border-[#BFDBFE] dark:bg-sky-950/70 dark:text-sky-300 dark:border-sky-800/80',
+      'bg-amber-50 text-amber-800 border-amber-300 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800/80',
   },
 }
 
@@ -199,17 +214,17 @@ export const CLOSE_STATUS_STYLES: Record<
   INTAKE: {
     label: 'Intake',
     className:
-      'bg-[#EFECE4] text-[#374151] border-[#D6D1C4] dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700',
+      'bg-zinc-100 text-zinc-700 border-zinc-300 dark:bg-zinc-800 dark:text-zinc-200 dark:border-zinc-700',
   },
   RULES_DONE: {
     label: 'Rules Done',
     className:
-      'bg-[#EFECE4] text-[#374151] border-[#D6D1C4] dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700',
+      'bg-zinc-100 text-zinc-700 border-zinc-300 dark:bg-zinc-800 dark:text-zinc-200 dark:border-zinc-700',
   },
   AGENTS_DONE: {
     label: 'Agents Done',
     className:
-      'bg-[#EFF6FF] text-[#1E40AF] border-[#BFDBFE] dark:bg-sky-950/70 dark:text-sky-300 dark:border-sky-800/80',
+      'bg-zinc-100 text-zinc-700 border-zinc-300 dark:bg-zinc-800 dark:text-zinc-200 dark:border-zinc-700',
   },
   AWAITING_CA_REVIEW: {
     label: 'Awaiting CA Review',

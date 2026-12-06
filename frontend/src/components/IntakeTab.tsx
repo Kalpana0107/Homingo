@@ -27,12 +27,20 @@ import type {
 } from '../types/api'
 import {
   FINAL_STATUS_STYLES,
-  formatDurationMs,
   formatINR,
   IMS_ACTION_STYLES,
   MATCH_BUCKET_STYLES,
   RULE_FLAG_STYLES,
 } from '../utils/formatters'
+import {
+  deriveGstMicroTags,
+  formatEstimatedCostInr,
+  formatLatency,
+  getExceptionRank,
+  hasAgentDisagreement,
+  isOfflineExecution,
+  MICRO_TAG_CLASS,
+} from '../utils/gstTags'
 
 interface IntakeTabProps {
   closeDetail: CloseDetailResponse | null
@@ -64,6 +72,33 @@ const ALL_STATUSES: FinalInvoiceStatus[] = [
   'CA_OVERRIDDEN',
   'REVERTED',
 ]
+
+const EXTRA_RULE_FLAG_STYLES: Record<
+  string,
+  { label: string; className: string }
+> = {
+  POS_TAX_SPLIT_ERROR: {
+    label: 'PoS Tax Split',
+    className:
+      'bg-[#FFFBEB] text-[#92400E] border-[#FDE68A] dark:bg-amber-950/70 dark:text-amber-300 dark:border-amber-800/80',
+  },
+  RULE_37_180D_REVERSAL: {
+    label: 'Rule 37 · 180d',
+    className:
+      'bg-[#FFFBEB] text-[#92400E] border-[#FDE68A] dark:bg-amber-950/70 dark:text-amber-300 dark:border-amber-800/80',
+  },
+  RCM_SEC_9_3: {
+    label: 'RCM Sec 9(3)',
+    className:
+      'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0] dark:bg-emerald-950/70 dark:text-emerald-300 dark:border-emerald-800/80',
+  },
+}
+
+const DEFAULT_RULE_FLAG_STYLE = {
+  label: 'Flagged',
+  className:
+    'bg-zinc-100 text-zinc-700 border-zinc-300 dark:bg-zinc-800 dark:text-zinc-200 dark:border-zinc-700',
+}
 
 export function IntakeTab({
   closeDetail,
@@ -183,18 +218,23 @@ export function IntakeTab({
       return haystack.includes(normalizedSearch)
     })
     .sort((a, b) => {
-      if (!sortExceptionsFirst) return 0
-      const rank = (rec: typeof a) => {
-        if (rec.final_status === 'PENDING_CA_REVIEW') {
-          return rec.diagnoser.blocked_itc_sec_17_5 ? 0 : 1
-        }
-        if (rec.final_status !== 'AUTO_APPROVED') return 2
-        return 3
+      if (!sortExceptionsFirst) {
+        return a.input.invoice_id.localeCompare(b.input.invoice_id)
       }
-      return rank(a) - rank(b)
+      const rankDelta = getExceptionRank(a) - getExceptionRank(b)
+      if (rankDelta !== 0) return rankDelta
+      return a.input.invoice_id.localeCompare(b.input.invoice_id)
     })
 
   const summary = closeDetail?.summary
+  const isOfflineMock = isOfflineExecution(summary, summary?.execution_mode)
+  const latencyMs = summary?.latency_ms ?? summary?.processing_time_ms
+  const llmCalls = summary?.llm_calls_count
+  const estimatedCostInr = summary?.estimated_cost_inr
+  const estimatedCostLabel = summary
+    ? (formatEstimatedCostInr(estimatedCostInr) ??
+      formatINR(summary.llm_cost_paise))
+    : null
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
@@ -337,7 +377,7 @@ export function IntakeTab({
 
         {/* Collapsible Custom JSON Uploader */}
         {showUploadPanel && (
-          <div className="animate-panel-enter rounded-[4px] border border-zinc-200 bg-[#F7F7F5] p-4 dark:border-zinc-800 dark:bg-zinc-900/50">
+          <div className="animate-panel-enter rounded-[4px] border border-zinc-200 bg-[#F7F7F5] bg-tech-grid p-4 dark:border-zinc-800 dark:bg-zinc-900/50">
             <div className="grid gap-4 md:grid-cols-2">
               <label className="block rounded-[4px] border border-dashed border-zinc-300 bg-white p-3.5 text-xs transition-colors hover:border-emerald-700 dark:border-zinc-700 dark:bg-zinc-950 dark:hover:border-emerald-500">
                 <span className="font-semibold text-zinc-950 dark:text-zinc-100">
@@ -618,28 +658,29 @@ export function IntakeTab({
         <div className="px-4 py-3.5">
           <div className="flex items-center justify-between gap-2">
             <p className="font-mono text-[11px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-              Close Runtime
+              AI Close Telemetry
             </p>
-            {summary?.mock_llm && (
-              <span className="rounded-[2px] border border-zinc-200 bg-[#F7F7F5] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-zinc-600 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
-                Mock Replay
+            {isOfflineMock && (
+              <span className="rounded-[2px] border border-amber-300 bg-amber-50 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-amber-800 dark:border-amber-800/80 dark:bg-amber-950/60 dark:text-amber-300">
+                Offline Mock Replay
               </span>
             )}
           </div>
           <p className="mt-1.5 font-mono text-2xl font-bold tracking-tight text-zinc-950 tabular-nums dark:text-zinc-50">
+            {summary ? formatLatency(latencyMs) : '—'}
+          </p>
+          <p className="mt-1 font-mono text-[12px] text-zinc-500 tabular-nums dark:text-zinc-400">
             {summary
-              ? summary.mock_llm && summary.llm_cost_paise === 0
-                ? formatDurationMs(summary.processing_time_ms)
-                : formatINR(summary.llm_cost_paise)
+              ? isOfflineMock
+                ? `Mock replay · ${summary.llm_tokens_used.toLocaleString('en-IN')} replay tok`
+                : `${llmCalls ?? '—'} LLM calls · ${summary.llm_tokens_used.toLocaleString('en-IN')} tok`
               : '—'}
           </p>
-          <p className="mt-1 font-mono text-[11px] text-zinc-500 tabular-nums dark:text-zinc-400">
+          <p className="mt-0.5 font-mono text-[12px] text-zinc-500 tabular-nums dark:text-zinc-400">
             {summary
-              ? `${summary.llm_tokens_used.toLocaleString('en-IN')} tok · ${
-                  summary.mock_llm && summary.llm_cost_paise === 0
-                    ? '₹7,500.00 saved'
-                    : formatDurationMs(summary.processing_time_ms)
-                }`
+              ? isOfflineMock
+                ? 'No live LLM spend'
+                : `Run cost ${estimatedCostLabel}`
               : '—'}
           </p>
         </div>
@@ -729,7 +770,7 @@ export function IntakeTab({
         </div>
 
         <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-zinc-200 text-left text-xs dark:divide-zinc-800">
+          <table className="min-w-full divide-y divide-zinc-200 text-left text-[13px] dark:divide-zinc-800">
             <thead className="bg-[#F7F7F5] font-mono text-[11px] font-semibold uppercase tracking-wider text-zinc-600 dark:bg-zinc-900 dark:text-zinc-300">
               <tr>
                 <th className="px-4 py-2.5">Invoice ID</th>
@@ -747,7 +788,7 @@ export function IntakeTab({
                 <tr>
                   <td
                     colSpan={8}
-                    className="px-4 py-10 text-center text-xs text-zinc-500 dark:text-zinc-400"
+                    className="bg-zinc-50/70 bg-tech-grid px-4 py-10 text-center text-xs text-zinc-500 dark:bg-zinc-900/40 dark:text-zinc-400"
                   >
                     {invoices.length === 0
                       ? 'No close loaded yet. Click "Run Monthly Close" above to run the 20-invoice reconciliation.'
@@ -763,18 +804,20 @@ export function IntakeTab({
                     expandedInvoiceId === record.input.invoice_id
                   const isFocused =
                     focusedInvoiceId === record.input.invoice_id
-                  const isSec175OrCap =
+                  const isCrimsonException =
                     record.diagnoser.blocked_itc_sec_17_5 ||
                     record.rule_result.rule_flags.includes(
                       'OVER_SINGLE_INVOICE_CAP',
                     ) ||
-                    record.final_bucket === 'INVALID_RECORD'
+                    record.final_bucket === 'INVALID_RECORD' ||
+                    hasAgentDisagreement(record)
                   const leftStripeClass =
                     record.final_status === 'AUTO_APPROVED'
                       ? 'border-l-2 border-l-transparent'
-                      : isSec175OrCap
+                      : isCrimsonException
                         ? 'border-l-2 border-l-red-600'
                         : 'border-l-2 border-l-amber-500'
+                  const microTags = deriveGstMicroTags(record)
 
                   return (
                     <Fragment key={record.input.invoice_id}>
@@ -808,7 +851,7 @@ export function IntakeTab({
                           <div className="font-medium text-zinc-950 dark:text-zinc-100">
                             {record.input.supplier_name}
                           </div>
-                          <div className="font-mono text-[11px] text-zinc-500 tabular-nums dark:text-zinc-400">
+                          <div className="font-mono text-[12px] text-zinc-500 tabular-nums dark:text-zinc-400">
                             {record.input.supplier_gstin} ·{' '}
                             {record.input.invoice_date}
                           </div>
@@ -842,7 +885,12 @@ export function IntakeTab({
                               )
                             ) : (
                               record.rule_result.rule_flags.map((flag) => {
-                                const flagStyle = RULE_FLAG_STYLES[flag]
+                                const flagStyle =
+                                  RULE_FLAG_STYLES[flag] ??
+                                  EXTRA_RULE_FLAG_STYLES[flag] ?? {
+                                    ...DEFAULT_RULE_FLAG_STYLE,
+                                    label: flag,
+                                  }
                                 return (
                                   <span
                                     key={flag}
@@ -853,6 +901,14 @@ export function IntakeTab({
                                 )
                               })
                             )}
+                            {microTags.map((tag) => (
+                              <span
+                                key={tag.id}
+                                className={`inline-flex items-center rounded-[2px] border px-1.5 py-0.5 font-mono text-[11px] font-medium ${MICRO_TAG_CLASS[tag.tone]}`}
+                              >
+                                {tag.label}
+                              </span>
+                            ))}
                           </div>
                         </td>
                         <td className="px-4 py-2.5 whitespace-nowrap">
@@ -901,7 +957,7 @@ export function IntakeTab({
                     {inspectedRecord.input.supplier_name}
                   </h4>
                 </div>
-                <p className="mt-1 font-mono text-[11px] text-zinc-500 tabular-nums dark:text-zinc-400">
+                <p className="mt-1 font-mono text-[12px] text-zinc-500 tabular-nums dark:text-zinc-400">
                   {inspectedRecord.input.supplier_gstin} · Bill{' '}
                   {inspectedRecord.input.invoice_number} ·{' '}
                   {inspectedRecord.input.invoice_date}
@@ -950,7 +1006,7 @@ export function IntakeTab({
               </div>
             </div>
 
-            <div className="flex-1 space-y-4 overflow-y-auto p-5 text-xs">
+            <div className="flex-1 space-y-4 overflow-y-auto p-5 text-[13px]">
               <div className="rounded-[4px] border border-zinc-200 bg-[#F7F7F5] p-4 dark:border-zinc-800 dark:bg-zinc-900">
                 <div className="flex items-center justify-between">
                   <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
@@ -960,11 +1016,11 @@ export function IntakeTab({
                     {formatINR(inspectedRecord.input.total_paise)}
                   </span>
                 </div>
-                <p className="mt-2 rounded-[3px] bg-[#0F1211] px-2.5 py-2 font-mono text-[11px] text-zinc-100">
+                <p className="mt-2 rounded-[3px] bg-[#0F1211] px-2.5 py-2 font-mono text-[13px] text-zinc-100">
                   {inspectedRecord.input.line_description} (HSN/SAC:{' '}
                   {inspectedRecord.input.hsn_sac_code})
                 </p>
-                <p className="mt-2 font-mono text-[11px] text-zinc-600 tabular-nums dark:text-zinc-300">
+                <p className="mt-2 font-mono text-[12px] text-zinc-600 tabular-nums dark:text-zinc-300">
                   Taxable {formatINR(inspectedRecord.input.taxable_paise)} ·
                   CGST {formatINR(inspectedRecord.input.cgst_paise)} · SGST{' '}
                   {formatINR(inspectedRecord.input.sgst_paise)} · IGST{' '}
@@ -973,10 +1029,15 @@ export function IntakeTab({
               </div>
 
               <div className="rounded-[4px] border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-950">
-                <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-                  Agent 1 · Diagnoser ({inspectedRecord.diagnoser.root_cause_group})
-                </p>
-                <p className="mt-2 rounded-[3px] border border-zinc-200 bg-[#F7F7F5] px-2.5 py-1.5 font-mono text-[11px] text-zinc-900 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                    Agent 1 · Diagnoser ({inspectedRecord.diagnoser.root_cause_group})
+                  </p>
+                  <span className="rounded-[2px] border border-zinc-200 bg-[#F7F7F5] px-1.5 py-0.5 font-mono text-[10px] text-zinc-600 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
+                    {summary?.agent1_model ?? 'default model'}
+                  </span>
+                </div>
+                <p className="mt-2 rounded-[3px] border border-zinc-200 bg-[#F7F7F5] px-2.5 py-1.5 font-mono text-[13px] text-zinc-900 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200">
                   &ldquo;{inspectedRecord.diagnoser.evidence_quote}&rdquo;
                 </p>
                 <p className="mt-2 leading-relaxed text-zinc-600 dark:text-zinc-300">
@@ -985,9 +1046,14 @@ export function IntakeTab({
               </div>
 
               <div className="rounded-[4px] border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-950">
-                <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-                  Agent 2 · Independent Auditor ({inspectedRecord.auditor.verdict})
-                </p>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                    Agent 2 · Independent Auditor ({inspectedRecord.auditor.verdict})
+                  </p>
+                  <span className="rounded-[2px] border border-zinc-200 bg-[#F7F7F5] px-1.5 py-0.5 font-mono text-[10px] text-zinc-600 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
+                    {summary?.agent2_model ?? 'default model'}
+                  </span>
+                </div>
                 <p className="mt-2 leading-relaxed text-zinc-600 dark:text-zinc-300">
                   {inspectedRecord.auditor.auditor_reason}
                 </p>
@@ -1003,7 +1069,7 @@ export function IntakeTab({
                   <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
                     Deterministic Rule Notes
                   </p>
-                  <ul className="mt-1.5 space-y-1 font-mono text-[11px] text-zinc-600 dark:text-zinc-300">
+                  <ul className="mt-1.5 space-y-1 font-mono text-[12px] leading-relaxed text-zinc-600 dark:text-zinc-300">
                     {inspectedRecord.rule_result.rule_notes.map((note, idx) => (
                       <li key={idx}>• {note}</li>
                     ))}

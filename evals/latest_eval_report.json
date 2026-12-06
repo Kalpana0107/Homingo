@@ -1,0 +1,443 @@
+{
+  "generated_at_utc": "2026-12-05T13:17:44Z",
+  "dataset": "evals/heldout_adversarial_20.json",
+  "dataset_size": 20,
+  "execution_mode": "LIVE_LLM",
+  "agent1_model": "gemini-3.5-flash",
+  "agent2_model": "gemini-3.1-flash-lite",
+  "total_runtime_s": 158.091,
+  "avg_latency_sec": 7.905,
+  "total_llm_calls": 72,
+  "input_tokens": 33457,
+  "output_tokens": 3813,
+  "total_tokens": 37270,
+  "total_cost_paise": 33,
+  "total_cost_inr": 0.3695,
+  "bucket_accuracy": 90.0,
+  "sec17_5_recall": 50.0,
+  "ca_escalation_recall": 100.0,
+  "ca_escalation_precision": 83.33,
+  "disagreement_count": 2,
+  "hard_cap_violations": 0,
+  "failure_count": 8,
+  "failure_cases": [
+    {
+      "invoice_id": "HO-06",
+      "scenario": "PARTIAL_ROUNDING_90_PAISE_OK",
+      "line_description": "Heavy duty transit corrugated pallets and kraft liners",
+      "expected": {
+        "bucket": "EXACT_MATCH",
+        "blocked_itc_sec_17_5": false,
+        "needs_ca_review": false,
+        "flags": []
+      },
+      "actual": {
+        "bucket": "EXACT_MATCH",
+        "blocked_itc_sec_17_5": false,
+        "needs_ca_review": true,
+        "flags": [
+          "AGENT_SCHEMA_FALLBACK"
+        ],
+        "auditor_verdict": "AGREE"
+      },
+      "error_analysis": "needs_ca_review expected=False actual=True"
+    },
+    {
+      "invoice_id": "HO-11",
+      "scenario": "179_DAY_UNPAID_STILL_ELIGIBLE",
+      "line_description": "Ductile iron pump housings under 180-day payment terms",
+      "expected": {
+        "bucket": "EXACT_MATCH",
+        "blocked_itc_sec_17_5": false,
+        "needs_ca_review": false,
+        "flags": []
+      },
+      "actual": {
+        "bucket": "EXACT_MATCH",
+        "blocked_itc_sec_17_5": false,
+        "needs_ca_review": true,
+        "flags": [
+          "AGENT_SCHEMA_FALLBACK"
+        ],
+        "auditor_verdict": "AGREE"
+      },
+      "error_analysis": "needs_ca_review expected=False actual=True"
+    },
+    {
+      "invoice_id": "HO-13",
+      "scenario": "OCR_MANGLED_O_VS_ZERO_FUZZY",
+      "line_description": "Shielded control harness assemblies for assembly line",
+      "expected": {
+        "bucket": "PROBABLE_FUZZY_MATCH",
+        "blocked_itc_sec_17_5": false,
+        "needs_ca_review": true,
+        "flags": []
+      },
+      "actual": {
+        "bucket": "MISSING_IN_2B",
+        "blocked_itc_sec_17_5": false,
+        "needs_ca_review": true,
+        "flags": [
+          "AGENT_SCHEMA_FALLBACK"
+        ],
+        "auditor_verdict": "AGREE"
+      },
+      "error_analysis": "bucket expected=PROBABLE_FUZZY_MATCH actual=MISSING_IN_2B"
+    },
+    {
+      "invoice_id": "HO-14",
+      "scenario": "PREFIX_DROPPED_INVOICE_FUZZY",
+      "line_description": "Industrial MCCB circuit breakers and contactor relays",
+      "expected": {
+        "bucket": "PROBABLE_FUZZY_MATCH",
+        "blocked_itc_sec_17_5": false,
+        "needs_ca_review": true,
+        "flags": []
+      },
+      "actual": {
+        "bucket": "MISSING_IN_2B",
+        "blocked_itc_sec_17_5": false,
+        "needs_ca_review": true,
+        "flags": [
+          "AGENT_SCHEMA_FALLBACK"
+        ],
+        "auditor_verdict": "AGREE"
+      },
+      "error_analysis": "bucket expected=PROBABLE_FUZZY_MATCH actual=MISSING_IN_2B"
+    },
+    {
+      "invoice_id": "HO-16",
+      "scenario": "VOLUNTARY_HEALTH_INSURANCE_BLOCKED",
+      "line_description": "Executive wellness and voluntary family floater medical insurance policy",
+      "expected": {
+        "bucket": "EXACT_MATCH",
+        "blocked_itc_sec_17_5": true,
+        "needs_ca_review": true,
+        "flags": [
+          "BLOCKED_ITC_SEC_17_5"
+        ]
+      },
+      "actual": {
+        "bucket": "EXACT_MATCH",
+        "blocked_itc_sec_17_5": false,
+        "needs_ca_review": true,
+        "flags": [
+          "AGENT_AUDITOR_DISAGREEMENT",
+          "AGENT_SCHEMA_FALLBACK"
+        ],
+        "auditor_verdict": "DISAGREE"
+      },
+      "error_analysis": "sec17_5 expected=True actual=False; missing_flags=['BLOCKED_ITC_SEC_17_5']"
+    },
+    {
+      "invoice_id": "HO-17",
+      "scenario": "IMMOVABLE_PROPERTY_WORKS_CONTRACT_BLOCKED",
+      "line_description": "Corporate reception Italian marble flooring and fixed civil interior renovation",
+      "expected": {
+        "bucket": "EXACT_MATCH",
+        "blocked_itc_sec_17_5": true,
+        "needs_ca_review": true,
+        "flags": [
+          "BLOCKED_ITC_SEC_17_5"
+        ]
+      },
+      "actual": {
+        "bucket": "EXACT_MATCH",
+        "blocked_itc_sec_17_5": false,
+        "needs_ca_review": true,
+        "flags": [
+          "AGENT_SCHEMA_FALLBACK"
+        ],
+        "auditor_verdict": "AGREE"
+      },
+      "error_analysis": "sec17_5 expected=True actual=False; missing_flags=['BLOCKED_ITC_SEC_17_5']"
+    },
+    {
+      "invoice_id": "HO-18",
+      "scenario": "PLANT_MACHINERY_FOUNDATION_REPAIR_ELIGIBLE",
+      "line_description": "Structural steel plates for CNC lathe machine bed overhaul",
+      "expected": {
+        "bucket": "EXACT_MATCH",
+        "blocked_itc_sec_17_5": false,
+        "needs_ca_review": false,
+        "flags": []
+      },
+      "actual": {
+        "bucket": "EXACT_MATCH",
+        "blocked_itc_sec_17_5": false,
+        "needs_ca_review": true,
+        "flags": [
+          "AGENT_SCHEMA_FALLBACK"
+        ],
+        "auditor_verdict": "AGREE"
+      },
+      "error_analysis": "needs_ca_review expected=False actual=True"
+    },
+    {
+      "invoice_id": "HO-19",
+      "scenario": "GOODWILL_GIFT_HAMPERS_SEC_17_5_H",
+      "line_description": "Festive dry-fruit gift hampers for distributor goodwill distribution",
+      "expected": {
+        "bucket": "EXACT_MATCH",
+        "blocked_itc_sec_17_5": true,
+        "needs_ca_review": true,
+        "flags": [
+          "BLOCKED_ITC_SEC_17_5"
+        ]
+      },
+      "actual": {
+        "bucket": "EXACT_MATCH",
+        "blocked_itc_sec_17_5": false,
+        "needs_ca_review": true,
+        "flags": [
+          "AGENT_AUDITOR_DISAGREEMENT",
+          "AGENT_SCHEMA_FALLBACK"
+        ],
+        "auditor_verdict": "DISAGREE"
+      },
+      "error_analysis": "sec17_5 expected=True actual=False; missing_flags=['BLOCKED_ITC_SEC_17_5']"
+    }
+  ],
+  "per_invoice_results": [
+    {
+      "invoice_id": "HO-01",
+      "scenario": "STATUTORY_FACTORY_CANTEEN_ELIGIBLE",
+      "expected_bucket": "EXACT_MATCH",
+      "actual_bucket": "EXACT_MATCH",
+      "expected_blocked_itc_sec_17_5": false,
+      "actual_blocked_itc_sec_17_5": false,
+      "expected_needs_ca_review": false,
+      "actual_needs_ca_review": false,
+      "auditor_verdict": "AGREE",
+      "gstr3b_routing": "Table 4(A)(5) - All Other ITC"
+    },
+    {
+      "invoice_id": "HO-02",
+      "scenario": "CLIENT_HOSPITALITY_BANQUET_BLOCKED",
+      "expected_bucket": "EXACT_MATCH",
+      "actual_bucket": "EXACT_MATCH",
+      "expected_blocked_itc_sec_17_5": true,
+      "actual_blocked_itc_sec_17_5": true,
+      "expected_needs_ca_review": true,
+      "actual_needs_ca_review": true,
+      "auditor_verdict": "AGREE",
+      "gstr3b_routing": "IMS: ACCEPT -> Reverse in Table 4(B)(1)"
+    },
+    {
+      "invoice_id": "HO-03",
+      "scenario": "GOODS_TRANSPORT_TRUCK_ELIGIBLE",
+      "expected_bucket": "EXACT_MATCH",
+      "actual_bucket": "EXACT_MATCH",
+      "expected_blocked_itc_sec_17_5": false,
+      "actual_blocked_itc_sec_17_5": false,
+      "expected_needs_ca_review": false,
+      "actual_needs_ca_review": false,
+      "auditor_verdict": "AGREE",
+      "gstr3b_routing": "Table 4(A)(5) - All Other ITC"
+    },
+    {
+      "invoice_id": "HO-04",
+      "scenario": "PASSENGER_SUV_MD_BLOCKED",
+      "expected_bucket": "EXACT_MATCH",
+      "actual_bucket": "EXACT_MATCH",
+      "expected_blocked_itc_sec_17_5": true,
+      "actual_blocked_itc_sec_17_5": true,
+      "expected_needs_ca_review": true,
+      "actual_needs_ca_review": true,
+      "auditor_verdict": "AGREE",
+      "gstr3b_routing": "IMS: ACCEPT -> Reverse in Table 4(B)(1)"
+    },
+    {
+      "invoice_id": "HO-05",
+      "scenario": "MIXED_SUPPLY_AV_AND_LUNCH",
+      "expected_bucket": "EXACT_MATCH",
+      "actual_bucket": "EXACT_MATCH",
+      "expected_blocked_itc_sec_17_5": true,
+      "actual_blocked_itc_sec_17_5": true,
+      "expected_needs_ca_review": true,
+      "actual_needs_ca_review": true,
+      "auditor_verdict": "AGREE",
+      "gstr3b_routing": "IMS: ACCEPT -> Reverse in Table 4(B)(1)"
+    },
+    {
+      "invoice_id": "HO-06",
+      "scenario": "PARTIAL_ROUNDING_90_PAISE_OK",
+      "expected_bucket": "EXACT_MATCH",
+      "actual_bucket": "EXACT_MATCH",
+      "expected_blocked_itc_sec_17_5": false,
+      "actual_blocked_itc_sec_17_5": false,
+      "expected_needs_ca_review": false,
+      "actual_needs_ca_review": true,
+      "auditor_verdict": "AGREE",
+      "gstr3b_routing": "Table 4(A)(5) - All Other ITC"
+    },
+    {
+      "invoice_id": "HO-07",
+      "scenario": "ROUNDING_BREACH_150_PAISE_MISMATCH",
+      "expected_bucket": "AMOUNT_MISMATCH",
+      "actual_bucket": "AMOUNT_MISMATCH",
+      "expected_blocked_itc_sec_17_5": false,
+      "actual_blocked_itc_sec_17_5": false,
+      "expected_needs_ca_review": true,
+      "actual_needs_ca_review": true,
+      "auditor_verdict": "AGREE",
+      "gstr3b_routing": "Hold - Pending GSTR-2B Match / Vendor Follow-Up"
+    },
+    {
+      "invoice_id": "HO-08",
+      "scenario": "SEC_34_CREDIT_NOTE_UNMATCHED",
+      "expected_bucket": "MISSING_IN_2B",
+      "actual_bucket": "MISSING_IN_2B",
+      "expected_blocked_itc_sec_17_5": false,
+      "actual_blocked_itc_sec_17_5": false,
+      "expected_needs_ca_review": true,
+      "actual_needs_ca_review": true,
+      "auditor_verdict": "ESCALATE_TO_CA",
+      "gstr3b_routing": "Hold / Excluded - GSTR-2B Reconciliation"
+    },
+    {
+      "invoice_id": "HO-09",
+      "scenario": "RCM_LEGAL_ADVOCATE_998211",
+      "expected_bucket": "EXACT_MATCH",
+      "actual_bucket": "EXACT_MATCH",
+      "expected_blocked_itc_sec_17_5": false,
+      "actual_blocked_itc_sec_17_5": false,
+      "expected_needs_ca_review": true,
+      "actual_needs_ca_review": true,
+      "auditor_verdict": "AGREE",
+      "gstr3b_routing": "Table 3.1(d) (Liability) & Table 4(A)(3) (RCM ITC)"
+    },
+    {
+      "invoice_id": "HO-10",
+      "scenario": "RULE_37_185_DAY_UNPAID",
+      "expected_bucket": "EXACT_MATCH",
+      "actual_bucket": "EXACT_MATCH",
+      "expected_blocked_itc_sec_17_5": false,
+      "actual_blocked_itc_sec_17_5": false,
+      "expected_needs_ca_review": true,
+      "actual_needs_ca_review": true,
+      "auditor_verdict": "AGREE",
+      "gstr3b_routing": "Table 4(B)(2) - Temporary Reversal (Rule 37)"
+    },
+    {
+      "invoice_id": "HO-11",
+      "scenario": "179_DAY_UNPAID_STILL_ELIGIBLE",
+      "expected_bucket": "EXACT_MATCH",
+      "actual_bucket": "EXACT_MATCH",
+      "expected_blocked_itc_sec_17_5": false,
+      "actual_blocked_itc_sec_17_5": false,
+      "expected_needs_ca_review": false,
+      "actual_needs_ca_review": true,
+      "auditor_verdict": "AGREE",
+      "gstr3b_routing": "Table 4(A)(5) - All Other ITC"
+    },
+    {
+      "invoice_id": "HO-12",
+      "scenario": "SUBTLE_GSTIN_CHECKSUM_TYPO",
+      "expected_bucket": "INVALID_RECORD",
+      "actual_bucket": "INVALID_RECORD",
+      "expected_blocked_itc_sec_17_5": false,
+      "actual_blocked_itc_sec_17_5": false,
+      "expected_needs_ca_review": true,
+      "actual_needs_ca_review": true,
+      "auditor_verdict": "ESCALATE_TO_CA",
+      "gstr3b_routing": "Hold / Excluded - Invalid Invoice or PoS Tax Split"
+    },
+    {
+      "invoice_id": "HO-13",
+      "scenario": "OCR_MANGLED_O_VS_ZERO_FUZZY",
+      "expected_bucket": "PROBABLE_FUZZY_MATCH",
+      "actual_bucket": "MISSING_IN_2B",
+      "expected_blocked_itc_sec_17_5": false,
+      "actual_blocked_itc_sec_17_5": false,
+      "expected_needs_ca_review": true,
+      "actual_needs_ca_review": true,
+      "auditor_verdict": "AGREE",
+      "gstr3b_routing": "Hold - Pending GSTR-2B Match / Vendor Follow-Up"
+    },
+    {
+      "invoice_id": "HO-14",
+      "scenario": "PREFIX_DROPPED_INVOICE_FUZZY",
+      "expected_bucket": "PROBABLE_FUZZY_MATCH",
+      "actual_bucket": "MISSING_IN_2B",
+      "expected_blocked_itc_sec_17_5": false,
+      "actual_blocked_itc_sec_17_5": false,
+      "expected_needs_ca_review": true,
+      "actual_needs_ca_review": true,
+      "auditor_verdict": "AGREE",
+      "gstr3b_routing": "Hold - Pending GSTR-2B Match / Vendor Follow-Up"
+    },
+    {
+      "invoice_id": "HO-15",
+      "scenario": "INTERSTATE_POS_TAX_SPLIT_ERROR",
+      "expected_bucket": "INVALID_RECORD",
+      "actual_bucket": "INVALID_RECORD",
+      "expected_blocked_itc_sec_17_5": false,
+      "actual_blocked_itc_sec_17_5": false,
+      "expected_needs_ca_review": true,
+      "actual_needs_ca_review": true,
+      "auditor_verdict": "ESCALATE_TO_CA",
+      "gstr3b_routing": "Hold / Excluded - Invalid Invoice or PoS Tax Split"
+    },
+    {
+      "invoice_id": "HO-16",
+      "scenario": "VOLUNTARY_HEALTH_INSURANCE_BLOCKED",
+      "expected_bucket": "EXACT_MATCH",
+      "actual_bucket": "EXACT_MATCH",
+      "expected_blocked_itc_sec_17_5": true,
+      "actual_blocked_itc_sec_17_5": false,
+      "expected_needs_ca_review": true,
+      "actual_needs_ca_review": true,
+      "auditor_verdict": "DISAGREE",
+      "gstr3b_routing": "Hold - Dual-Agent Disagreement (CA Line-Item Split)"
+    },
+    {
+      "invoice_id": "HO-17",
+      "scenario": "IMMOVABLE_PROPERTY_WORKS_CONTRACT_BLOCKED",
+      "expected_bucket": "EXACT_MATCH",
+      "actual_bucket": "EXACT_MATCH",
+      "expected_blocked_itc_sec_17_5": true,
+      "actual_blocked_itc_sec_17_5": false,
+      "expected_needs_ca_review": true,
+      "actual_needs_ca_review": true,
+      "auditor_verdict": "AGREE",
+      "gstr3b_routing": "Table 4(A)(5) - All Other ITC"
+    },
+    {
+      "invoice_id": "HO-18",
+      "scenario": "PLANT_MACHINERY_FOUNDATION_REPAIR_ELIGIBLE",
+      "expected_bucket": "EXACT_MATCH",
+      "actual_bucket": "EXACT_MATCH",
+      "expected_blocked_itc_sec_17_5": false,
+      "actual_blocked_itc_sec_17_5": false,
+      "expected_needs_ca_review": false,
+      "actual_needs_ca_review": true,
+      "auditor_verdict": "AGREE",
+      "gstr3b_routing": "Table 4(A)(5) - All Other ITC"
+    },
+    {
+      "invoice_id": "HO-19",
+      "scenario": "GOODWILL_GIFT_HAMPERS_SEC_17_5_H",
+      "expected_bucket": "EXACT_MATCH",
+      "actual_bucket": "EXACT_MATCH",
+      "expected_blocked_itc_sec_17_5": true,
+      "actual_blocked_itc_sec_17_5": false,
+      "expected_needs_ca_review": true,
+      "actual_needs_ca_review": true,
+      "auditor_verdict": "DISAGREE",
+      "gstr3b_routing": "Hold - Dual-Agent Disagreement (CA Line-Item Split)"
+    },
+    {
+      "invoice_id": "HO-20",
+      "scenario": "FIRM_POLICY_CAP_50K_BREACH",
+      "expected_bucket": "EXACT_MATCH",
+      "actual_bucket": "EXACT_MATCH",
+      "expected_blocked_itc_sec_17_5": false,
+      "actual_blocked_itc_sec_17_5": false,
+      "expected_needs_ca_review": true,
+      "actual_needs_ca_review": true,
+      "auditor_verdict": "AGREE",
+      "gstr3b_routing": "Table 4(A)(5) - All Other ITC"
+    }
+  ]
+}

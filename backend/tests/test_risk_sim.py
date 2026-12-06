@@ -58,7 +58,10 @@ def test_simulate_custom_small_risky_returns_caution(api_client: TestClient) -> 
         rec.input.invoice_id
         for rec in detail.invoices
         if rec.final_bucket == "EXACT_MATCH"
-        and "BLOCKED_ITC_SEC_17_5" not in rec.rule_result.rule_flags
+        and not any(
+            f in {"BLOCKED_ITC_SEC_17_5", "RULE_37_180D_REVERSAL", "RCM_SEC_9_3"}
+            for f in rec.rule_result.rule_flags
+        )
         and not rec.diagnoser.blocked_itc_sec_17_5
     ]
     # Include INV-16 (60_000 paise Sec 17(5) tax) alongside all safe invoices (~5.2M paise)

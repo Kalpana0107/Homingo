@@ -90,7 +90,7 @@ def test_diagnoser_sec_17_5_on_exact_match() -> None:
     assert not fallback
     assert out.blocked_itc_sec_17_5 is True
     assert out.root_cause_group == "BLOCKED_ITC_GREY_AREA"
-    assert out.suggested_ims_action == "ESCALATE_TO_CA"
+    assert out.suggested_ims_action == "ACCEPT"
 
 
 def test_diagnoser_fuzzy_match() -> None:

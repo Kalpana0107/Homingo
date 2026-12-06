@@ -14,7 +14,7 @@ import {
   Send,
   Workflow,
 } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { RollingNumber } from './RollingNumber'
 import type {
   CloseDetailResponse,
@@ -25,11 +25,12 @@ import type {
   SimVerdict,
   SupplierExposureGroup,
 } from '../types/api'
+import { formatINR, formatTimestampIST } from '../utils/formatters'
 import {
-  formatDurationMs,
-  formatINR,
-  formatTimestampIST,
-} from '../utils/formatters'
+  formatEstimatedCostInr,
+  formatLatency,
+  isOfflineExecution,
+} from '../utils/gstTags'
 
 interface DossierTabProps {
   closeDetail: CloseDetailResponse | null
@@ -73,7 +74,7 @@ export function DossierTab({
   const [sentN8nGstin, setSentN8nGstin] = useState<string | null>(null)
   const [revertingLogId, setRevertingLogId] = useState<string | null>(null)
   const [localError, setLocalError] = useState<string | null>(null)
-  const [claimMode, setClaimMode] = useState<SimClaimMode>('all')
+  const [claimMode, setClaimMode] = useState<SimClaimMode>('safe_only')
   const [selectedCustomIds, setSelectedCustomIds] = useState<string[]>([])
   const [isSimulating, setIsSimulating] = useState(false)
   const [activeSliceId, setActiveSliceId] = useState<string | null>(null)
@@ -182,6 +183,16 @@ export function DossierTab({
   }
 
   const summary = closeDetail?.summary
+  const isOffline = isOfflineExecution(summary, summary?.execution_mode)
+  const latencyMs = summary?.latency_ms ?? summary?.processing_time_ms
+  const llmCalls = summary?.llm_calls_count
+  const estimatedCostInr = summary?.estimated_cost_inr
+  const costLabel = summary
+    ? isOffline
+      ? formatINR(0)
+      : (formatEstimatedCostInr(estimatedCostInr) ??
+        formatINR(summary.llm_cost_paise))
+    : '—'
   const supplierGroups = [...(summary?.supplier_exposure_groups ?? [])].sort(
     (a, b) => b.at_risk_itc_paise - a.at_risk_itc_paise,
   )
@@ -221,6 +232,40 @@ export function DossierTab({
     }
   }
 
+  // Pre-run the safe-only simulation on mount and whenever the active close
+  // changes, so Tab 3 never opens on an empty placeholder.
+  const autoSimulatedCloseRef = useRef<string | null>(null)
+  useEffect(() => {
+    const closeId = closeDetail?.close_id
+    if (!closeId || autoSimulatedCloseRef.current === closeId) return
+    autoSimulatedCloseRef.current = closeId
+    // Re-opening Tab 3 should not append duplicate simulation audit logs.
+    if (riskSimulation) return
+    let active = true
+    const runSafeOnlySimulation = async () => {
+      setClaimMode('safe_only')
+      setIsSimulating(true)
+      try {
+        await onRunRiskSimulation({ claim_mode: 'safe_only' })
+      } catch (err) {
+        if (!active) return
+        setLocalError(
+          err instanceof Error
+            ? err.message
+            : 'Unable to pre-run the safe-only tax simulation.',
+        )
+      } finally {
+        if (active) setIsSimulating(false)
+      }
+    }
+    void runSafeOnlySimulation()
+    return () => {
+      active = false
+    }
+    // Intentionally keyed only to the close id: the callback identity changes
+    // on every parent render and must not re-trigger the simulation.
+  }, [closeDetail?.close_id]) // eslint-disable-line react-hooks/exhaustive-deps
+
   const maxBarPaise = riskSimulation
     ? Math.max(
         1,
@@ -240,22 +285,41 @@ export function DossierTab({
         {
           id: 'eligible',
           label: 'Table 4(A)(5) Claimable',
+          note: 'All other ITC',
           paise: summary.eligible_itc_paise,
           swatchHex: '#047857',
           valueClass: 'text-[#047857] dark:text-emerald-400',
         },
         {
+          id: 'rcm',
+          label: 'Table 4(A)(3) RCM Eligible',
+          note: 'via Table 3.1(d)',
+          paise: summary.rcm_itc_paise ?? 0,
+          swatchHex: '#059669',
+          valueClass: 'text-[#059669] dark:text-emerald-300',
+        },
+        {
           id: 'blocked',
-          label: 'Table 4(B)(1) Sec 17(5)',
+          label: 'Table 4(B)(1) Permanent Sec 17(5) Reversal',
+          note: 'blocked credit',
           paise: summary.ineligible_blocked_itc_paise,
           swatchHex: '#B91C1C',
           valueClass: 'text-[#B91C1C] dark:text-red-400',
         },
         {
-          id: 'at-risk',
-          label: 'Held Pending 2B Match',
-          paise: summary.at_risk_unmatched_itc_paise,
+          id: 'rule37',
+          label: 'Table 4(B)(2) Temporary Rule 37 (180d) Reversal',
+          note: 'unpaid > 180 days',
+          paise: summary.rule37_temp_reversal_paise ?? 0,
           swatchHex: '#B45309',
+          valueClass: 'text-[#B45309] dark:text-amber-400',
+        },
+        {
+          id: 'at-risk',
+          label: 'Held / At-Risk',
+          note: 'pending 2B match',
+          paise: summary.at_risk_unmatched_itc_paise,
+          swatchHex: '#D97706',
           valueClass: 'text-[#B45309] dark:text-amber-400',
         },
       ].filter((s) => s.paise > 0)
@@ -278,14 +342,19 @@ export function DossierTab({
 
       {/* GSTR-3B Table 4 Summary: Flat 4-Column Hairline Telemetry Strip */}
       <section data-tour="dossier-summary" className="space-y-3">
-        <div className="border-b border-zinc-200 pb-3 dark:border-zinc-800">
-          <h2 className="text-sm font-semibold tracking-tight text-zinc-950 dark:text-zinc-50">
-            GSTR-3B Table 4 ITC Dossier
-          </h2>
-          <p className="text-xs text-zinc-500 dark:text-zinc-400">
-            Authoritative ITC buckets computed by deterministic Python rules and
-            verified by CA sign-off.
-          </p>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 pb-3 dark:border-zinc-800">
+          <div>
+            <h2 className="text-sm font-semibold tracking-tight text-zinc-950 dark:text-zinc-50">
+              GSTR-3B Table 4 ITC Dossier
+            </h2>
+            <p className="text-[13px] text-zinc-600 dark:text-zinc-300">
+              Authoritative ITC buckets computed by deterministic Python rules and
+              verified by CA sign-off.
+            </p>
+          </div>
+          <span className="font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
+            Compliance assistant for CA review — not statutory legal advice.
+          </span>
         </div>
 
         <div className="grid grid-cols-1 divide-y divide-zinc-200 rounded-[4px] border border-zinc-200 bg-white dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-950 sm:grid-cols-2 xl:grid-cols-4 xl:divide-x xl:divide-y-0">
@@ -349,28 +418,40 @@ export function DossierTab({
           <div className="px-4 py-3.5">
             <div className="flex items-center justify-between gap-2">
               <p className="font-mono text-[11px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-                CA Baseline Savings
+                AI Run Cost &amp; Latency
               </p>
-              {summary?.mock_llm && (
-                <span className="rounded-[2px] border border-zinc-200 bg-[#F7F7F5] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-zinc-600 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
-                  Mock Replay
+              {isOffline && (
+                <span className="rounded-[2px] border border-amber-300 bg-amber-50 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-amber-800 dark:border-amber-800/80 dark:bg-amber-950/60 dark:text-amber-300">
+                  Offline Mock Replay
                 </span>
               )}
             </div>
             <p className="mt-1.5 font-mono text-2xl font-bold text-zinc-950 tabular-nums dark:text-zinc-50">
+              {summary ? costLabel : '—'}
+            </p>
+            <p className="mt-1 font-mono text-[12px] text-zinc-500 tabular-nums dark:text-zinc-400">
               {summary
-                ? summary.mock_llm && summary.llm_cost_paise === 0
-                  ? `${formatINR(evalReport?.manual_baseline_cost_paise ?? 750000)} saved`
-                  : formatINR(summary.llm_cost_paise)
+                ? `${formatLatency(latencyMs)} · ${
+                    isOffline
+                      ? 'mock replay'
+                      : `${llmCalls ?? '—'} LLM calls`
+                  }`
                 : '—'}
             </p>
-            <p className="mt-1 font-mono text-[11px] text-zinc-500 tabular-nums dark:text-zinc-400">
-              {summary ? formatDurationMs(summary.processing_time_ms) : '—'} ·{' '}
-              AI {summary ? formatINR(summary.llm_cost_paise) : '—'} vs.{' '}
-              {evalReport ? `${evalReport.manual_baseline_hours}h` : '8h'} manual
+            <p className="mt-0.5 font-mono text-[12px] text-zinc-500 tabular-nums dark:text-zinc-400">
+              {summary
+                ? `${summary.llm_tokens_used.toLocaleString('en-IN')} tokens · ${
+                    isOffline ? 'no live spend' : 'live metered run'
+                  }`
+                : '—'}
             </p>
           </div>
         </div>
+
+        <p className="font-mono text-[11px] leading-relaxed text-zinc-500 dark:text-zinc-400">
+          Illustrative assumption: manual CA review ~15 min/bill at
+          ₹500–₹1,000/hr; not a clinical benchmark.
+        </p>
 
         {/* Flat GSTR-3B Table 4 Proportion Bar + Stark Inline Legend */}
         {totalItcPoolPaise > 0 && (
@@ -436,6 +517,11 @@ export function DossierTab({
                     <span className="text-zinc-600 dark:text-zinc-400">
                       {slice.label}
                     </span>
+                    {slice.note && (
+                      <span className="font-mono text-[10px] text-zinc-400 dark:text-zinc-500">
+                        {slice.note}
+                      </span>
+                    )}
                     <span className={`font-mono font-semibold ${slice.valueClass}`}>
                       {formatINR(slice.paise)}
                     </span>
@@ -524,7 +610,7 @@ export function DossierTab({
 
         <div className="space-y-4 p-4">
           {claimMode === 'custom' && closeDetail && (
-            <div className="rounded-[4px] border border-zinc-200 bg-[#F7F7F5] p-3.5 dark:border-zinc-800 dark:bg-zinc-900">
+            <div className="rounded-[4px] border border-zinc-200 bg-[#F7F7F5] bg-tech-grid p-3.5 dark:border-zinc-800 dark:bg-zinc-900">
               <p className="mb-2 text-xs font-semibold text-zinc-950 dark:text-zinc-100">
                 Select invoices to include in custom simulation (
                 {selectedCustomIds.length} selected):
@@ -552,7 +638,7 @@ export function DossierTab({
           )}
 
           {!riskSimulation ? (
-            <p className="text-xs text-zinc-500 dark:text-zinc-400">
+            <p className="rounded-[4px] border border-dashed border-zinc-200 bg-zinc-50 bg-tech-grid px-4 py-5 text-xs text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900/50 dark:text-zinc-400">
               Select a claim mode above and click <strong>Run Simulation</strong>{' '}
               to compare Tax Saved Now vs. Legal Risk.
             </p>
@@ -575,7 +661,7 @@ export function DossierTab({
                 </span>
               </div>
 
-              <div className="space-y-3 rounded-[4px] border border-zinc-200 bg-[#F7F7F5] p-4 dark:border-zinc-800 dark:bg-zinc-900">
+              <div className="space-y-3 rounded-[4px] border border-zinc-200 bg-[#F7F7F5] bg-tech-grid p-4 dark:border-zinc-800 dark:bg-zinc-900">
                 <div>
                   <div className="mb-1 flex items-center justify-between text-xs font-semibold">
                     <span className="text-[#047857] dark:text-emerald-400">
@@ -682,7 +768,7 @@ export function DossierTab({
 
         <div className="space-y-4 p-4">
           {/* n8n Automation Webhook Bar */}
-          <div className="flex flex-col gap-3 rounded-[4px] border border-zinc-200 bg-[#F7F7F5] p-3 dark:border-zinc-800 dark:bg-zinc-900 md:flex-row md:items-center md:justify-between">
+          <div className="flex flex-col gap-3 rounded-[4px] border border-zinc-200 bg-[#F7F7F5] bg-tech-grid p-3 dark:border-zinc-800 dark:bg-zinc-900 md:flex-row md:items-center md:justify-between">
             <div className="flex flex-1 flex-col gap-1.5 sm:flex-row sm:items-center">
               <label
                 htmlFor="n8n-webhook-url"
@@ -712,7 +798,7 @@ export function DossierTab({
           </div>
 
           {supplierGroups.length === 0 ? (
-            <p className="text-xs text-zinc-500 dark:text-zinc-400">
+            <p className="rounded-[4px] border border-dashed border-zinc-200 bg-zinc-50 bg-tech-grid px-4 py-5 text-xs text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900/50 dark:text-zinc-400">
               No supplier chase drafts required for this close.
             </p>
           ) : (
@@ -819,7 +905,7 @@ export function DossierTab({
                       </div>
                     </div>
 
-                    <pre className="mt-3 overflow-x-auto rounded-[3px] border border-zinc-200 bg-[#F7F7F5] p-3.5 font-sans text-xs leading-relaxed whitespace-pre-wrap text-zinc-900 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200">
+                    <pre className="mt-3 overflow-x-auto rounded-[3px] border border-zinc-200 bg-[#F7F7F5] p-3.5 font-sans text-[13px] leading-relaxed whitespace-pre-wrap text-zinc-900 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200">
                       {group.draft_email}
                     </pre>
                   </div>
@@ -854,7 +940,7 @@ export function DossierTab({
         </div>
 
         <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-zinc-200 text-left text-xs dark:divide-zinc-800">
+          <table className="min-w-full divide-y divide-zinc-200 text-left text-[13px] dark:divide-zinc-800">
             <thead className="bg-[#F7F7F5] font-mono text-[11px] font-semibold uppercase tracking-wider text-zinc-600 dark:bg-zinc-900 dark:text-zinc-300">
               <tr>
                 <th className="px-4 py-2.5">Timestamp</th>
@@ -870,7 +956,7 @@ export function DossierTab({
                 <tr>
                   <td
                     colSpan={6}
-                    className="px-4 py-8 text-center text-xs text-zinc-500 dark:text-zinc-400"
+                    className="bg-zinc-50/70 bg-tech-grid px-4 py-8 text-center text-xs text-zinc-500 dark:bg-zinc-900/40 dark:text-zinc-400"
                   >
                     No audit log entries recorded yet.
                   </td>
@@ -969,7 +1055,7 @@ export function DossierTab({
         </div>
 
         {!evalReport ? (
-          <div className="p-8 text-center">
+          <div className="bg-zinc-50/70 bg-tech-grid p-8 text-center dark:bg-zinc-900/40">
             <Award className="mx-auto h-7 w-7 text-zinc-400" />
             <p className="mt-2 text-xs font-semibold text-zinc-950 dark:text-zinc-50">
               Eval benchmark has not been run yet
@@ -1028,14 +1114,16 @@ export function DossierTab({
 
             <div className="p-4">
               <p className="font-mono text-[11px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-                Runtime &amp; Baseline
+                Runtime &amp; Token Telemetry
               </p>
               <p className="mt-1.5 font-mono text-xl font-bold text-zinc-950 tabular-nums dark:text-zinc-50">
                 {evalReport.total_runtime_s.toFixed(2)}s
               </p>
-              <p className="mt-0.5 font-mono text-[11px] text-zinc-500 tabular-nums dark:text-zinc-400">
+              <p className="mt-0.5 font-mono text-[12px] text-zinc-500 tabular-nums dark:text-zinc-400">
                 {evalReport.total_tokens.toLocaleString('en-IN')} tok ·{' '}
-                {formatINR(evalReport.manual_baseline_cost_paise)} saved
+                {evalReport.mock_llm
+                  ? 'Offline Mock'
+                  : formatINR(evalReport.total_cost_paise)}
               </p>
             </div>
           </div>

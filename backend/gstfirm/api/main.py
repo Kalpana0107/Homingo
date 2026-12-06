@@ -9,9 +9,11 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
 
-from fastapi import Body, FastAPI, File, HTTPException, UploadFile
+from dotenv import load_dotenv
+from fastapi import Body, FastAPI, File, HTTPException, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 
+from backend.gstfirm.agents.llm_client import _is_mock_mode, get_agent_models
 from backend.gstfirm.contracts import (
     AuditorOutput,
     BillPhotoStatus,
@@ -21,6 +23,7 @@ from backend.gstfirm.contracts import (
     CloseCreateRequest,
     CloseDetailResponse,
     CloseListItem,
+    DemoSummaryResponse,
     DeterministicRuleResult,
     DiagnoserOutput,
     EvalReport,
@@ -43,10 +46,11 @@ from backend.gstfirm.db.database import (
     init_db,
     list_closes,
     log_risk_simulation,
+    reset_demo_closes,
     revert_audit_log,
     save_close,
 )
-from backend.gstfirm.pipeline import run_monthly_close
+from backend.gstfirm.pipeline import CANONICAL_DEMO_CLOSE_ID, run_monthly_close
 from backend.gstfirm.rules.gstin import (
     validate_gstin,
     validate_invoice_arithmetic,
@@ -55,8 +59,11 @@ from backend.gstfirm.rules.gstin import (
 from backend.gstfirm.rules.risk_simulator import simulate_tax_risk
 from backend.gstfirm.rules.vendor_risk import score_suppliers
 
+load_dotenv(override=False)
+
 REPO_ROOT = Path(__file__).resolve().parents[3]
 DATA_DIR = REPO_ROOT / "backend" / "data"
+EVALS_DIR = REPO_ROOT / "evals"
 
 
 @asynccontextmanager
@@ -87,13 +94,116 @@ app.add_middleware(
 
 @app.get("/api/health")
 def health_check() -> dict[str, object]:
-    mock_llm = os.getenv("MOCK_LLM", "true").strip().lower() in {"1", "true", "yes"}
-    return {"ok": True, "version": "0.1.0", "mock_llm": mock_llm}
+    mock_llm = _is_mock_mode()
+    agent1_model, agent2_model = get_agent_models(force_mock=mock_llm)
+    return {
+        "ok": True,
+        "version": "0.1.0",
+        "mock_llm": mock_llm,
+        "execution_mode": "OFFLINE_MOCK" if mock_llm else "LIVE_LLM",
+        "agent1_model": agent1_model,
+        "agent2_model": agent2_model,
+    }
+
+
+@app.post("/api/demo/reset")
+def reset_demo(all_demos: bool = Query(default=True)) -> dict[str, object]:
+    deleted = reset_demo_closes(
+        fixed_close_id=CANONICAL_DEMO_CLOSE_ID,
+        delete_all_period_demos=all_demos,
+    )
+    return {"ok": True, "canonical_close_id": CANONICAL_DEMO_CLOSE_ID, "deleted_closes": deleted}
+
+
+def _compute_canonical_exception_breakdown(detail: CloseDetailResponse | None) -> tuple[int, int, int, dict[str, int]]:
+    if detail is not None:
+        breakdown: dict[str, int] = {}
+        for rec in detail.invoices:
+            flags = set(rec.rule_result.rule_flags)
+            if rec.final_status == "AUTO_APPROVED":
+                key = "exact_clean"
+            elif "AGENT_AUDITOR_DISAGREEMENT" in flags:
+                key = "dual_agent_disagreement"
+            elif "RULE_37_180D_REVERSAL" in flags:
+                key = "rule_37_180d_reversal"
+            elif "RCM_SEC_9_3" in flags:
+                key = "rcm_sec_9_3"
+            elif "POS_TAX_SPLIT_ERROR" in flags or "INVALID_GSTIN_CHECKSUM" in flags or "INVALID_GSTIN_FORMAT" in flags:
+                key = "invalid_gstin_or_pos"
+            elif rec.diagnoser.blocked_itc_sec_17_5 or "BLOCKED_ITC_SEC_17_5" in flags:
+                key = "sec_17_5_blocked"
+            elif rec.final_bucket == "PROBABLE_FUZZY_MATCH":
+                key = "fuzzy_match"
+            elif rec.final_bucket == "AMOUNT_MISMATCH":
+                key = "amount_mismatch"
+            elif "OVER_SINGLE_INVOICE_CAP" in flags:
+                key = "over_firm_policy_cap"
+            elif rec.final_bucket == "MISSING_IN_2B":
+                key = "missing_in_2b"
+            else:
+                key = "other_ca_review"
+            breakdown[key] = breakdown.get(key, 0) + 1
+        return (
+            detail.summary.total_invoices,
+            detail.summary.auto_approved_count,
+            detail.summary.pending_ca_review_count,
+            breakdown,
+        )
+
+    gt_path = DATA_DIR / "ground_truth.json"
+    if not gt_path.exists():
+        return 0, 0, 0, {}
+    gt = json.loads(gt_path.read_text(encoding="utf-8"))
+    rows = gt.get("invoices", [])
+    breakdown = {}
+    auto_ok = 0
+    paused = 0
+    for row in rows:
+        if row.get("expected_needs_ca_review"):
+            paused += 1
+        else:
+            auto_ok += 1
+        scenario = str(row.get("scenario", "OTHER")).lower()
+        breakdown[scenario] = breakdown.get(scenario, 0) + 1
+    return len(rows), auto_ok, paused, breakdown
+
+
+@app.get("/api/demo-summary", response_model=DemoSummaryResponse)
+def get_demo_summary() -> DemoSummaryResponse:
+    policy = PolicyConfig()
+    stored = get_close_detail(CANONICAL_DEMO_CLOSE_ID)
+    total_bills, auto_approved, paused_for_ca, breakdown = _compute_canonical_exception_breakdown(stored)
+
+    heldout_eval: dict | None = None
+    heldout_path = EVALS_DIR / "latest_eval_report.json"
+    if heldout_path.exists():
+        heldout_eval = json.loads(heldout_path.read_text(encoding="utf-8"))
+
+    canonical_eval: dict | None = None
+    canonical_eval_path = DATA_DIR / "evals" / "latest_report.json"
+    if canonical_eval_path.exists():
+        canonical_eval = json.loads(canonical_eval_path.read_text(encoding="utf-8"))
+
+    mock_llm = stored.summary.mock_llm if stored is not None else _is_mock_mode()
+    return DemoSummaryResponse(
+        client_name=policy.client_name,
+        client_gstin=policy.client_gstin,
+        filing_period=policy.filing_period,
+        canonical_close_id=CANONICAL_DEMO_CLOSE_ID,
+        execution_mode="OFFLINE_MOCK" if mock_llm else "LIVE_LLM",
+        total_bills=total_bills,
+        auto_approved=auto_approved,
+        paused_for_ca=paused_for_ca,
+        exception_breakdown=breakdown,
+        heldout_eval=heldout_eval,
+        canonical_eval=canonical_eval,
+    )
 
 
 @app.post("/api/closes/sample", response_model=CloseDetailResponse)
 def create_sample_close(
     policy: PolicyConfig | None = Body(default=None),
+    use_mock: bool | None = Query(default=None),
 ) -> CloseDetailResponse:
     reg_path = DATA_DIR / "sample_purchase_register.json"
     gstr2b_path = DATA_DIR / "sample_gstr2b.json"
@@ -112,13 +222,22 @@ def create_sample_close(
         GSTR2BEntryInput.model_validate(item)
         for item in json.loads(gstr2b_path.read_text(encoding="utf-8"))
     ]
-    detail = run_monthly_close(effective_policy, invoices, gstr2b_entries)
-    return save_close(detail)
+    detail = run_monthly_close(
+        effective_policy,
+        invoices,
+        gstr2b_entries,
+        force_mock=use_mock,
+        close_id=CANONICAL_DEMO_CLOSE_ID,
+    )
+    return save_close(detail, replace_existing=True)
 
 
 @app.post("/api/closes", response_model=CloseDetailResponse)
-def create_close(req: CloseCreateRequest) -> CloseDetailResponse:
-    detail = run_monthly_close(req.policy, req.purchase_register, req.gstr2b)
+def create_close(
+    req: CloseCreateRequest,
+    use_mock: bool | None = Query(default=None),
+) -> CloseDetailResponse:
+    detail = run_monthly_close(req.policy, req.purchase_register, req.gstr2b, force_mock=use_mock)
     return save_close(detail)
 
 
@@ -194,6 +313,7 @@ def _mock_read_and_audit_bill(image_bytes: bytes) -> tuple[BillReadRawOutput, bo
             igst_paise=0,
             total_paise=1_180_000,
             confidence=0.62,
+            low_confidence_fields=["invoice_number", "supplier_gstin", "total_paise"],
             notes="Mock blurry bill photo extraction",
         )
         return raw, False, "Low extraction confidence (<0.80) on blurry bill photo."
@@ -209,6 +329,7 @@ def _mock_read_and_audit_bill(image_bytes: bytes) -> tuple[BillReadRawOutput, bo
         igst_paise=0,
         total_paise=1_180_000,
         confidence=0.96,
+        low_confidence_fields=[],
         notes="Mock bill photo extraction",
     )
     return raw, True, "Mock auditor verified extracted invoice numbers and GSTIN."
@@ -255,12 +376,16 @@ def upload_bill_photo(
         raise HTTPException(status_code=400, detail="Uploaded bill photo is empty.")
 
     mime_type = file.content_type or "image/jpeg"
-    mock_llm = os.getenv("MOCK_LLM", "true").strip().lower() in {"1", "true", "yes"}
+    mock_llm = _is_mock_mode()
 
     try:
-        from backend.gstfirm.agents.bill_reader import read_and_audit_bill
+        from backend.gstfirm.agents.bill_reader import (
+            compute_field_confidences,
+            read_and_audit_bill,
+        )
 
         raw, auditor_agreed, auditor_reason = read_and_audit_bill(image_bytes, mime_type)
+        field_confidences = compute_field_confidences(raw)
     except ImportError as exc:
         if not mock_llm:
             raise HTTPException(
@@ -268,6 +393,17 @@ def upload_bill_photo(
                 detail="Bill photo vision reader is unavailable when MOCK_LLM=false.",
             ) from exc
         raw, auditor_agreed, auditor_reason = _mock_read_and_audit_bill(image_bytes)
+        field_confidences = {
+            "invoice_number": raw.confidence,
+            "supplier_gstin": raw.confidence,
+            "supplier_name": raw.confidence,
+            "invoice_date": raw.confidence,
+            "taxable_paise": raw.confidence,
+            "cgst_paise": raw.confidence,
+            "sgst_paise": raw.confidence,
+            "igst_paise": raw.confidence,
+            "total_paise": raw.confidence,
+        }
 
     existing_ids = {rec.input.invoice_id for rec in detail.invoices}
     idx = len(existing_ids) + 1
@@ -308,6 +444,7 @@ def upload_bill_photo(
         or not arithmetic_ok
         or not auditor_agreed
         or raw.confidence < 0.8
+        or len(raw.low_confidence_fields) > 0
         or "OVER_SINGLE_INVOICE_CAP" in rule_flags
     )
     status: BillPhotoStatus = "NEEDS_CA_REVIEW" if needs_ca_review else "AUTO_OK"
@@ -380,6 +517,8 @@ def upload_bill_photo(
         igst_paise=raw.igst_paise,
         total_paise=raw.total_paise,
         confidence=raw.confidence,
+        low_confidence_fields=raw.low_confidence_fields,
+        field_confidences=field_confidences,
         gstin_ok=gstin_ok,
         arithmetic_ok=arithmetic_ok,
         auditor_agreed=auditor_agreed,

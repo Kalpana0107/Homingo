@@ -189,6 +189,14 @@ def _recompute_summary_and_status(
         llm_cost_paise=existing_summary.llm_cost_paise,
         processing_time_ms=existing_summary.processing_time_ms,
         mock_llm=existing_summary.mock_llm,
+        execution_mode=existing_summary.execution_mode,
+        agent1_model=existing_summary.agent1_model,
+        agent2_model=existing_summary.agent2_model,
+        llm_calls_count=existing_summary.llm_calls_count,
+        input_tokens=existing_summary.input_tokens,
+        output_tokens=existing_summary.output_tokens,
+        estimated_cost_inr=existing_summary.estimated_cost_inr,
+        latency_ms=existing_summary.latency_ms or existing_summary.processing_time_ms,
     )
     updated_summary = build_gstr3b_summary(records, usage)
     new_status: CloseStatus = (
@@ -197,8 +205,40 @@ def _recompute_summary_and_status(
     return updated_summary, new_status
 
 
-def save_close(detail: CloseDetailResponse) -> CloseDetailResponse:
-    """Persist a new monthly close, its invoice records, and initial audit logs."""
+def _delete_close_in_conn(conn: sqlite3.Connection, close_id: str) -> int:
+    conn.execute("DELETE FROM audit_logs WHERE close_id = ?", (close_id,))
+    conn.execute("DELETE FROM invoices WHERE close_id = ?", (close_id,))
+    cur = conn.execute("DELETE FROM monthly_closes WHERE close_id = ?", (close_id,))
+    return int(cur.rowcount or 0)
+
+
+def reset_demo_closes(
+    fixed_close_id: str = "cls_202611_demo",
+    delete_all_period_demos: bool = False,
+) -> int:
+    """Clear canonical demo close (or legacy duplicate 2026-11 sample closes) from SQLite."""
+    with DB_LOCK:
+        with _connect() as conn:
+            _ensure_schema(conn)
+            deleted = 0
+            if delete_all_period_demos:
+                rows = conn.execute(
+                    "SELECT close_id FROM monthly_closes WHERE close_id = ? OR client_name = ?",
+                    (fixed_close_id, "BharatCraft Components Pvt Ltd"),
+                ).fetchall()
+                for row in rows:
+                    deleted += _delete_close_in_conn(conn, str(row["close_id"]))
+            else:
+                deleted += _delete_close_in_conn(conn, fixed_close_id)
+            conn.commit()
+            return deleted
+
+
+def save_close(
+    detail: CloseDetailResponse,
+    replace_existing: bool = False,
+) -> CloseDetailResponse:
+    """Persist a monthly close, its invoice records, and initial audit logs (idempotent when replace_existing=True)."""
     with DB_LOCK:
         with _connect() as conn:
             _ensure_schema(conn)
@@ -208,8 +248,11 @@ def save_close(detail: CloseDetailResponse) -> CloseDetailResponse:
                 (target_close_id,),
             ).fetchone()
             if exists is not None:
-                period_compact = detail.policy.filing_period.replace("-", "")
-                target_close_id = f"cls_{period_compact}_{uuid4().hex[:6]}"
+                if replace_existing:
+                    _delete_close_in_conn(conn, target_close_id)
+                else:
+                    period_compact = detail.policy.filing_period.replace("-", "")
+                    target_close_id = f"cls_{period_compact}_{uuid4().hex[:6]}"
 
             normalized = detail.model_copy(
                 update={

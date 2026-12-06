@@ -25,6 +25,9 @@ export const MOCK_HEALTH: HealthResponse = {
   ok: true,
   version: '0.1.0',
   mock_llm: true,
+  execution_mode: 'OFFLINE_MOCK',
+  agent1_model: 'mock-diagnoser',
+  agent2_model: 'mock-auditor',
 }
 
 /**
@@ -52,10 +55,20 @@ export const MOCK_CLOSE_DETAIL: CloseDetailResponse = {
     eligible_itc_paise: 180000,
     ineligible_blocked_itc_paise: 60000,
     at_risk_unmatched_itc_paise: 720000,
-    llm_tokens_used: 3680,
-    llm_cost_paise: 29,
-    processing_time_ms: 2840,
+    rule37_temp_reversal_paise: 0,
+    rcm_itc_paise: 0,
+    llm_tokens_used: 0,
+    llm_cost_paise: 0,
+    processing_time_ms: 140,
     mock_llm: true,
+    execution_mode: 'OFFLINE_MOCK',
+    agent1_model: 'mock-diagnoser',
+    agent2_model: 'mock-auditor',
+    llm_calls_count: 0,
+    input_tokens: 0,
+    output_tokens: 0,
+    estimated_cost_inr: 0,
+    latency_ms: 140,
     supplier_exposure_groups: [
       {
         supplier_name: 'Apex Fasteners Pvt Ltd',
@@ -84,6 +97,9 @@ export const MOCK_CLOSE_DETAIL: CloseDetailResponse = {
         sgst_paise: 90000,
         igst_paise: 0,
         total_paise: 1180000,
+        payment_status: 'PAID',
+        is_rcm: false,
+        place_of_supply: '27',
       },
       rule_result: {
         invoice_id: 'INV-01',
@@ -95,6 +111,10 @@ export const MOCK_CLOSE_DETAIL: CloseDetailResponse = {
         rule_notes: [
           'Exact GSTIN, invoice number, and tax match against G2B-01 within rounding tolerance.',
         ],
+        gstr3b_table_route: 'Table 4(A)(5) - All Other ITC',
+        non_statutory_firm_policy: false,
+        policy_flags: [],
+        statutory_flags: [],
       },
       diagnoser: {
         invoice_id: 'INV-01',
@@ -123,6 +143,7 @@ export const MOCK_CLOSE_DETAIL: CloseDetailResponse = {
       ca_review_reason: null,
       final_status: 'AUTO_APPROVED',
       ca_note: null,
+      gstr3b_routing: 'Table 4(A)(5) - All Other ITC',
     },
     {
       input: {
@@ -138,6 +159,9 @@ export const MOCK_CLOSE_DETAIL: CloseDetailResponse = {
         sgst_paise: 30000,
         igst_paise: 0,
         total_paise: 1260000,
+        payment_status: 'PAID',
+        is_rcm: false,
+        place_of_supply: '27',
       },
       rule_result: {
         invoice_id: 'INV-16',
@@ -149,6 +173,10 @@ export const MOCK_CLOSE_DETAIL: CloseDetailResponse = {
         rule_notes: [
           'Exact GSTIN, invoice number, and tax match against G2B-02 within rounding tolerance.',
         ],
+        gstr3b_table_route: 'Table 4(B)(1) - Permanent Reversal (Sec 17(5))',
+        non_statutory_firm_policy: false,
+        policy_flags: [],
+        statutory_flags: ['BLOCKED_ITC_SEC_17_5'],
       },
       diagnoser: {
         invoice_id: 'INV-16',
@@ -172,11 +200,12 @@ export const MOCK_CLOSE_DETAIL: CloseDetailResponse = {
           "Verified quote 'Team Diwali dinner and festive catering buffet'; escalated under Sec 17(5).",
       },
       final_bucket: 'EXACT_MATCH',
-      final_ims_action: 'ESCALATE_TO_CA',
+      final_ims_action: 'ACCEPT',
       needs_ca_review: true,
       ca_review_reason: 'Section 17(5) blocked ITC detected on exact GSTR-2B match',
       final_status: 'PENDING_CA_REVIEW',
       ca_note: null,
+      gstr3b_routing: 'IMS: ACCEPT -> Reverse in Table 4(B)(1)',
     },
     {
       input: {
@@ -192,6 +221,9 @@ export const MOCK_CLOSE_DETAIL: CloseDetailResponse = {
         sgst_paise: 225000,
         igst_paise: 0,
         total_paise: 2950000,
+        payment_status: 'PAID',
+        is_rcm: false,
+        place_of_supply: '27',
       },
       rule_result: {
         invoice_id: 'INV-18',
@@ -203,6 +235,10 @@ export const MOCK_CLOSE_DETAIL: CloseDetailResponse = {
         rule_notes: [
           'No matching GSTR-2B entry found for supplier 27AADCA5555K1Z2 and invoice AF/2026/088.',
         ],
+        gstr3b_table_route: 'Hold / Excluded - GSTR-2B Reconciliation',
+        non_statutory_firm_policy: false,
+        policy_flags: [],
+        statutory_flags: [],
       },
       diagnoser: {
         invoice_id: 'INV-18',
@@ -233,6 +269,7 @@ export const MOCK_CLOSE_DETAIL: CloseDetailResponse = {
         'Invoice missing in GSTR-2B; supplier GSTR-1 filing follow-up required',
       final_status: 'PENDING_CA_REVIEW',
       ca_note: null,
+      gstr3b_routing: 'Hold - Pending GSTR-2B Match / Vendor Follow-Up',
     },
     {
       input: {
@@ -248,6 +285,9 @@ export const MOCK_CLOSE_DETAIL: CloseDetailResponse = {
         sgst_paise: 135000,
         igst_paise: 0,
         total_paise: 1770000,
+        payment_status: 'PAID',
+        is_rcm: false,
+        place_of_supply: '27',
       },
       rule_result: {
         invoice_id: 'INV-19',
@@ -259,6 +299,10 @@ export const MOCK_CLOSE_DETAIL: CloseDetailResponse = {
         rule_notes: [
           'No matching GSTR-2B entry found for supplier 27AADCA5555K1Z2 and invoice AF/2026/094.',
         ],
+        gstr3b_table_route: 'Hold / Excluded - GSTR-2B Reconciliation',
+        non_statutory_firm_policy: false,
+        policy_flags: [],
+        statutory_flags: [],
       },
       diagnoser: {
         invoice_id: 'INV-19',
@@ -289,6 +333,7 @@ export const MOCK_CLOSE_DETAIL: CloseDetailResponse = {
         'Invoice missing in GSTR-2B; supplier GSTR-1 filing follow-up required',
       final_status: 'PENDING_CA_REVIEW',
       ca_note: null,
+      gstr3b_routing: 'Hold - Pending GSTR-2B Match / Vendor Follow-Up',
     },
   ],
   audit_logs: [
@@ -430,6 +475,18 @@ export const MOCK_BILL_READ_RESULT: BillReadResult = {
   igst_paise: 0,
   total_paise: 1180000,
   confidence: 0.96,
+  low_confidence_fields: [],
+  field_confidences: {
+    invoice_number: 0.96,
+    supplier_gstin: 0.96,
+    supplier_name: 0.96,
+    invoice_date: 0.96,
+    taxable_paise: 0.96,
+    cgst_paise: 0.96,
+    sgst_paise: 0.96,
+    igst_paise: 0.96,
+    total_paise: 0.96,
+  },
   gstin_ok: true,
   arithmetic_ok: true,
   auditor_agreed: true,

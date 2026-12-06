@@ -10,6 +10,7 @@ import {
   History,
   Layers,
   Menu,
+  RotateCcw,
   ShieldAlert,
   Wifi,
   WifiOff,
@@ -26,6 +27,7 @@ import {
   getSuppliers,
   getWhatsAppReminder,
   listCloses,
+  resetDemo,
   revertAuditLog,
   runCustomClose,
   runRiskSimulation,
@@ -109,10 +111,10 @@ const TOUR_STEPS: TourStep[] = [
     id: 'sidebar-guardrails',
     tab: 'intake',
     selector: '[data-tour="sidebar-guardrails"]',
-    badge: 'Sidebar · Policy Caps',
-    title: 'Deterministic Policy Guardrails',
+    badge: 'Sidebar · Firm Thresholds',
+    title: 'CA Firm Thresholds (Non-Statutory)',
     description:
-      'Pure Python enforces hard financial caps before AI agents ever run—never allowing an LLM to override statutory or policy limits.',
+      'Pure Python enforces configurable firm review caps before AI agents ever run. These ₹ limits are firm policy, deliberately separate from CGST statute.',
     highlights: [
       'Single Bill Cap: ₹50,000.00 (flags INV-20 automatically)',
       'Unmatched ITC Cap: ₹25,000.00 & Rounding Tolerance: ₹1.00',
@@ -252,6 +254,8 @@ export function App() {
   const [riskSimulation, setRiskSimulation] = useState<RiskSimulation | null>(
     null,
   )
+  const [isResettingDemo, setIsResettingDemo] = useState(false)
+  const [resetNotice, setResetNotice] = useState<string | null>(null)
 
   useEffect(() => {
     const root = document.documentElement
@@ -265,7 +269,7 @@ export function App() {
     if (metaTheme) {
       metaTheme.setAttribute(
         'content',
-        theme === 'dark' ? '#0B1219' : '#F7F5F0',
+        theme === 'dark' ? '#0F1211' : '#FFFFFF',
       )
     }
   }, [theme])
@@ -387,7 +391,7 @@ export function App() {
     return () => {
       cancelled = true
     }
-  }, [useMock])
+  }, [useMock, refreshSuppliers])
 
   function syncCloseListFromDetail(detail: CloseDetailResponse) {
     setCloseList((prev) => {
@@ -417,6 +421,47 @@ export function App() {
       if (err instanceof ApiError && err.status === 404) {
         setEvalReport(null)
       }
+    }
+  }
+
+  async function handleResetDemo() {
+    setIsResettingDemo(true)
+    setResetNotice(null)
+    try {
+      await resetDemo(useMock)
+      if (useMock) {
+        setCloseList(MOCK_CLOSE_LIST)
+        setCloseDetail(MOCK_CLOSE_DETAIL)
+        setSuppliers(MOCK_SUPPLIERS)
+        setRiskSimulation(null)
+        setLastBillPhotoResult(null)
+        setResetNotice('Offline demo replay reset.')
+        return
+      }
+
+      const refreshedList = await listCloses(false)
+      setCloseList(refreshedList)
+      setRiskSimulation(null)
+      setLastBillPhotoResult(null)
+      if (refreshedList.length > 0) {
+        const detail = await getCloseDetail(false, refreshedList[0].close_id)
+        setCloseDetail(detail)
+        await refreshSuppliers(detail.close_id, false)
+      } else {
+        setCloseDetail(null)
+        setSuppliers([])
+      }
+      setResetNotice('Demo database reset.')
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 404) {
+        setResetNotice('Reset endpoint not available on this backend build.')
+      } else {
+        setResetNotice(
+          err instanceof Error ? err.message : 'Unable to reset demo data.',
+        )
+      }
+    } finally {
+      setIsResettingDemo(false)
     }
   }
 
@@ -756,6 +801,9 @@ export function App() {
   }
 
   const activePolicy = closeDetail?.policy ?? DEFAULT_POLICY
+  const firmSingleBillCap = activePolicy.single_invoice_cap_paise
+  const firmUnmatchedItcCap = activePolicy.unmatched_itc_cap_paise
+  const firmRoundingTolerance = activePolicy.rounding_tolerance_paise
   const pendingCount = closeDetail?.summary.pending_ca_review_count ?? 0
   const totalInvoices = closeDetail?.summary.total_invoices ?? 0
   const auditCount = closeDetail?.audit_logs.length ?? 0
@@ -971,32 +1019,35 @@ export function App() {
                 </div>
               </div>
 
-              {/* Policy Guardrails Section */}
+              {/* CA Firm Thresholds (Non-Statutory) Section */}
               <div
                 data-tour="sidebar-guardrails"
                 className="border-b border-[#232A27] px-4 py-3.5"
               >
-                <div className="flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-wider text-[#8B9490]">
-                  <ShieldAlert className="h-3.5 w-3.5 text-amber-400" />
-                  <span>Policy Guardrails</span>
+                <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-[#8B9490]">
+                  <ShieldAlert className="h-3.5 w-3.5 shrink-0 text-amber-400" />
+                  <span>CA Firm Thresholds (Non-Statutory)</span>
                 </div>
+                <p className="mt-1 font-mono text-[10px] leading-relaxed text-[#6F7873]">
+                  Configurable firm policy · not CGST law
+                </p>
                 <dl className="mt-2.5 space-y-1.5 text-xs tabular-nums">
                   <div className="flex items-center justify-between">
                     <dt className="text-[#8B9490]">Single Bill Cap</dt>
                     <dd className="font-mono font-semibold text-zinc-100">
-                      {formatINR(activePolicy.single_invoice_cap_paise)}
+                      {formatINR(firmSingleBillCap)}
                     </dd>
                   </div>
                   <div className="flex items-center justify-between">
                     <dt className="text-[#8B9490]">Unmatched ITC Cap</dt>
                     <dd className="font-mono font-semibold text-zinc-100">
-                      {formatINR(activePolicy.unmatched_itc_cap_paise)}
+                      {formatINR(firmUnmatchedItcCap)}
                     </dd>
                   </div>
                   <div className="flex items-center justify-between">
                     <dt className="text-[#8B9490]">Tolerance</dt>
                     <dd className="font-mono font-medium text-zinc-300">
-                      {formatINR(activePolicy.rounding_tolerance_paise)}
+                      {formatINR(firmRoundingTolerance)}
                     </dd>
                   </div>
                 </dl>
@@ -1004,10 +1055,29 @@ export function App() {
 
               {/* Close History Flat List */}
               <div className="px-4 py-3.5">
-                <div className="flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-wider text-[#8B9490]">
-                  <History className="h-3.5 w-3.5" />
-                  <span>Close History</span>
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-wider text-[#8B9490]">
+                    <History className="h-3.5 w-3.5" />
+                    <span>Close History</span>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={isResettingDemo || isLoading}
+                    onClick={() => void handleResetDemo()}
+                    title="Reset demo data (POST /api/demo/reset)"
+                    className="btn-press inline-flex shrink-0 items-center gap-1 rounded-[2px] border border-[#232A27] bg-[#161B19] px-1.5 py-0.5 font-mono text-[10px] font-medium text-[#8B9490] hover:border-zinc-600 hover:text-zinc-100 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    <RotateCcw
+                      className={`h-3 w-3 ${isResettingDemo ? 'animate-spin' : ''}`}
+                    />
+                    Reset Demo
+                  </button>
                 </div>
+                {resetNotice && (
+                  <p className="mt-1.5 font-mono text-[10px] leading-relaxed text-amber-300/90">
+                    {resetNotice}
+                  </p>
+                )}
                 <div className="mt-2 divide-y divide-[#232A27] border-t border-[#232A27]">
                   {closeList.length === 0 ? (
                     <p className="py-3 text-xs text-[#8B9490]">
@@ -1028,26 +1098,19 @@ export function App() {
                               : 'border-l-transparent hover:bg-[#161B19]/60'
                           }`}
                         >
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="truncate font-mono text-xs font-semibold tabular-nums text-zinc-100">
-                              {item.close_id}
-                            </span>
-                            <span
-                              aria-hidden="true"
-                              className={`h-1.5 w-1.5 shrink-0 rounded-full ${
-                                item.pending_ca_review_count > 0
-                                  ? 'bg-amber-400'
-                                  : 'bg-emerald-400'
-                              }`}
-                            />
-                          </div>
-                          <div className="mt-1 flex items-center justify-between font-mono text-[11px] tabular-nums text-[#8B9490]">
-                            <span>
+                          <span className="block truncate font-mono text-xs font-semibold tabular-nums text-zinc-100">
+                            {item.close_id}
+                          </span>
+                          <span className="mt-1 flex flex-wrap items-center gap-x-1.5 font-mono text-[11px] leading-snug tabular-nums text-[#8B9490]">
+                            <span className="whitespace-nowrap">
                               {item.total_invoices} bills ·{' '}
                               {item.pending_ca_review_count} pending
                             </span>
-                            <span>{formatTimestampIST(item.updated_at_utc)}</span>
-                          </div>
+                            <span aria-hidden="true">·</span>
+                            <span className="truncate">
+                              {formatTimestampIST(item.updated_at_utc)}
+                            </span>
+                          </span>
                         </button>
                       )
                     })
@@ -1074,7 +1137,7 @@ export function App() {
       </aside>
 
       {/* Main Ledger Workspace */}
-      <div className="min-w-0 flex-1 bg-white dark:bg-zinc-950">
+      <div className="min-w-0 flex-1 bg-zinc-50 bg-tech-grid dark:bg-zinc-950">
         {/* Razor Top Tab Bar (h-12, underline editorial tabs) */}
         <header className="flex h-12 items-center justify-between gap-3 border-b border-zinc-200 bg-white px-5 dark:border-zinc-800 dark:bg-zinc-950">
           <nav
@@ -1202,6 +1265,12 @@ export function App() {
             />
           )}
         </main>
+
+        <footer className="border-t border-zinc-200 bg-white px-5 py-3 dark:border-zinc-800 dark:bg-zinc-950">
+          <p className="font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
+            Compliance assistant for CA review — not statutory legal advice.
+          </p>
+        </footer>
       </div>
 
       <GuidedTour

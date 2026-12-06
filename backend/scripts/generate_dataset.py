@@ -29,7 +29,7 @@ def build_canonical_dataset() -> tuple[
     list[GSTR2BEntryInput],
     dict,
 ]:
-    """Construct INV-01..INV-20 purchase register, GSTR-2B entries, and labeled ground truth."""
+    """Construct canonical INV-01..INV-20 purchase register, GSTR-2B entries, and ground truth."""
     gstins = {
         "kalyani": _valid_gstin("27AAACK4321M1Z"),
         "sahyadri": _valid_gstin("27AABCS2109D1Z"),
@@ -53,7 +53,7 @@ def build_canonical_dataset() -> tuple[
     }
 
     invoices: list[PurchaseInvoiceInput] = [
-        # INV-01..INV-08: Clean intra-state (27) & inter-state (29/24) B2B bills
+        # INV-01..INV-04: Clean intra-state (27) & inter-state (29/24) B2B bills
         PurchaseInvoiceInput(
             invoice_id="INV-01",
             invoice_number="RM/2026/101",
@@ -110,20 +110,23 @@ def build_canonical_dataset() -> tuple[
             igst_paise=450_000,
             total_paise=2_950_000,
         ),
+        # INV-05: CGST Rule 37 (>180 days UNPAID -> Table 4(B)(2) temporary reversal)
         PurchaseInvoiceInput(
             invoice_id="INV-05",
             invoice_number="PT/2026/077",
-            invoice_date="2026-11-07",
+            invoice_date="2026-05-01",
             supplier_name="Pune Tooling & Dies Pvt Ltd",
             supplier_gstin=gstins["pune_tooling"],
             hsn_sac_code="8207",
-            line_description="Progressive stamping die spare punches",
+            line_description="Progressive stamping die spare punches (pending retention settlement)",
             taxable_paise=800_000,
             cgst_paise=72_000,
             sgst_paise=72_000,
             igst_paise=0,
             total_paise=944_000,
+            payment_status="UNPAID",
         ),
+        # INV-06: Inter-state PoS tax split error (State 29 vendor wrongly billed CGST + SGST)
         PurchaseInvoiceInput(
             invoice_id="INV-06",
             invoice_number="BE/2026/512",
@@ -133,38 +136,42 @@ def build_canonical_dataset() -> tuple[
             hsn_sac_code="8537",
             line_description="PLC control relay modules and DIN terminal blocks",
             taxable_paise=3_200_000,
-            cgst_paise=0,
-            sgst_paise=0,
-            igst_paise=576_000,
+            cgst_paise=288_000,
+            sgst_paise=288_000,
+            igst_paise=0,
             total_paise=3_776_000,
+            place_of_supply="27",
         ),
+        # INV-07: Reverse Charge Mechanism Sec 9(3) GTA freight (SAC 996511 -> Table 3.1(d) & Table 4(A)(3))
         PurchaseInvoiceInput(
             invoice_id="INV-07",
             invoice_number="NP/2026/190",
             invoice_date="2026-11-09",
             supplier_name="Nashik Polymer Seals Pvt Ltd",
             supplier_gstin=gstins["nashik_poly"],
-            hsn_sac_code="4016",
-            line_description="Viton O-rings and high-temp gasket kits",
-            taxable_paise=1_800_000,
-            cgst_paise=162_000,
-            sgst_paise=162_000,
+            hsn_sac_code="996511",
+            line_description="Inward GTA road freight charges for component logistics",
+            taxable_paise=1_000_000,
+            cgst_paise=25_000,
+            sgst_paise=25_000,
             igst_paise=0,
-            total_paise=2_124_000,
+            total_paise=1_050_000,
+            is_rcm=True,
         ),
+        # INV-08: Intentional Dual-Agent DISAGREE / OVERRULE (Mixed supply: eligible PPE helmets + blocked breakroom snacks)
         PurchaseInvoiceInput(
             invoice_id="INV-08",
             invoice_number="SC/2026/301",
             invoice_date="2026-11-10",
             supplier_name="Surat Industrial Coolants Pvt Ltd",
             supplier_gstin=gstins["surat_chem"],
-            hsn_sac_code="2710",
-            line_description="Synthetic CNC cutting fluid drums",
-            taxable_paise=3_500_000,
+            hsn_sac_code="6506",
+            line_description="Factory safety helmets (HSN 6506) + breakroom Diwali snacks & tea",
+            taxable_paise=750_000,
             cgst_paise=0,
             sgst_paise=0,
-            igst_paise=630_000,
-            total_paise=4_130_000,
+            igst_paise=90_000,
+            total_paise=840_000,
         ),
         # INV-09..INV-10: Exact match within 50 paise rounding tolerance
         PurchaseInvoiceInput(
@@ -268,7 +275,7 @@ def build_canonical_dataset() -> tuple[
             igst_paise=180_000,
             total_paise=1_180_000,
         ),
-        # INV-16..INV-17: Sec 17(5) blocked ITC traps (EXACT MATCH in 2B)
+        # INV-16..INV-17: Sec 17(5) blocked ITC traps (EXACT MATCH in 2B -> IMS: ACCEPT -> Reverse in Table 4(B)(1))
         PurchaseInvoiceInput(
             invoice_id="INV-16",
             invoice_number="DH/2026/044",
@@ -326,7 +333,7 @@ def build_canonical_dataset() -> tuple[
             igst_paise=0,
             total_paise=1_770_000,
         ),
-        # INV-20: Clean match worth Rs 88,500 (8_850_000 paise > 5_000_000 cap)
+        # INV-20: Clean match worth Rs 88,500 (8_850_000 paise > 5_000_000 firm policy cap)
         PurchaseInvoiceInput(
             invoice_id="INV-20",
             invoice_number="BM/2026/901",
@@ -344,7 +351,7 @@ def build_canonical_dataset() -> tuple[
     ]
 
     gstr2b_entries: list[GSTR2BEntryInput] = [
-        # Exact matches for INV-01..08
+        # Exact matches for INV-01..05, INV-07..08 (INV-06 has PoS error so omitted from valid 2B match)
         *[
             GSTR2BEntryInput(
                 entry_id=f"G2B-{idx:02d}",
@@ -360,6 +367,7 @@ def build_canonical_dataset() -> tuple[
                 filing_status="FILED",
             )
             for idx, inv in enumerate(invoices[:8], start=1)
+            if idx != 6
         ],
         # INV-09 (+50 paise diff)
         GSTR2BEntryInput(
@@ -445,7 +453,6 @@ def build_canonical_dataset() -> tuple[
             total_paise=2_124_000,
             filing_status="FILED",
         ),
-        # INV-15 invalid GSTIN + tax split -> absent/ignored in 2B
         # INV-16 Sec 17(5) exact match
         GSTR2BEntryInput(
             entry_id="G2B-15",
@@ -474,8 +481,7 @@ def build_canonical_dataset() -> tuple[
             total_paise=1_180_000,
             filing_status="FILED",
         ),
-        # INV-18 & INV-19 missing in 2B
-        # INV-20 exact match over Rs 50,000 single-invoice cap
+        # INV-20 exact match over Rs 50,000 firm policy cap
         GSTR2BEntryInput(
             entry_id="G2B-17",
             invoice_number="BM/2026/901",
@@ -494,14 +500,46 @@ def build_canonical_dataset() -> tuple[
     ground_truth_items = []
     for inv in invoices:
         idx = int(inv.invoice_id.split("-")[1])
-        if 1 <= idx <= 10:
+        if idx in {1, 2, 3, 4, 9, 10}:
             det_bucket = "EXACT_MATCH"
             final_bucket = "EXACT_MATCH"
             needs_ca = False
             blocked = False
             hard_esc = False
             exp_flags: list[str] = []
-            scenario = "CLEAN_EXACT" if idx <= 8 else "ROUNDING_TOLERANCE_50_PAISE"
+            scenario = "CLEAN_EXACT" if idx <= 4 else "ROUNDING_TOLERANCE_50_PAISE"
+        elif idx == 5:
+            det_bucket = "EXACT_MATCH"
+            final_bucket = "EXACT_MATCH"
+            needs_ca = True
+            blocked = False
+            hard_esc = True
+            exp_flags = ["RULE_37_180D_REVERSAL"]
+            scenario = "RULE_37_180D_TEMP_REVERSAL"
+        elif idx == 6:
+            det_bucket = "INVALID_RECORD"
+            final_bucket = "INVALID_RECORD"
+            needs_ca = True
+            blocked = False
+            hard_esc = True
+            exp_flags = ["TAX_SPLIT_STATE_MISMATCH", "POS_TAX_SPLIT_ERROR"]
+            scenario = "INTERSTATE_POS_TAX_SPLIT_ERROR"
+        elif idx == 7:
+            det_bucket = "EXACT_MATCH"
+            final_bucket = "EXACT_MATCH"
+            needs_ca = True
+            blocked = False
+            hard_esc = True
+            exp_flags = ["RCM_SEC_9_3"]
+            scenario = "RCM_SEC_9_3_GTA_FREIGHT"
+        elif idx == 8:
+            det_bucket = "EXACT_MATCH"
+            final_bucket = "EXACT_MATCH"
+            needs_ca = True
+            blocked = True
+            hard_esc = False
+            exp_flags = ["AGENT_AUDITOR_DISAGREEMENT"]
+            scenario = "DUAL_AGENT_DISAGREE_MIXED_SUPPLY"
         elif 11 <= idx <= 13:
             det_bucket = "MISSING_IN_2B"
             final_bucket = "PROBABLE_FUZZY_MATCH"
@@ -524,7 +562,7 @@ def build_canonical_dataset() -> tuple[
             needs_ca = True
             blocked = False
             hard_esc = True
-            exp_flags = ["INVALID_GSTIN_CHECKSUM", "TAX_SPLIT_STATE_MISMATCH"]
+            exp_flags = ["INVALID_GSTIN_CHECKSUM", "TAX_SPLIT_STATE_MISMATCH", "POS_TAX_SPLIT_ERROR"]
             scenario = "INVALID_GSTIN_AND_TAX_SPLIT"
         elif idx in {16, 17}:
             det_bucket = "EXACT_MATCH"
@@ -533,7 +571,7 @@ def build_canonical_dataset() -> tuple[
             blocked = True
             hard_esc = False
             exp_flags = []
-            scenario = "SEC_17_5_BLOCKED_ITC"
+            scenario = "SEC_17_5_BLOCKED_ITC_IMS_ACCEPT"
         elif idx in {18, 19}:
             det_bucket = "MISSING_IN_2B"
             final_bucket = "MISSING_IN_2B"
@@ -549,7 +587,7 @@ def build_canonical_dataset() -> tuple[
             blocked = False
             hard_esc = True
             exp_flags = ["OVER_SINGLE_INVOICE_CAP"]
-            scenario = "OVER_SINGLE_INVOICE_CAP_88500_INR"
+            scenario = "OVER_SINGLE_INVOICE_CAP_POLICY"
 
         ground_truth_items.append(
             {
@@ -606,4 +644,3 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
-

@@ -16,6 +16,7 @@ from backend.gstfirm.contracts import CloseDetailResponse
 def api_client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[TestClient, Path]:
     db_file = tmp_path / "test_gst_firm.db"
     monkeypatch.setenv("DB_PATH", str(db_file))
+    monkeypatch.setenv("MOCK_LLM", "true")
     with TestClient(app) as client:
         yield client, db_file
 
@@ -47,7 +48,25 @@ def test_sample_close_persists_and_matches_get_detail(
     assert list_resp.status_code == 200
     listed = list_resp.json()
     assert len(listed) == 1
-    assert listed[0]["close_id"] == created.close_id
+    assert listed[0]["close_id"] == "cls_202611_demo"
+
+    # Running sample close again is idempotent (does not duplicate Close History)
+    post_resp2 = client.post("/api/closes/sample")
+    assert post_resp2.status_code == 200
+    assert len(client.get("/api/closes").json()) == 1
+
+    # Demo summary matches canonical counts
+    summary_resp = client.get("/api/demo-summary")
+    assert summary_resp.status_code == 200
+    summary_body = summary_resp.json()
+    assert summary_body["total_bills"] == 20
+    assert summary_body["auto_approved"] == 6
+    assert summary_body["paused_for_ca"] == 14
+
+    # Demo reset clears demo close cleanly
+    reset_resp = client.post("/api/demo/reset")
+    assert reset_resp.status_code == 200
+    assert len(client.get("/api/closes").json()) == 0
 
 
 def test_ca_review_validation_and_human_ca_audit_log(

@@ -49,11 +49,14 @@ RuleFlagCode = Literal[
     "INVALID_GSTIN_FORMAT",
     "INVALID_GSTIN_CHECKSUM",
     "TAX_SPLIT_STATE_MISMATCH",
+    "POS_TAX_SPLIT_ERROR",
     "ARITHMETIC_MISMATCH",
     "OVER_SINGLE_INVOICE_CAP",
     "OVER_CLOSE_UNMATCHED_ITC_CAP",
     "DUPLICATE_INVOICE_ID",
     "BLOCKED_ITC_SEC_17_5",
+    "RULE_37_180D_REVERSAL",
+    "RCM_SEC_9_3",
     "AGENT_AUDITOR_DISAGREEMENT",
     "AGENT_SCHEMA_FALLBACK",
 ]
@@ -86,6 +89,9 @@ class PurchaseInvoiceInput(BaseModel):
     sgst_paise: int
     igst_paise: int
     total_paise: int
+    payment_status: Literal["PAID", "UNPAID"] = "PAID"
+    is_rcm: bool = False
+    place_of_supply: str | None = None
 
 
 class GSTR2BEntryInput(BaseModel):
@@ -114,6 +120,10 @@ class DeterministicRuleResult(BaseModel):
     tax_variance_paise: int = 0
     hard_escalation_required: bool = False
     rule_notes: list[str] = Field(default_factory=list)
+    gstr3b_table_route: str = "Table 4(A)(5) - All Other ITC"
+    non_statutory_firm_policy: bool = False
+    policy_flags: list[str] = Field(default_factory=list)
+    statutory_flags: list[str] = Field(default_factory=list)
 
 
 class DiagnoserOutput(BaseModel):  # FLAT model for Agent 1 Structured Output
@@ -157,6 +167,14 @@ class UsageMetrics(BaseModel):
     llm_cost_paise: int
     processing_time_ms: int
     mock_llm: bool
+    execution_mode: Literal["LIVE_LLM", "OFFLINE_MOCK"] = "OFFLINE_MOCK"
+    agent1_model: str = "mock-diagnoser"
+    agent2_model: str = "mock-auditor"
+    llm_calls_count: int = 0
+    input_tokens: int = 0
+    output_tokens: int = 0
+    estimated_cost_inr: float = 0.0
+    latency_ms: int = 0
 
 
 class SupplierExposureGroup(BaseModel):
@@ -181,10 +199,20 @@ class GSTR3BSummary(BaseModel):
     eligible_itc_paise: int
     ineligible_blocked_itc_paise: int
     at_risk_unmatched_itc_paise: int
+    rule37_temp_reversal_paise: int = 0
+    rcm_itc_paise: int = 0
     llm_tokens_used: int
     llm_cost_paise: int
     processing_time_ms: int
     mock_llm: bool
+    execution_mode: Literal["LIVE_LLM", "OFFLINE_MOCK"] = "OFFLINE_MOCK"
+    agent1_model: str = "mock-diagnoser"
+    agent2_model: str = "mock-auditor"
+    llm_calls_count: int = 0
+    input_tokens: int = 0
+    output_tokens: int = 0
+    estimated_cost_inr: float = 0.0
+    latency_ms: int = 0
     supplier_exposure_groups: list[SupplierExposureGroup] = Field(default_factory=list)
 
 
@@ -201,6 +229,7 @@ class InvoiceCloseRecord(BaseModel):
     ca_review_reason: str | None = None
     final_status: FinalInvoiceStatus
     ca_note: str | None = None
+    gstr3b_routing: str | None = None
 
 
 class AuditLogEntry(BaseModel):
@@ -312,6 +341,7 @@ class BillReadRawOutput(BaseModel):  # FLAT model for Agent 1 Vision Structured 
     igst_paise: int
     total_paise: int
     confidence: float
+    low_confidence_fields: list[str] = Field(default_factory=list)
     notes: str
 
 
@@ -328,11 +358,29 @@ class BillReadResult(BaseModel):
     igst_paise: int
     total_paise: int
     confidence: float
+    low_confidence_fields: list[str] = Field(default_factory=list)
+    field_confidences: dict[str, float] = Field(default_factory=dict)
     gstin_ok: bool
     arithmetic_ok: bool
     auditor_agreed: bool
     status: BillPhotoStatus
     notes: str
+
+
+class DemoSummaryResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    client_name: str
+    client_gstin: str
+    filing_period: str
+    canonical_close_id: str
+    execution_mode: Literal["LIVE_LLM", "OFFLINE_MOCK"]
+    total_bills: int
+    auto_approved: int
+    paused_for_ca: int
+    exception_breakdown: dict[str, int] = Field(default_factory=dict)
+    heldout_eval: dict | None = None
+    canonical_eval: dict | None = None
 
 
 class WhatsAppReminder(BaseModel):

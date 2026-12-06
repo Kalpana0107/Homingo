@@ -59,6 +59,33 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Reusable architectural square grid — 32px cadence, neutral hairline. */
+.bg-tech-grid {
+  background-image:
+    linear-gradient(to right, rgba(9, 9, 11, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(9, 9, 11, 0.06) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+html.dark .bg-tech-grid {
+  background-image:
+    linear-gradient(to right, rgba(244, 244, 245, 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(244, 244, 245, 0.055) 1px, transparent 1px);
+}
+
+.bg-tech-grid-faint {
+  background-image:
+    linear-gradient(to right, rgba(9, 9, 11, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(9, 9, 11, 0.035) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+html.dark .bg-tech-grid-faint {
+  background-image:
+    linear-gradient(to right, rgba(244, 244, 245, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(244, 244, 245, 0.035) 1px, transparent 1px);
+}
+
 @keyframes panelEnter {
   from {
     opacity: 0;

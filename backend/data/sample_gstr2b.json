@@ -54,7 +54,7 @@
   {
     "entry_id": "G2B-05",
     "invoice_number": "PT/2026/077",
-    "invoice_date": "2026-11-07",
+    "invoice_date": "2026-05-01",
     "supplier_name": "Pune Tooling & Dies Pvt Ltd",
     "supplier_gstin": "27AABCP6677G1Z3",
     "taxable_paise": 800000,
@@ -65,29 +65,16 @@
     "filing_status": "FILED"
   },
   {
-    "entry_id": "G2B-06",
-    "invoice_number": "BE/2026/512",
-    "invoice_date": "2026-11-08",
-    "supplier_name": "Bengaluru Controls & Drives Pvt Ltd",
-    "supplier_gstin": "29AAACB7788H1Z6",
-    "taxable_paise": 3200000,
-    "cgst_paise": 0,
-    "sgst_paise": 0,
-    "igst_paise": 576000,
-    "total_paise": 3776000,
-    "filing_status": "FILED"
-  },
-  {
     "entry_id": "G2B-07",
     "invoice_number": "NP/2026/190",
     "invoice_date": "2026-11-09",
     "supplier_name": "Nashik Polymer Seals Pvt Ltd",
     "supplier_gstin": "27AAACN8899J1ZN",
-    "taxable_paise": 1800000,
-    "cgst_paise": 162000,
-    "sgst_paise": 162000,
+    "taxable_paise": 1000000,
+    "cgst_paise": 25000,
+    "sgst_paise": 25000,
     "igst_paise": 0,
-    "total_paise": 2124000,
+    "total_paise": 1050000,
     "filing_status": "FILED"
   },
   {
@@ -96,11 +83,11 @@
     "invoice_date": "2026-11-10",
     "supplier_name": "Surat Industrial Coolants Pvt Ltd",
     "supplier_gstin": "24AAACS9900K1ZA",
-    "taxable_paise": 3500000,
+    "taxable_paise": 750000,
     "cgst_paise": 0,
     "sgst_paise": 0,
-    "igst_paise": 630000,
-    "total_paise": 4130000,
+    "igst_paise": 90000,
+    "total_paise": 840000,
     "filing_status": "FILED"
   },
   {

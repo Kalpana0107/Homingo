@@ -41,11 +41,14 @@ export type RuleFlagCode =
   | 'INVALID_GSTIN_FORMAT'
   | 'INVALID_GSTIN_CHECKSUM'
   | 'TAX_SPLIT_STATE_MISMATCH'
+  | 'POS_TAX_SPLIT_ERROR'
   | 'ARITHMETIC_MISMATCH'
   | 'OVER_SINGLE_INVOICE_CAP'
   | 'OVER_CLOSE_UNMATCHED_ITC_CAP'
   | 'DUPLICATE_INVOICE_ID'
   | 'BLOCKED_ITC_SEC_17_5'
+  | 'RULE_37_180D_REVERSAL'
+  | 'RCM_SEC_9_3'
   | 'AGENT_AUDITOR_DISAGREEMENT'
   | 'AGENT_SCHEMA_FALLBACK'
 
@@ -61,6 +64,8 @@ export type RootCauseGroup =
 
 export type FilingStatus = 'FILED' | 'LATE_FILED'
 
+export type PaymentStatus = 'PAID' | 'UNPAID'
+
 export type CADecision = 'CA_APPROVED' | 'CA_REJECTED' | 'CA_OVERRIDDEN'
 
 export interface PolicyConfig {
@@ -72,6 +77,16 @@ export interface PolicyConfig {
   unmatched_itc_cap_paise: number
   rounding_tolerance_paise: number
 }
+
+/**
+ * Live vs offline execution mode reported by newer backend builds.
+ */
+export type ExecutionMode =
+  | 'LIVE_LLM'
+  | 'MOCK_LLM'
+  | 'OFFLINE_MOCK'
+  | 'OFFLINE'
+  | string
 
 export interface PurchaseInvoiceInput {
   invoice_id: string
@@ -86,6 +101,9 @@ export interface PurchaseInvoiceInput {
   sgst_paise: number
   igst_paise: number
   total_paise: number
+  payment_status: PaymentStatus
+  is_rcm: boolean
+  place_of_supply: string | null
 }
 
 export interface GSTR2BEntryInput {
@@ -110,6 +128,10 @@ export interface DeterministicRuleResult {
   tax_variance_paise: number
   hard_escalation_required: boolean
   rule_notes: string[]
+  gstr3b_table_route: string
+  non_statutory_firm_policy: boolean
+  policy_flags: string[]
+  statutory_flags: string[]
 }
 
 export interface DiagnoserOutput {
@@ -138,6 +160,14 @@ export interface UsageMetrics {
   llm_cost_paise: number
   processing_time_ms: number
   mock_llm: boolean
+  execution_mode: ExecutionMode
+  agent1_model: string
+  agent2_model: string
+  llm_calls_count: number
+  input_tokens: number
+  output_tokens: number
+  estimated_cost_inr: number
+  latency_ms: number
 }
 
 export interface SupplierExposureGroup {
@@ -158,10 +188,20 @@ export interface GSTR3BSummary {
   eligible_itc_paise: number
   ineligible_blocked_itc_paise: number
   at_risk_unmatched_itc_paise: number
+  rule37_temp_reversal_paise: number
+  rcm_itc_paise: number
   llm_tokens_used: number
   llm_cost_paise: number
   processing_time_ms: number
   mock_llm: boolean
+  execution_mode: ExecutionMode
+  agent1_model: string
+  agent2_model: string
+  llm_calls_count: number
+  input_tokens: number
+  output_tokens: number
+  estimated_cost_inr: number
+  latency_ms: number
   supplier_exposure_groups: SupplierExposureGroup[]
 }
 
@@ -176,6 +216,7 @@ export interface InvoiceCloseRecord {
   ca_review_reason: string | null
   final_status: FinalInvoiceStatus
   ca_note: string | null
+  gstr3b_routing: string | null
 }
 
 export interface AuditLogEntry {
@@ -247,6 +288,9 @@ export interface HealthResponse {
   ok: boolean
   version: string
   mock_llm: boolean
+  execution_mode: ExecutionMode
+  agent1_model: string
+  agent2_model: string
 }
 
 export type RiskBand = 'LOW' | 'MEDIUM' | 'HIGH'
@@ -279,6 +323,8 @@ export interface BillReadResult {
   igst_paise: number
   total_paise: number
   confidence: number
+  low_confidence_fields: string[]
+  field_confidences: Record<string, number>
   gstin_ok: boolean
   arithmetic_ok: boolean
   auditor_agreed: boolean
@@ -319,6 +365,32 @@ export interface RiskSimulation {
   verdict: SimVerdict
   disclaimer: string
   per_invoice_ids: string[]
+}
+
+/**
+ * GET /api/demo-summary — canonical landing-page metrics. The backend returns
+ * `heldout_eval` from `evals/latest_eval_report.json` and `canonical_eval` from
+ * `backend/data/evals/latest_report.json`; either may be null until generated.
+ */
+export interface DemoSummary {
+  client_name: string
+  client_gstin: string
+  filing_period: string
+  canonical_close_id: string
+  execution_mode: ExecutionMode
+  total_bills: number
+  auto_approved: number
+  paused_for_ca: number
+  exception_breakdown: Record<string, number>
+  heldout_eval: Record<string, unknown> | null
+  canonical_eval: Record<string, unknown> | null
+}
+
+/** POST /api/demo/reset */
+export interface DemoResetResponse {
+  ok: boolean
+  canonical_close_id: string
+  deleted_closes: number
 }
 
 

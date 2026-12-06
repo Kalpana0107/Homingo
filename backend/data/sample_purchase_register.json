@@ -11,7 +11,10 @@
     "cgst_paise": 90000,
     "sgst_paise": 90000,
     "igst_paise": 0,
-    "total_paise": 1180000
+    "total_paise": 1180000,
+    "payment_status": "PAID",
+    "is_rcm": false,
+    "place_of_supply": null
   },
   {
     "invoice_id": "INV-02",
@@ -25,7 +28,10 @@
     "cgst_paise": 135000,
     "sgst_paise": 135000,
     "igst_paise": 0,
-    "total_paise": 1770000
+    "total_paise": 1770000,
+    "payment_status": "PAID",
+    "is_rcm": false,
+    "place_of_supply": null
   },
   {
     "invoice_id": "INV-03",
@@ -39,7 +45,10 @@
     "cgst_paise": 0,
     "sgst_paise": 0,
     "igst_paise": 360000,
-    "total_paise": 2360000
+    "total_paise": 2360000,
+    "payment_status": "PAID",
+    "is_rcm": false,
+    "place_of_supply": null
   },
   {
     "invoice_id": "INV-04",
@@ -53,21 +62,27 @@
     "cgst_paise": 0,
     "sgst_paise": 0,
     "igst_paise": 450000,
-    "total_paise": 2950000
+    "total_paise": 2950000,
+    "payment_status": "PAID",
+    "is_rcm": false,
+    "place_of_supply": null
   },
   {
     "invoice_id": "INV-05",
     "invoice_number": "PT/2026/077",
-    "invoice_date": "2026-11-07",
+    "invoice_date": "2026-05-01",
     "supplier_name": "Pune Tooling & Dies Pvt Ltd",
     "supplier_gstin": "27AABCP6677G1Z3",
     "hsn_sac_code": "8207",
-    "line_description": "Progressive stamping die spare punches",
+    "line_description": "Progressive stamping die spare punches (pending retention settlement)",
     "taxable_paise": 800000,
     "cgst_paise": 72000,
     "sgst_paise": 72000,
     "igst_paise": 0,
-    "total_paise": 944000
+    "total_paise": 944000,
+    "payment_status": "UNPAID",
+    "is_rcm": false,
+    "place_of_supply": null
   },
   {
     "invoice_id": "INV-06",
@@ -78,10 +93,13 @@
     "hsn_sac_code": "8537",
     "line_description": "PLC control relay modules and DIN terminal blocks",
     "taxable_paise": 3200000,
-    "cgst_paise": 0,
-    "sgst_paise": 0,
-    "igst_paise": 576000,
-    "total_paise": 3776000
+    "cgst_paise": 288000,
+    "sgst_paise": 288000,
+    "igst_paise": 0,
+    "total_paise": 3776000,
+    "payment_status": "PAID",
+    "is_rcm": false,
+    "place_of_supply": "27"
   },
   {
     "invoice_id": "INV-07",
@@ -89,13 +107,16 @@
     "invoice_date": "2026-11-09",
     "supplier_name": "Nashik Polymer Seals Pvt Ltd",
     "supplier_gstin": "27AAACN8899J1ZN",
-    "hsn_sac_code": "4016",
-    "line_description": "Viton O-rings and high-temp gasket kits",
-    "taxable_paise": 1800000,
-    "cgst_paise": 162000,
-    "sgst_paise": 162000,
+    "hsn_sac_code": "996511",
+    "line_description": "Inward GTA road freight charges for component logistics",
+    "taxable_paise": 1000000,
+    "cgst_paise": 25000,
+    "sgst_paise": 25000,
     "igst_paise": 0,
-    "total_paise": 2124000
+    "total_paise": 1050000,
+    "payment_status": "PAID",
+    "is_rcm": true,
+    "place_of_supply": null
   },
   {
     "invoice_id": "INV-08",
@@ -103,13 +124,16 @@
     "invoice_date": "2026-11-10",
     "supplier_name": "Surat Industrial Coolants Pvt Ltd",
     "supplier_gstin": "24AAACS9900K1ZA",
-    "hsn_sac_code": "2710",
-    "line_description": "Synthetic CNC cutting fluid drums",
-    "taxable_paise": 3500000,
+    "hsn_sac_code": "6506",
+    "line_description": "Factory safety helmets (HSN 6506) + breakroom Diwali snacks & tea",
+    "taxable_paise": 750000,
     "cgst_paise": 0,
     "sgst_paise": 0,
-    "igst_paise": 630000,
-    "total_paise": 4130000
+    "igst_paise": 90000,
+    "total_paise": 840000,
+    "payment_status": "PAID",
+    "is_rcm": false,
+    "place_of_supply": null
   },
   {
     "invoice_id": "INV-09",
@@ -123,7 +147,10 @@
     "cgst_paise": 99000,
     "sgst_paise": 99000,
     "igst_paise": 0,
-    "total_paise": 1298000
+    "total_paise": 1298000,
+    "payment_status": "PAID",
+    "is_rcm": false,
+    "place_of_supply": null
   },
   {
     "invoice_id": "INV-10",
@@ -137,7 +164,10 @@
     "cgst_paise": 0,
     "sgst_paise": 0,
     "igst_paise": 252050,
-    "total_paise": 1652050
+    "total_paise": 1652050,
+    "payment_status": "PAID",
+    "is_rcm": false,
+    "place_of_supply": null
   },
   {
     "invoice_id": "INV-11",
@@ -151,7 +181,10 @@
     "cgst_paise": 90000,
     "sgst_paise": 90000,
     "igst_paise": 0,
-    "total_paise": 1180000
+    "total_paise": 1180000,
+    "payment_status": "PAID",
+    "is_rcm": false,
+    "place_of_supply": null
   },
   {
     "invoice_id": "INV-12",
@@ -165,7 +198,10 @@
     "cgst_paise": 0,
     "sgst_paise": 0,
     "igst_paise": 216000,
-    "total_paise": 1416000
+    "total_paise": 1416000,
+    "payment_status": "PAID",
+    "is_rcm": false,
+    "place_of_supply": null
   },
   {
     "invoice_id": "INV-13",
@@ -179,7 +215,10 @@
     "cgst_paise": 72000,
     "sgst_paise": 72000,
     "igst_paise": 0,
-    "total_paise": 944000
+    "total_paise": 944000,
+    "payment_status": "PAID",
+    "is_rcm": false,
+    "place_of_supply": null
   },
   {
     "invoice_id": "INV-14",
@@ -193,7 +232,10 @@
     "cgst_paise": 180000,
     "sgst_paise": 180000,
     "igst_paise": 0,
-    "total_paise": 2360000
+    "total_paise": 2360000,
+    "payment_status": "PAID",
+    "is_rcm": false,
+    "place_of_supply": null
   },
   {
     "invoice_id": "INV-15",
@@ -207,7 +249,10 @@
     "cgst_paise": 0,
     "sgst_paise": 0,
     "igst_paise": 180000,
-    "total_paise": 1180000
+    "total_paise": 1180000,
+    "payment_status": "PAID",
+    "is_rcm": false,
+    "place_of_supply": null
   },
   {
     "invoice_id": "INV-16",
@@ -221,7 +266,10 @@
     "cgst_paise": 30000,
     "sgst_paise": 30000,
     "igst_paise": 0,
-    "total_paise": 1260000
+    "total_paise": 1260000,
+    "payment_status": "PAID",
+    "is_rcm": false,
+    "place_of_supply": null
   },
   {
     "invoice_id": "INV-17",
@@ -235,7 +283,10 @@
     "cgst_paise": 90000,
     "sgst_paise": 90000,
     "igst_paise": 0,
-    "total_paise": 1180000
+    "total_paise": 1180000,
+    "payment_status": "PAID",
+    "is_rcm": false,
+    "place_of_supply": null
   },
   {
     "invoice_id": "INV-18",
@@ -249,7 +300,10 @@
     "cgst_paise": 225000,
     "sgst_paise": 225000,
     "igst_paise": 0,
-    "total_paise": 2950000
+    "total_paise": 2950000,
+    "payment_status": "PAID",
+    "is_rcm": false,
+    "place_of_supply": null
   },
   {
     "invoice_id": "INV-19",
@@ -263,7 +317,10 @@
     "cgst_paise": 135000,
     "sgst_paise": 135000,
     "igst_paise": 0,
-    "total_paise": 1770000
+    "total_paise": 1770000,
+    "payment_status": "PAID",
+    "is_rcm": false,
+    "place_of_supply": null
   },
   {
     "invoice_id": "INV-20",
@@ -277,6 +334,9 @@
     "cgst_paise": 0,
     "sgst_paise": 0,
     "igst_paise": 1350000,
-    "total_paise": 8850000
+    "total_paise": 8850000,
+    "payment_status": "PAID",
+    "is_rcm": false,
+    "place_of_supply": null
   }
 ]

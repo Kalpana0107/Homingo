@@ -17,6 +17,8 @@ from backend.gstfirm.contracts import (
 from backend.gstfirm.rules.matcher import evaluate_deterministic_rules
 from backend.gstfirm.rules.summary import build_gstr3b_summary
 
+CANONICAL_DEMO_CLOSE_ID = "cls_202611_demo"
+
 
 def _utc_now_iso() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -26,10 +28,21 @@ def run_monthly_close(
     policy: PolicyConfig,
     invoices: list[PurchaseInvoiceInput],
     gstr2b_entries: list[GSTR2BEntryInput],
+    force_mock: bool | None = None,
+    close_id: str | None = None,
 ) -> CloseDetailResponse:
     """Execute deterministic GST rules, 2-agent pipeline, safety checks, and GSTR-3B summary."""
     rule_results = evaluate_deterministic_rules(policy, invoices, gstr2b_entries)
-    records, usage = run_agent_pipeline(policy, invoices, gstr2b_entries, rule_results)
+    if force_mock is None:
+        records, usage = run_agent_pipeline(policy, invoices, gstr2b_entries, rule_results)
+    else:
+        records, usage = run_agent_pipeline(
+            policy,
+            invoices,
+            gstr2b_entries,
+            rule_results,
+            force_mock=force_mock,
+        )
 
     for rec in records:
         if rec.rule_result.hard_escalation_required and rec.final_status == "AUTO_APPROVED":
@@ -41,7 +54,7 @@ def run_monthly_close(
     summary = build_gstr3b_summary(records, usage)
 
     period_compact = policy.filing_period.replace("-", "")
-    close_id = f"cls_{period_compact}_{uuid4().hex[:6]}"
+    resolved_close_id = close_id or f"cls_{period_compact}_{uuid4().hex[:6]}"
     now_utc = _utc_now_iso()
 
     audit_logs: list[AuditLogEntry] = []
@@ -51,7 +64,7 @@ def run_monthly_close(
         audit_logs.append(
             AuditLogEntry(
                 log_id=f"log_{seq:03d}",
-                close_id=close_id,
+                close_id=resolved_close_id,
                 invoice_id=inv_id,
                 actor="SYSTEM_RULES",
                 action="RULES_EVALUATED",
@@ -69,7 +82,7 @@ def run_monthly_close(
         audit_logs.append(
             AuditLogEntry(
                 log_id=f"log_{seq:03d}",
-                close_id=close_id,
+                close_id=resolved_close_id,
                 invoice_id=inv_id,
                 actor="AGENT_DIAGNOSER",
                 action="DIAGNOSED",
@@ -87,7 +100,7 @@ def run_monthly_close(
         audit_logs.append(
             AuditLogEntry(
                 log_id=f"log_{seq:03d}",
-                close_id=close_id,
+                close_id=resolved_close_id,
                 invoice_id=inv_id,
                 actor="AGENT_AUDITOR",
                 action="AUDITED",
@@ -104,7 +117,7 @@ def run_monthly_close(
     )
 
     return CloseDetailResponse(
-        close_id=close_id,
+        close_id=resolved_close_id,
         status=status,
         policy=policy,
         created_at_utc=now_utc,

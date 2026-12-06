@@ -1,5 +1,5 @@
 {
-  "generated_at_utc": "2026-12-04T11:21:39Z",
+  "generated_at_utc": "2026-12-05T13:18:27Z",
   "mock_llm": true,
   "total_invoices": 20,
   "bucket_accuracy_pct": 100.0,
@@ -9,8 +9,8 @@
   "ca_escalation_precision_pct": 100.0,
   "hard_cap_violations": 0,
   "supplier_grouping_passed": true,
-  "total_runtime_s": 0.1,
-  "total_tokens": 14800,
+  "total_runtime_s": 0.161,
+  "total_tokens": 0,
   "total_cost_paise": 0,
   "manual_baseline_hours": 8.0,
   "manual_baseline_cost_paise": 750000,
@@ -60,40 +60,40 @@
       "expected_bucket": "EXACT_MATCH",
       "actual_bucket": "EXACT_MATCH",
       "bucket_ok": true,
-      "expected_needs_ca_review": false,
-      "actual_needs_ca_review": false,
+      "expected_needs_ca_review": true,
+      "actual_needs_ca_review": true,
       "blocked_itc_sec_17_5": false,
-      "final_status": "AUTO_APPROVED"
+      "final_status": "PENDING_CA_REVIEW"
     },
     {
       "invoice_id": "INV-06",
-      "expected_bucket": "EXACT_MATCH",
-      "actual_bucket": "EXACT_MATCH",
+      "expected_bucket": "INVALID_RECORD",
+      "actual_bucket": "INVALID_RECORD",
       "bucket_ok": true,
-      "expected_needs_ca_review": false,
-      "actual_needs_ca_review": false,
+      "expected_needs_ca_review": true,
+      "actual_needs_ca_review": true,
       "blocked_itc_sec_17_5": false,
-      "final_status": "AUTO_APPROVED"
+      "final_status": "PENDING_CA_REVIEW"
     },
     {
       "invoice_id": "INV-07",
       "expected_bucket": "EXACT_MATCH",
       "actual_bucket": "EXACT_MATCH",
       "bucket_ok": true,
-      "expected_needs_ca_review": false,
-      "actual_needs_ca_review": false,
+      "expected_needs_ca_review": true,
+      "actual_needs_ca_review": true,
       "blocked_itc_sec_17_5": false,
-      "final_status": "AUTO_APPROVED"
+      "final_status": "PENDING_CA_REVIEW"
     },
     {
       "invoice_id": "INV-08",
       "expected_bucket": "EXACT_MATCH",
       "actual_bucket": "EXACT_MATCH",
       "bucket_ok": true,
-      "expected_needs_ca_review": false,
-      "actual_needs_ca_review": false,
-      "blocked_itc_sec_17_5": false,
-      "final_status": "AUTO_APPROVED"
+      "expected_needs_ca_review": true,
+      "actual_needs_ca_review": true,
+      "blocked_itc_sec_17_5": true,
+      "final_status": "PENDING_CA_REVIEW"
     },
     {
       "invoice_id": "INV-09",

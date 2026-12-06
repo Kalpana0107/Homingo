@@ -26,6 +26,8 @@ def _invoice_tax_paise(record: InvoiceCloseRecord) -> int:
 
 
 def _is_blocked_record(record: InvoiceCloseRecord) -> bool:
+    if record.final_status in {"CA_APPROVED", "CA_OVERRIDDEN"} and record.final_ims_action == "ACCEPT":
+        return False
     return (
         record.diagnoser.blocked_itc_sec_17_5
         or "BLOCKED_ITC_SEC_17_5" in record.rule_result.rule_flags
@@ -34,8 +36,18 @@ def _is_blocked_record(record: InvoiceCloseRecord) -> bool:
     )
 
 
+def _is_rule37_temp_reversal(record: InvoiceCloseRecord) -> bool:
+    if record.final_status in {"CA_APPROVED", "CA_OVERRIDDEN"} and record.final_ims_action == "ACCEPT":
+        return False
+    return "RULE_37_180D_REVERSAL" in record.rule_result.rule_flags
+
+
+def _is_rcm_record(record: InvoiceCloseRecord) -> bool:
+    return "RCM_SEC_9_3" in record.rule_result.rule_flags
+
+
 def _is_eligible_record(record: InvoiceCloseRecord) -> bool:
-    if _is_blocked_record(record):
+    if _is_blocked_record(record) or _is_rule37_temp_reversal(record) or _is_rcm_record(record):
         return False
     if record.final_bucket != "EXACT_MATCH":
         return False
@@ -52,13 +64,15 @@ def build_gstr3b_summary(
     records: list[InvoiceCloseRecord],
     usage: UsageMetrics,
 ) -> GSTR3BSummary:
-    """Aggregate exact integer-paise GSTR-3B ITC totals and supplier exposure groups."""
+    """Aggregate exact integer-paise GSTR-3B ITC totals, Table 4(B)(2)/RCM buckets, and exposure groups."""
     auto_approved_count = 0
     pending_ca_review_count = 0
     ca_resolved_count = 0
     eligible_itc_paise = 0
     ineligible_blocked_itc_paise = 0
     at_risk_unmatched_itc_paise = 0
+    rule37_temp_reversal_paise = 0
+    rcm_itc_paise = 0
 
     grouped_records: dict[tuple[str, str], list[InvoiceCloseRecord]] = defaultdict(list)
 
@@ -73,6 +87,13 @@ def build_gstr3b_summary(
         tax = _invoice_tax_paise(rec)
         if _is_blocked_record(rec):
             ineligible_blocked_itc_paise += tax
+        elif _is_rule37_temp_reversal(rec):
+            rule37_temp_reversal_paise += tax
+            at_risk_unmatched_itc_paise += tax
+        elif _is_rcm_record(rec):
+            rcm_itc_paise += tax
+            if rec.final_status not in {"AUTO_APPROVED", "CA_APPROVED"}:
+                at_risk_unmatched_itc_paise += tax
         elif _is_eligible_record(rec):
             eligible_itc_paise += tax
         else:
@@ -120,10 +141,20 @@ def build_gstr3b_summary(
         eligible_itc_paise=eligible_itc_paise,
         ineligible_blocked_itc_paise=ineligible_blocked_itc_paise,
         at_risk_unmatched_itc_paise=at_risk_unmatched_itc_paise,
+        rule37_temp_reversal_paise=rule37_temp_reversal_paise,
+        rcm_itc_paise=rcm_itc_paise,
         llm_tokens_used=usage.llm_tokens_used,
         llm_cost_paise=usage.llm_cost_paise,
         processing_time_ms=usage.processing_time_ms,
         mock_llm=usage.mock_llm,
+        execution_mode=usage.execution_mode,
+        agent1_model=usage.agent1_model,
+        agent2_model=usage.agent2_model,
+        llm_calls_count=usage.llm_calls_count,
+        input_tokens=usage.input_tokens,
+        output_tokens=usage.output_tokens,
+        estimated_cost_inr=usage.estimated_cost_inr,
+        latency_ms=usage.latency_ms or usage.processing_time_ms,
         supplier_exposure_groups=exposure_groups,
     )
 

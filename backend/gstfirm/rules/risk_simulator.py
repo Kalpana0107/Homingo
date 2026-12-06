@@ -21,9 +21,15 @@ def _invoice_tax_paise(record: InvoiceCloseRecord) -> int:
 
 
 def _is_safe_invoice(record: InvoiceCloseRecord) -> bool:
+    unsafe_flags = {
+        "BLOCKED_ITC_SEC_17_5",
+        "RULE_37_180D_REVERSAL",
+        "RCM_SEC_9_3",
+        "POS_TAX_SPLIT_ERROR",
+    }
     return (
         record.final_bucket == "EXACT_MATCH"
-        and "BLOCKED_ITC_SEC_17_5" not in record.rule_result.rule_flags
+        and not any(f in unsafe_flags for f in record.rule_result.rule_flags)
         and not record.diagnoser.blocked_itc_sec_17_5
     )
 

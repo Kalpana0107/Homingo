@@ -15,6 +15,8 @@ import type {
   CloseCreateRequest,
   CloseDetailResponse,
   CloseListItem,
+  DemoResetResponse,
+  DemoSummary,
   EvalReport,
   HealthResponse,
   PolicyConfig,
@@ -301,4 +303,60 @@ export async function runRiskSimulation(
       body: JSON.stringify(payload),
     },
   )
+}
+
+/**
+ * GET /api/demo-summary — canonical landing-page metrics (counts + eval cards).
+ */
+export async function getDemoSummary(
+  useMock: boolean,
+): Promise<DemoSummary> {
+  if (useMock) {
+    const detail = MOCK_CLOSE_DETAIL
+    const exceptionBreakdown: Record<string, number> = {}
+    for (const record of detail.invoices) {
+      const key = record.diagnoser.blocked_itc_sec_17_5
+        ? 'sec_17_5_blocked'
+        : record.final_status === 'AUTO_APPROVED'
+          ? 'exact_clean'
+          : record.final_bucket === 'MISSING_IN_2B'
+            ? 'missing_in_2b'
+            : record.final_bucket === 'PROBABLE_FUZZY_MATCH'
+              ? 'fuzzy_match'
+              : 'other_ca_review'
+      exceptionBreakdown[key] = (exceptionBreakdown[key] ?? 0) + 1
+    }
+    return {
+      client_name: detail.policy.client_name,
+      client_gstin: detail.policy.client_gstin,
+      filing_period: detail.policy.filing_period,
+      canonical_close_id: detail.close_id,
+      execution_mode: detail.summary.mock_llm ? 'OFFLINE_MOCK' : 'LIVE_LLM',
+      total_bills: detail.summary.total_invoices,
+      auto_approved: detail.summary.auto_approved_count,
+      paused_for_ca: detail.summary.pending_ca_review_count,
+      exception_breakdown: exceptionBreakdown,
+      heldout_eval: null,
+      canonical_eval: MOCK_EVAL_REPORT as unknown as Record<string, unknown>,
+    }
+  }
+  return requestJson<DemoSummary>('/api/demo-summary')
+}
+
+/**
+ * POST /api/demo/reset — clears the canonical demo close from SQLite.
+ */
+export async function resetDemo(
+  useMock: boolean,
+): Promise<DemoResetResponse> {
+  if (useMock) {
+    return {
+      ok: true,
+      canonical_close_id: MOCK_CLOSE_DETAIL.close_id,
+      deleted_closes: 0,
+    }
+  }
+  return requestJson<DemoResetResponse>('/api/demo/reset', {
+    method: 'POST',
+  })
 }

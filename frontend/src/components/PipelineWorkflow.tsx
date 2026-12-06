@@ -15,6 +15,11 @@ import { type KeyboardEvent, useEffect, useState } from 'react'
 
 interface PipelineWorkflowProps {
   onOpenDesk: () => void
+  totalInvoices: number
+  autoApprovedCount: number
+  caReviewCount: number
+  agent1Model: string
+  agent2Model: string
 }
 
 interface StageTrace {
@@ -97,7 +102,7 @@ const WORKFLOW_SCENARIOS: WorkflowScenario[] = [
         inputContract: 'Raw PurchaseInvoiceInput + DeterministicRuleResult',
         execution:
           'Inspects line_description despite exact 2B match; flags Section 17(5)(b) food & catering restriction.',
-        outputState: 'blocked_itc_sec_17_5 = true · suggested_ims = ESCALATE_TO_CA',
+        outputState: 'blocked_itc_sec_17_5 = true · IMS: ACCEPT -> Reverse Table 4(B)(1)',
         badge: 'Sec 17(5) Flagged',
         tone: 'amber',
       },
@@ -155,7 +160,7 @@ const WORKFLOW_SCENARIOS: WorkflowScenario[] = [
         inputContract: 'Raw JSON + Rules + DiagnoserOutput',
         execution:
           'Confirms capital equipment quote verbatim; deterministic tie-breaker prevents any LLM override of the ₹50k cap.',
-        outputState: 'verdict = AGREE · 0 / 20 hard-cap violations',
+        outputState: 'verdict = AGREE · cap enforced by deterministic Python',
         badge: 'Zero LLM Override',
         tone: 'rose',
       },
@@ -280,7 +285,14 @@ const TONE_BADGE: Record<StageTrace['tone'], string> = {
   sky: 'border-[#BFDBFE] bg-[#EFF6FF] text-[#1E40AF] dark:border-sky-800/80 dark:bg-sky-950/70 dark:text-sky-300',
 }
 
-export function PipelineWorkflow({ onOpenDesk }: PipelineWorkflowProps) {
+export function PipelineWorkflow({
+  onOpenDesk,
+  totalInvoices,
+  autoApprovedCount,
+  caReviewCount,
+  agent1Model,
+  agent2Model,
+}: PipelineWorkflowProps) {
   const [scenarioId, setScenarioId] = useState<string>(WORKFLOW_SCENARIOS[0].id)
   const [activeStageIdx, setActiveStageIdx] = useState<number>(3)
   const [isPlaying, setIsPlaying] = useState<boolean>(false)
@@ -348,29 +360,32 @@ export function PipelineWorkflow({ onOpenDesk }: PipelineWorkflowProps) {
   return (
     <section
       id="pipeline"
-      className="border-b border-[#DDD9CE] bg-white py-14 dark:border-slate-800 dark:bg-[#101822]"
+      className="scroll-mt-20 border-b border-zinc-200 bg-white py-12 dark:border-zinc-800 dark:bg-[#0B0B0D]"
     >
       <div className="mx-auto max-w-7xl px-6">
         {/* Section Header + Playback Controls */}
         <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
           <div>
-            <h2 className="text-2xl font-bold tracking-[-0.02em] text-[#111827] dark:text-white">
+            <h2 className="text-2xl font-bold tracking-[-0.03em] text-zinc-950 dark:text-white">
               Interactive Close Workflow Studio
             </h2>
-            <p className="mt-1 text-sm text-[#4B5563] dark:text-slate-300">
+            <p className="mt-1 text-[13px] text-zinc-600 dark:text-zinc-300">
               Click any node or replay a real invoice trace through deterministic
               rules, dual audited agents, and CA branching.
             </p>
           </div>
 
           <div className="flex shrink-0 flex-nowrap items-center gap-2">
-            <span className="hidden rounded-lg border border-[#DDD9CE] bg-[#F7F5F0] px-2.5 py-1.5 font-mono text-[11px] font-semibold text-[#047857] dark:border-slate-800 dark:bg-[#0B1219] dark:text-emerald-400 sm:inline-flex">
-              max_hops = 1 · SQLite WAL
+            <span className="hidden rounded-[2px] border border-zinc-200 bg-[#F7F7F5] px-2 py-1.5 font-mono text-[10px] font-semibold tabular-nums text-zinc-600 dark:border-zinc-800 dark:bg-[#141416] dark:text-zinc-300 sm:inline-flex">
+              {autoApprovedCount} auto · {caReviewCount} CA · {totalInvoices} bills
+            </span>
+            <span className="hidden rounded-[2px] border border-zinc-200 bg-[#F7F7F5] px-2 py-1.5 font-mono text-[10px] text-zinc-500 dark:border-zinc-800 dark:bg-[#141416] dark:text-zinc-400 lg:inline-flex">
+              A1 {agent1Model} · A2 {agent2Model}
             </span>
             <button
               type="button"
               onClick={handleTogglePlay}
-              className="btn-press inline-flex items-center gap-1.5 rounded-lg bg-[#047857] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#065F46] dark:hover:bg-[#059669]"
+              className="btn-press inline-flex items-center gap-1.5 rounded-[2px] bg-[#09090B] px-3 py-1.5 text-xs font-semibold text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white"
             >
               {isPlaying ? (
                 <>
@@ -389,7 +404,7 @@ export function PipelineWorkflow({ onOpenDesk }: PipelineWorkflowProps) {
               onClick={handleReset}
               aria-label="Reset workflow to stage 1"
               title="Reset workflow to Stage 01 (R)"
-              className="btn-press inline-flex items-center justify-center rounded-lg border border-[#D6D1C4] bg-white p-1.5 text-[#111827] hover:bg-[#EFECE4] dark:border-slate-700 dark:bg-[#141F2D] dark:text-slate-200 dark:hover:bg-[#1C2A3B]"
+              className="btn-press inline-flex items-center justify-center rounded-[2px] border border-zinc-300 bg-white p-1.5 text-zinc-700 hover:border-zinc-400 dark:border-zinc-700 dark:bg-[#141416] dark:text-zinc-300 dark:hover:border-zinc-500"
             >
               <RotateCcw className="h-3.5 w-3.5" />
             </button>
@@ -401,7 +416,7 @@ export function PipelineWorkflow({ onOpenDesk }: PipelineWorkflowProps) {
           tabIndex={0}
           aria-label="Interactive workflow stage console. Use left and right arrow keys to step stages, Space to play or pause, and R to reset."
           onKeyDown={handleCanvasKeyDown}
-          className="mt-6 rounded-xl border border-[#DDD9CE] bg-[#F7F5F0] p-5 focus:border-[#047857] focus:outline-none dark:border-slate-800 dark:bg-[#0B1219] dark:focus:border-emerald-500"
+          className="mt-6 rounded-[4px] border border-zinc-200 bg-[#F4F4F2] bg-tech-grid p-4 focus:border-zinc-500 focus:outline-none dark:border-zinc-800 dark:bg-[#0F0F11] dark:focus:border-zinc-500"
         >
           {/* Scenario Selector Bar */}
           <div className="flex flex-col gap-3 border-b border-[#DDD9CE] pb-4 dark:border-slate-800 md:flex-row md:items-center md:justify-between">
@@ -419,10 +434,10 @@ export function PipelineWorkflow({ onOpenDesk }: PipelineWorkflowProps) {
                     aria-selected={selected}
                     type="button"
                     onClick={() => handleSelectScenario(item.id)}
-                    className={`btn-press rounded-lg px-2.5 py-1.5 font-mono text-[11px] font-semibold ${
+                    className={`btn-press rounded-[2px] px-2.5 py-1.5 font-mono text-[11px] font-semibold ${
                       selected
-                        ? 'bg-[#047857] text-white'
-                        : 'border border-[#D6D1C4] bg-white text-[#4B5563] hover:text-[#111827] dark:border-slate-700 dark:bg-[#101822] dark:text-slate-300 dark:hover:text-white'
+                        ? 'bg-[#09090B] text-white dark:bg-zinc-100 dark:text-zinc-950'
+                        : 'border border-zinc-300 bg-white text-zinc-600 hover:text-zinc-950 dark:border-zinc-700 dark:bg-[#101012] dark:text-zinc-300 dark:hover:text-white'
                     }`}
                   >
                     {item.label}
@@ -458,7 +473,7 @@ export function PipelineWorkflow({ onOpenDesk }: PipelineWorkflowProps) {
                       setIsPlaying(false)
                       setActiveStageIdx(idx)
                     }}
-                    className={`btn-press group relative flex flex-col rounded-xl border p-3.5 text-left transition-colors duration-150 ${
+                    className={`btn-press group relative flex flex-col rounded-[4px] border p-3 text-left transition-colors duration-150 ${
                       isActive
                         ? 'border-[#047857] bg-white ring-2 ring-[#047857]/25 dark:border-emerald-400 dark:bg-[#101822] dark:ring-emerald-400/25'
                         : isCompleted
@@ -547,7 +562,7 @@ export function PipelineWorkflow({ onOpenDesk }: PipelineWorkflowProps) {
           {/* Branching Outcome Fork Strip */}
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             <div
-              className={`flex items-center justify-between rounded-lg border px-3.5 py-2.5 text-xs transition-colors duration-150 ${
+              className={`flex items-center justify-between rounded-[2px] border px-3.5 py-2.5 text-xs transition-colors duration-150 ${
                 scenario.outcomeBranch === 'AUTO_APPROVED' &&
                 activeStageIdx === 4
                   ? 'border-[#047857] bg-[#ECFDF5] text-[#065F46] dark:border-emerald-500 dark:bg-emerald-950/60 dark:text-emerald-200'
@@ -556,7 +571,8 @@ export function PipelineWorkflow({ onOpenDesk }: PipelineWorkflowProps) {
             >
               <span className="inline-flex items-center gap-2 font-semibold">
                 <CheckCircle2 className="h-4 w-4 text-[#047857] dark:text-emerald-400" />
-                Branch A · Straight-Through (10 / 20 bills)
+                Branch A · Straight-Through ({autoApprovedCount} / {totalInvoices}{' '}
+                bills)
               </span>
               <span className="font-mono text-[11px] font-semibold">
                 AUTO_APPROVED → Table 4(A)(5)
@@ -564,7 +580,7 @@ export function PipelineWorkflow({ onOpenDesk }: PipelineWorkflowProps) {
             </div>
 
             <div
-              className={`flex items-center justify-between rounded-lg border px-3.5 py-2.5 text-xs transition-colors duration-150 ${
+              className={`flex items-center justify-between rounded-[2px] border px-3.5 py-2.5 text-xs transition-colors duration-150 ${
                 scenario.outcomeBranch === 'PAUSED_CA_REVIEW' &&
                 activeStageIdx === 4
                   ? 'border-[#B45309] bg-[#FFFBEB] text-[#92400E] dark:border-amber-500 dark:bg-amber-950/60 dark:text-amber-200'
@@ -573,7 +589,8 @@ export function PipelineWorkflow({ onOpenDesk }: PipelineWorkflowProps) {
             >
               <span className="inline-flex items-center gap-2 font-semibold">
                 <ShieldAlert className="h-4 w-4 text-[#B45309] dark:text-amber-400" />
-                Branch B · Honesty Gate (10 / 20 exceptions)
+                Branch B · Honesty Gate ({caReviewCount} / {totalInvoices}{' '}
+                exceptions)
               </span>
               <span className="font-mono text-[11px] font-semibold">
                 PENDING_CA_REVIEW → 1-Click Revert
@@ -584,7 +601,7 @@ export function PipelineWorkflow({ onOpenDesk }: PipelineWorkflowProps) {
           {/* Active Stage Contract Inspector */}
           <div
             key={`${scenario.id}-${activeStageIdx}`}
-            className="animate-trace-reveal mt-4 rounded-xl border border-[#DDD9CE] bg-white p-4 dark:border-slate-800 dark:bg-[#101822]"
+            className="animate-trace-reveal mt-4 rounded-[4px] border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-[#101012]"
           >
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EFECE4] pb-3 dark:border-slate-800">
               <div className="flex items-center gap-2">
@@ -611,12 +628,12 @@ export function PipelineWorkflow({ onOpenDesk }: PipelineWorkflowProps) {
               </button>
             </div>
 
-            <div className="mt-3 grid gap-4 text-xs md:grid-cols-3">
+            <div className="mt-3 grid gap-4 text-[13px] md:grid-cols-3">
               <div>
                 <p className="font-semibold text-[#4B5563] dark:text-slate-400">
                   Input Contract
                 </p>
-                <p className="mt-1 font-mono text-[11px] text-[#111827] dark:text-slate-200">
+                <p className="mt-1 font-mono text-[12px] text-[#111827] dark:text-slate-200">
                   {activeTrace.inputContract}
                 </p>
               </div>
@@ -632,7 +649,7 @@ export function PipelineWorkflow({ onOpenDesk }: PipelineWorkflowProps) {
                 <p className="font-semibold text-[#4B5563] dark:text-slate-400">
                   Output &amp; Audit State
                 </p>
-                <p className="mt-1 font-mono text-[11px] font-semibold text-[#047857] dark:text-emerald-300">
+                <p className="mt-1 font-mono text-[12px] font-semibold text-[#047857] dark:text-emerald-300">
                   {activeTrace.outputState}
                 </p>
               </div>

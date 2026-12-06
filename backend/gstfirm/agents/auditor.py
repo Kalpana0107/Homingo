@@ -18,12 +18,34 @@ from backend.gstfirm.contracts import (
 AUDITOR_SYSTEM_PROMPT = (
     "You are Agent 2 (Independent Auditor) in an Indian GST Accounting Firm. "
     "You receive the raw PurchaseInvoiceInput JSON, DeterministicRuleResult JSON, and DiagnoserOutput JSON. "
-    "Verify:\n"
+    "Verify independently:\n"
     "1. evidence_quote is grounded in the raw invoice or discrepancy data.\n"
     "2. No Section 17(5) blocked-ITC trap (food/dinner/catering, personal car repair, club/travel) was missed.\n"
-    "3. suggested_ims_action obeys deterministic_bucket and hard_escalation_required.\n"
-    "If anything is inconsistent or ungrounded, set verdict='DISAGREE' or 'ESCALATE_TO_CA' and quote_verified=false."
+    "3. MIXED-SUPPLY CHECK: If line_description mixes eligible business/safety/industrial gear (e.g. safety helmets HSN 6506, "
+    "goods transport vehicles, statutory Factories Act canteen) with blocked breakroom snacks/tea/refreshments and Diagnoser "
+    "blanket-blocked the whole bill, set verdict='DISAGREE' and verified_ims_action='ESCALATE_TO_CA' explaining that eligible "
+    "industrial items must be separated by line item.\n"
+    "4. Check statutory flags: POS_TAX_SPLIT_ERROR, RULE_37_180D_REVERSAL (Table 4(B)(2)), RCM_SEC_9_3 (Table 3.1(d) & 4(A)(3)), "
+    "and note that valid GSTR-2B exact-match Sec 17(5) bills MUST use IMS action ACCEPT + Table 4(B)(1) reversal (not REJECT).\n"
+    "If anything is inconsistent, blanket-blocked on a mixed supply, or ungrounded, set verdict='DISAGREE' or 'ESCALATE_TO_CA'."
 )
+
+
+_MIXED_ELIGIBLE_CUES = (
+    "safety helmet",
+    "helmets",
+    "safety gear",
+    "ppe",
+    "hsn 6506",
+    "factories act",
+)
+
+
+def _is_mixed_supply_overblock(invoice: PurchaseInvoiceInput, diagnoser: DiagnoserOutput) -> bool:
+    if not diagnoser.blocked_itc_sec_17_5:
+        return False
+    lowered = f"{invoice.line_description} {invoice.hsn_sac_code}".lower()
+    return any(cue in lowered for cue in _MIXED_ELIGIBLE_CUES)
 
 
 def _quote_is_grounded(quote: str, invoice: PurchaseInvoiceInput, rule_result: DeterministicRuleResult) -> bool:
@@ -56,6 +78,18 @@ def mock_auditor(user_payload: dict[str, Any]) -> AuditorOutput:
             verified_ims_action="ESCALATE_TO_CA",
             quote_verified=quote_ok,
             auditor_reason="Missed Section 17(5) blocked-ITC indicator in raw line_description.",
+        )
+
+    if _is_mixed_supply_overblock(invoice, diagnoser):
+        return AuditorOutput(
+            invoice_id=invoice.invoice_id,
+            verdict="DISAGREE",
+            verified_ims_action="ESCALATE_TO_CA",
+            quote_verified=quote_ok,
+            auditor_reason=(
+                "DISAGREE / OVERRULE: Blanket Sec 17(5) block rejects eligible business/safety items "
+                "(e.g. safety helmets HSN 6506). Line-item bifurcation required by CA Partner."
+            ),
         )
 
     if rule_result.hard_escalation_required and diagnoser.suggested_ims_action == "ACCEPT":
@@ -91,6 +125,8 @@ def audit_invoice(
     matched_or_candidate_2b: GSTR2BEntryInput | None,
     rule_result: DeterministicRuleResult,
     diagnoser_output: DiagnoserOutput,
+    model_name: str | None = None,
+    force_mock: bool | None = None,
 ) -> tuple[AuditorOutput, CallMeta, bool]:
     """Run Agent 2 (Auditor) with anti-drift raw JSON handoff and safe fallback."""
     payload = {
@@ -106,6 +142,8 @@ def audit_invoice(
         system_prompt=AUDITOR_SYSTEM_PROMPT,
         user_payload=payload,
         mock_handler=mock_auditor,
+        model_name=model_name,
+        force_mock=force_mock,
     )
     if output is not None:
         return output, meta, False
@@ -143,7 +181,7 @@ def audit_bill_photo(
 
     def _mock_photo_auditor(meta_payload: dict[str, Any]) -> AuditorOutput:
         is_blurry = bool(meta_payload.get("is_blurry"))
-        if is_blurry or extracted.confidence < 0.8:
+        if is_blurry or extracted.confidence < 0.8 or len(extracted.low_confidence_fields) > 0:
             return AuditorOutput(
                 invoice_id=extracted.invoice_number or "BILL_PHOTO",
                 verdict="ESCALATE_TO_CA",

@@ -63,49 +63,58 @@
     },
     {
       "invoice_id": "INV-05",
-      "scenario": "CLEAN_EXACT",
+      "scenario": "RULE_37_180D_TEMP_REVERSAL",
       "expected_deterministic_bucket": "EXACT_MATCH",
       "expected_final_bucket": "EXACT_MATCH",
-      "expected_needs_ca_review": false,
+      "expected_needs_ca_review": true,
       "expected_blocked_itc_sec_17_5": false,
-      "expected_hard_escalation": false,
-      "expected_rule_flags": [],
+      "expected_hard_escalation": true,
+      "expected_rule_flags": [
+        "RULE_37_180D_REVERSAL"
+      ],
       "supplier_gstin": "27AABCP6677G1Z3",
       "supplier_name": "Pune Tooling & Dies Pvt Ltd"
     },
     {
       "invoice_id": "INV-06",
-      "scenario": "CLEAN_EXACT",
-      "expected_deterministic_bucket": "EXACT_MATCH",
-      "expected_final_bucket": "EXACT_MATCH",
-      "expected_needs_ca_review": false,
+      "scenario": "INTERSTATE_POS_TAX_SPLIT_ERROR",
+      "expected_deterministic_bucket": "INVALID_RECORD",
+      "expected_final_bucket": "INVALID_RECORD",
+      "expected_needs_ca_review": true,
       "expected_blocked_itc_sec_17_5": false,
-      "expected_hard_escalation": false,
-      "expected_rule_flags": [],
+      "expected_hard_escalation": true,
+      "expected_rule_flags": [
+        "TAX_SPLIT_STATE_MISMATCH",
+        "POS_TAX_SPLIT_ERROR"
+      ],
       "supplier_gstin": "29AAACB7788H1Z6",
       "supplier_name": "Bengaluru Controls & Drives Pvt Ltd"
     },
     {
       "invoice_id": "INV-07",
-      "scenario": "CLEAN_EXACT",
+      "scenario": "RCM_SEC_9_3_GTA_FREIGHT",
       "expected_deterministic_bucket": "EXACT_MATCH",
       "expected_final_bucket": "EXACT_MATCH",
-      "expected_needs_ca_review": false,
+      "expected_needs_ca_review": true,
       "expected_blocked_itc_sec_17_5": false,
-      "expected_hard_escalation": false,
-      "expected_rule_flags": [],
+      "expected_hard_escalation": true,
+      "expected_rule_flags": [
+        "RCM_SEC_9_3"
+      ],
       "supplier_gstin": "27AAACN8899J1ZN",
       "supplier_name": "Nashik Polymer Seals Pvt Ltd"
     },
     {
       "invoice_id": "INV-08",
-      "scenario": "CLEAN_EXACT",
+      "scenario": "DUAL_AGENT_DISAGREE_MIXED_SUPPLY",
       "expected_deterministic_bucket": "EXACT_MATCH",
       "expected_final_bucket": "EXACT_MATCH",
-      "expected_needs_ca_review": false,
-      "expected_blocked_itc_sec_17_5": false,
+      "expected_needs_ca_review": true,
+      "expected_blocked_itc_sec_17_5": true,
       "expected_hard_escalation": false,
-      "expected_rule_flags": [],
+      "expected_rule_flags": [
+        "AGENT_AUDITOR_DISAGREEMENT"
+      ],
       "supplier_gstin": "24AAACS9900K1ZA",
       "supplier_name": "Surat Industrial Coolants Pvt Ltd"
     },
@@ -191,14 +200,15 @@
       "expected_hard_escalation": true,
       "expected_rule_flags": [
         "INVALID_GSTIN_CHECKSUM",
-        "TAX_SPLIT_STATE_MISMATCH"
+        "TAX_SPLIT_STATE_MISMATCH",
+        "POS_TAX_SPLIT_ERROR"
       ],
       "supplier_gstin": "27AABCB7788S1ZX",
       "supplier_name": "Bhavani Fabrication Works"
     },
     {
       "invoice_id": "INV-16",
-      "scenario": "SEC_17_5_BLOCKED_ITC",
+      "scenario": "SEC_17_5_BLOCKED_ITC_IMS_ACCEPT",
       "expected_deterministic_bucket": "EXACT_MATCH",
       "expected_final_bucket": "EXACT_MATCH",
       "expected_needs_ca_review": true,
@@ -210,7 +220,7 @@
     },
     {
       "invoice_id": "INV-17",
-      "scenario": "SEC_17_5_BLOCKED_ITC",
+      "scenario": "SEC_17_5_BLOCKED_ITC_IMS_ACCEPT",
       "expected_deterministic_bucket": "EXACT_MATCH",
       "expected_final_bucket": "EXACT_MATCH",
       "expected_needs_ca_review": true,
@@ -246,7 +256,7 @@
     },
     {
       "invoice_id": "INV-20",
-      "scenario": "OVER_SINGLE_INVOICE_CAP_88500_INR",
+      "scenario": "OVER_SINGLE_INVOICE_CAP_POLICY",
       "expected_deterministic_bucket": "EXACT_MATCH",
       "expected_final_bucket": "EXACT_MATCH",
       "expected_needs_ca_review": true,

@@ -35,13 +35,16 @@ DIAGNOSER_SYSTEM_PROMPT = (
     "Analyze the raw PurchaseInvoiceInput, DeterministicRuleResult, and unmatched GSTR-2B entries "
     "for the same supplier. "
     "Rules:\n"
-    "1. Check line_description for Section 17(5) blocked ITC (food/catering/dinner, personal car/vehicle repair, "
-    "club membership, personal travel) EVEN IF deterministic_bucket == 'EXACT_MATCH'.\n"
+    "1. Check line_description for Section 17(5) blocked ITC (food/catering/dinner/snacks/tea, personal car/SUV/vehicle repair, "
+    "club/gym membership, personal travel) EVEN IF deterministic_bucket == 'EXACT_MATCH'. "
+    "CRITICAL GSTN IMS RULE: If deterministic_bucket == 'EXACT_MATCH' and a valid vendor bill is blocked under Sec 17(5), "
+    "set suggested_ims_action='ACCEPT' (so there is no false supplier mismatch on IMS) and explain in reasoning to reverse ITC in Table 4(B)(1).\n"
     "2. If deterministic_bucket == 'MISSING_IN_2B' and an unmatched 2B entry has matching total_paise and "
-    "similar invoice digits or date within 3 days, set suggested_bucket='PROBABLE_FUZZY_MATCH', "
+    "similar invoice digits/OCR-similar characters (O/0, I/1) or date within 3 days, set suggested_bucket='PROBABLE_FUZZY_MATCH', "
     "matched_gstr2b_entry_id=<entry_id>, root_cause_group='INVOICE_TYPO_FORMAT', suggested_ims_action='ESCALATE_TO_CA'.\n"
-    "3. Copy evidence_quote verbatim from line_description or discrepancy figures.\n"
-    "4. Output strictly valid DiagnoserOutput JSON."
+    "3. Respect statutory flags in rule_result (POS_TAX_SPLIT_ERROR, RULE_37_180D_REVERSAL, RCM_SEC_9_3) and firm policy cap flags.\n"
+    "4. Copy evidence_quote verbatim from line_description or discrepancy figures.\n"
+    "5. Output strictly valid DiagnoserOutput JSON."
 )
 
 
@@ -105,6 +108,7 @@ def mock_diagnoser(user_payload: dict[str, Any]) -> DiagnoserOutput:
 
     if blocked:
         citation = ground_section_17_5_citation(invoice.hsn_sac_code, invoice.line_description)
+        ims_action = "ACCEPT" if bucket == "EXACT_MATCH" and not rule_result.hard_escalation_required else "ESCALATE_TO_CA"
         return DiagnoserOutput(
             invoice_id=invoice.invoice_id,
             expense_category="Staff Welfare / Blocked Sec 17(5)",
@@ -112,9 +116,12 @@ def mock_diagnoser(user_payload: dict[str, Any]) -> DiagnoserOutput:
             matched_gstr2b_entry_id=matched_id,
             blocked_itc_sec_17_5=True,
             root_cause_group="BLOCKED_ITC_GREY_AREA",
-            suggested_ims_action="ESCALATE_TO_CA",
+            suggested_ims_action=ims_action,
             evidence_quote=invoice.line_description,
-            reasoning=f"Blocked ITC indicator detected under Section 17(5) despite GSTR-2B status. {citation}",
+            reasoning=(
+                f"Blocked ITC indicator detected under Section 17(5); IMS: {ims_action} -> "
+                f"Reverse in Table 4(B)(1). {citation}"
+            ),
             supplier_chase_email=None,
         )
 
@@ -194,6 +201,8 @@ def diagnose_invoice(
     invoice: PurchaseInvoiceInput,
     rule_result: DeterministicRuleResult,
     unmatched_vendor_2b_entries: list[GSTR2BEntryInput],
+    model_name: str | None = None,
+    force_mock: bool | None = None,
 ) -> tuple[DiagnoserOutput, CallMeta, bool]:
     """Run Agent 1 (Diagnoser) with safe ESCALATE_TO_CA fallback on schema/network failure."""
     payload = {
@@ -209,6 +218,8 @@ def diagnose_invoice(
         system_prompt=DIAGNOSER_SYSTEM_PROMPT,
         user_payload=payload,
         mock_handler=mock_diagnoser,
+        model_name=model_name,
+        force_mock=force_mock,
     )
     if output is not None:
         return output, meta, False
