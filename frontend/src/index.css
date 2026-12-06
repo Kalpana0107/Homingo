@@ -33,8 +33,17 @@
     -moz-osx-font-smoothing: grayscale;
   }
 
+  :root:not(.dark) {
+    --ascii-ink: #141414;
+    --ascii-alpha: 1;
+    --ascii-fade: 0.78;
+  }
+
   html.dark {
     color-scheme: dark;
+    --ascii-ink: #f4f4f5;
+    --ascii-alpha: 1;
+    --ascii-fade: 0.6;
   }
 
   ::selection {

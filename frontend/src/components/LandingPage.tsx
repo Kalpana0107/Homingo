@@ -12,6 +12,7 @@ import {
 } from 'lucide-react'
 import { type KeyboardEvent, useEffect, useState } from 'react'
 import { API_BASE_URL } from '../api/client'
+import { AsciiHeroArt } from './AsciiHeroArt'
 import { PipelineWorkflow } from './PipelineWorkflow'
 import { SplitBrandMark } from './SplitBrandMark'
 import { ThemeToggle } from './ThemeToggle'
@@ -317,46 +318,13 @@ function failureCasesFrom(
       severity: stringFrom(record, ['severity', 'tag'], 'eval'),
     })
   }
-  return cases
-}
-
-function disagreementsFrom(value: unknown): number | null {
-  if (!Array.isArray(value) || value.length === 0) return null
-  let sawVerdict = false
-  let count = 0
-  for (const item of value) {
-    const record = asRecord(item)
-    const verdict = stringFrom(record, ['auditor_verdict', 'auditorVerdict'], '')
-    if (!verdict) continue
-    sawVerdict = true
-    if (verdict.toUpperCase() === 'DISAGREE') count += 1
-  }
-  return sawVerdict ? count : null
-}
-
-function blockedItcCountFrom(value: unknown): number | null {
-  if (!Array.isArray(value) || value.length === 0) return null
-  let sawKey = false
-  let count = 0
-  for (const item of value) {
-    const record = asRecord(item)
-    const key = [
-      'expected_blocked_itc_sec_17_5',
-      'actual_blocked_itc_sec_17_5',
-      'blocked_itc_sec_17_5',
-    ].find((candidate) => typeof record[candidate] === 'boolean')
-    if (!key) continue
-    sawKey = true
-    if (record[key] === true) count += 1
-  }
-  return sawKey ? count : null
+  return cases.length > 0 ? cases : fallback
 }
 
 function normalizeDemoSummary(raw: unknown): DemoSummary {
   const root = asRecord(raw)
   const closeSource = asRecord(root.close_summary ?? root.close ?? root)
   const breakdown = asRecord(root.exception_breakdown)
-  const canonicalSource = asRecord(root.canonical_eval)
   const evalSource = asRecord(
     root.heldout_eval ?? root.eval_report ?? root.eval ?? root.canonical_eval ?? root,
   )
@@ -384,13 +352,11 @@ function normalizeDemoSummary(raw: unknown): DemoSummary {
     sec_17_5_flagged_count: numberFrom(
       closeSource,
       ['sec_17_5_flagged_count', 'blocked_itc_count', 'sec175Count'],
-      blockedItcCountFrom(evalSource.per_invoice_results) ??
-        blockedItcCountFrom(canonicalSource.per_invoice_results) ??
-        numberFrom(
-          breakdown,
-          ['sec_17_5_blocked', 'sec_17_5_blocked_itc_ims_accept'],
-          canonical.close.sec_17_5_flagged_count,
-        ),
+      numberFrom(
+        breakdown,
+        ['sec_17_5_blocked', 'sec_17_5_blocked_itc_ims_accept'],
+        canonical.close.sec_17_5_flagged_count,
+      ),
     ),
     missing_in_2b_count: numberFrom(
       closeSource,
@@ -420,36 +386,18 @@ function normalizeDemoSummary(raw: unknown): DemoSummary {
   const totalCostPaise = numberFrom(
     evalSource,
     ['total_cost_paise', 'totalCostPaise'],
-    numberFrom(canonicalSource, ['total_cost_paise', 'totalCostPaise'], Number.NaN),
+    Number.NaN,
   )
   const manualCostPaise = numberFrom(
     evalSource,
     ['manual_baseline_cost_paise', 'manualBaselineCostPaise'],
-    numberFrom(
-      canonicalSource,
-      ['manual_baseline_cost_paise', 'manualBaselineCostPaise'],
-      Number.NaN,
-    ),
+    Number.NaN,
   )
   const latencyMs = numberFrom(
     evalSource,
     ['avg_latency_ms', 'average_latency_ms'],
     Number.NaN,
   )
-  const runtimeSec = numberFrom(
-    evalSource,
-    ['total_runtime_s', 'totalRuntimeS'],
-    numberFrom(canonicalSource, ['total_runtime_s', 'totalRuntimeS'], Number.NaN),
-  )
-  const derivedLatencySec =
-    Number.isFinite(latencyMs) && latencyMs > 0
-      ? latencyMs / 1000
-      : Number.isFinite(runtimeSec) && evalTotalInvoices > 0
-        ? runtimeSec / evalTotalInvoices
-        : Number.NaN
-  const derivedDisagreements =
-    disagreementsFrom(evalSource.per_invoice_results) ??
-    disagreementsFrom(canonicalSource.per_invoice_results)
   const evalExecMode = stringFrom(evalSource, ['execution_mode'], '')
 
   const evalReport: DemoEvalReport = {
@@ -472,13 +420,13 @@ function normalizeDemoSummary(raw: unknown): DemoSummary {
         'cross_model_disagreement_count',
         'agent_disagreements',
       ],
-      derivedDisagreements ?? canonical.eval_report.cross_model_disagreements_caught,
+      canonical.eval_report.cross_model_disagreements_caught,
     ),
     avg_latency_sec: numberFrom(
       evalSource,
       ['avg_latency_sec', 'avg_latency_s', 'average_latency_sec'],
-      Number.isFinite(derivedLatencySec)
-        ? derivedLatencySec
+      Number.isFinite(latencyMs)
+        ? latencyMs / 1000
         : canonical.eval_report.avg_latency_sec,
     ),
     total_llm_calls: numberFrom(
@@ -513,11 +461,7 @@ function normalizeDemoSummary(raw: unknown): DemoSummary {
     manual_baseline_hours: numberFrom(
       evalSource,
       ['manual_baseline_hours', 'manualBaselineHours'],
-      numberFrom(
-        canonicalSource,
-        ['manual_baseline_hours', 'manualBaselineHours'],
-        canonical.eval_report.manual_baseline_hours,
-      ),
+      canonical.eval_report.manual_baseline_hours,
     ),
     manual_baseline_cost_inr: numberFrom(
       evalSource,
@@ -532,10 +476,7 @@ function normalizeDemoSummary(raw: unknown): DemoSummary {
       canonical.eval_report.generated_at_utc,
     ),
     failure_cases: failureCasesFrom(
-      evalSource.failure_cases ??
-        evalSource.failureCases ??
-        canonicalSource.failure_cases ??
-        canonicalSource.failureCases,
+      evalSource.failure_cases ?? evalSource.failureCases,
       canonical.eval_report.failure_cases,
     ),
   }
@@ -579,11 +520,8 @@ export function LandingPage({
         if (!response.ok) return
         const payload: unknown = await response.json()
         if (cancelled) return
-        const source = asRecord(payload)
         setDemoSummary(normalizeDemoSummary(payload))
-        setSummarySource(
-          source.heldout_eval || source.canonical_eval ? 'live' : 'canonical',
-        )
+        setSummarySource('live')
       } catch {
         // Canonical BharatCraft values remain the honest fallback.
       } finally {
@@ -754,8 +692,32 @@ export function LandingPage({
             </div>
           </div>
 
-          {/* Interactive 2-pane CA decision desk preview */}
+          {/* Right Hero Column — Lady Justice ASCII portrait */}
           <div className="lg:col-span-7">
+            <AsciiHeroArt theme={theme} />
+          </div>
+        </div>
+      </section>
+
+      {/* Interactive 2-pane CA decision desk preview */}
+      <section className="border-b border-zinc-200 bg-white px-6 py-10 dark:border-zinc-800 dark:bg-[#0B0B0D]">
+        <div className="mx-auto grid w-full max-w-7xl grid-cols-1 items-start gap-8 lg:grid-cols-12">
+          <div className="lg:col-span-4">
+            <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-emerald-700 dark:text-emerald-400">
+              Live Workbench Preview
+            </p>
+            <h2 className="mt-2 text-2xl font-bold tracking-[-0.03em] text-zinc-950 dark:text-white">
+              Inspect exceptions before opening the full desk.
+            </h2>
+            <p className="mt-2.5 text-[13px] leading-relaxed text-zinc-600 dark:text-zinc-400">
+              Switch through paused tax traps to compare Agent 1&apos;s diagnosis against Agent 2&apos;s strict verbatim quote audit and IMS Table 4 routing.
+            </p>
+            <p className="mt-4 font-mono text-[10px] text-zinc-500 dark:text-zinc-400">
+              Focus preview card and use ← / → keys to cycle cases.
+            </p>
+          </div>
+
+          <div className="lg:col-span-8">
             <div
               tabIndex={0}
               aria-label="CA decision desk preview. Use arrow keys to switch exception types."
